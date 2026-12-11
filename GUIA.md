@@ -173,6 +173,12 @@ Gastos crea sola una nota por mes en `Finanzas/Gastos/AAAA-MM.md`, con tres secc
 
 El mes nuevo copia las partidas del anterior.
 
+**Cargos de cada varios meses (IBI, renta, seguro anual).** Con `Cada` (`12`, `6`, `3`…) y `Desde` (`AAAA-MM`), una partida solo cuenta el mes en que toca. Para no llevarte el susto ese mes, la pantalla enseña «Cargos que no son de cada mes»: lo que toca pagar en cada mes del año, lo apartado de cada cargo y lo que conviene apartar este mes (`lo que falta ÷ meses que quedan`).
+
+- «Apartar» añade un movimiento en la primera partida de `Ahorro` (si no hay ninguna, crea «Reservas») con la nota `reserva: IBI` (el nombre de la partida). Cuenta como ahorro, no como gasto, y se deshace con ⌥⌘Z. A mano sirve cualquier movimiento cuya nota empiece por `reserva:` y el nombre.
+- Lo apartado de un cargo es lo aportado menos lo pagado en esa partida desde la primera aportación; al pagar el IBI, el saldo baja y empieza el ciclo siguiente.
+- Avisa si un cargo que ya empezaste a apartar toca en 3 meses o menos (o este mes) y no está cubierto. Los cargos que nunca has apartado no avisan.
+
 `Finanzas/Finanzas.md` guarda los objetivos de ahorro y los pagos sueltos, como tareas en `## Objetivos de ahorro y pagos`.
 
 ### Suscripciones

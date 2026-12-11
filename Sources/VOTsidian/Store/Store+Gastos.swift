@@ -84,6 +84,27 @@ extension Store {
         }
     }
 
+    /// Lo apartado para cada cargo de cada varios meses de `b`, con los movimientos de todos los meses.
+    func reserveEntries(_ b: Budget) -> [ReserveEntry] {
+        guard b.lines.contains(where: { $0.every > 1 && $0.amount > 0 }) else { return [] }
+        return ReserveFund.entries(current: b, history: budgetMonths.compactMap { $0 == b.month ? b : budget($0) })
+    }
+
+    /// Aparta `amount` para un cargo: un movimiento `reserva: <cargo>` en la primera partida de ahorro de `b` (si no hay
+    /// ninguna, se crea «Reservas»). Cuenta como ahorro, no como gasto. Se deshace de una vez.
+    func setAside(_ amount: Double, for l: BudgetLine, in b: Budget, date: Date = DayKey.today()) {
+        guard amount > 0 else { return }
+        grouped {
+            var saving = b.lines.first { $0.kind == .ahorro }?.name
+            if saving == nil {
+                guard edit(b.path, { Edit.addBudgetLine($0, name: "Reservas", amount: 0, kind: .ahorro, every: 1, start: nil) }) else { return }
+                saving = "Reservas"
+            }
+            guard let saving else { return }
+            edit(b.path) { Edit.addBudgetMove($0, date: date, amount: amount, category: saving, note: ReserveFund.note(for: l.name)) }
+        }
+    }
+
     func addBudgetLine(_ b: Budget, name: String, amount: Double, kind: BudgetLine.Kind, every: Int, start: String?) {
         let clean = name.replacingOccurrences(of: "|", with: "/").trimmingCharacters(in: .whitespaces)
         guard !clean.isEmpty else { return }

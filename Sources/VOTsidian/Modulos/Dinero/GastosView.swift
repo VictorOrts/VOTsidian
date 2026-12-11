@@ -175,7 +175,8 @@ struct GastosView: View {
         // Al empezar el mes se está mirando el mes nuevo: el cierre del anterior (sobrante, pagos sin marcar) sale aquí también.
         let prevKey = BudgetLine.monthIndex(b.month).map { BudgetLine.month($0 - 1) }
         let closingPrevious = s.isCurrent && s.day <= 15 ? previous.first { $0.month == prevKey }.map(Budget.closing) ?? [] : []
-        let insights = closingPrevious + Budget.insights(b, previous: previous, status: s, events: s.isCurrent ? store.pendingContributions : [])
+        let reserve = store.reserveEntries(b)
+        let insights = closingPrevious + (s.isCurrent ? ReserveFund.insights(reserve) : []) + Budget.insights(b, previous: previous, status: s, events: s.isCurrent ? store.pendingContributions : [])
         // Cuatro fichas: en una fila o en dos de dos (en una rejilla adaptable quedaban tres y una sola debajo).
         let tiles = monthTiles(b, s)
         ViewThatFits(in: .horizontal) {
@@ -199,7 +200,7 @@ struct GastosView: View {
                 VStack(spacing: 16) { insightsCard(insights); fundCard(b, s) }
             }
         }
-        if b.lines.contains(where: { $0.every > 1 }) { reserveCard(b) }
+        if !reserve.isEmpty { reserveCard(b, reserve) }
         incomeCard(b)
         linesCard(b, previous: previous)
         movesCard(b)
@@ -482,24 +483,47 @@ struct GastosView: View {
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
     }
 
-    private func reserveCard(_ b: Budget) -> some View {
-        let lines = b.lines.filter { $0.every > 1 }.sorted { $0.nextDue(from: b.month) < $1.nextDue(from: b.month) }
-        let total = lines.reduce(0) { $0 + $1.monthlyReserve }
+    private func reserveCard(_ b: Budget, _ entries: [ReserveEntry]) -> some View {
+        let total = ReserveFund.monthlyTotal(b.lines)
+        let current = b.month == Budget.monthKey(DayKey.today())
+        let months = ReserveFund.calendar(lines: b.lines, year: Int(b.month.prefix(4)) ?? 0)
         return Card(title: "Cargos que no son de cada mes", icon: "calendar.badge.clock",
-                    info: "Lo que pagas cada 2, 3, 6 o 12 meses solo cuenta el mes en que toca. Apartar cada mes la parte que le corresponde evita que ese mes te pille. La frecuencia se cambia en la tabla de partidas.") {
+                    info: "Lo que pagas cada 2, 3, 6 o 12 meses (IBI, renta, seguro) solo cuenta el mes en que toca. «Apartar» apunta la parte de este mes como ahorro (nota «reserva: cargo»); lo apartado es lo aportado menos lo pagado de ese cargo. La frecuencia se cambia en la tabla de partidas.") {
             Text("Aparta \(Money.format(total)) al mes y tendrás cubiertos estos cargos cuando lleguen.").font(.callout)
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
-                GridRow { Text("Partida"); Text("Importe"); Text("Frecuencia"); Text("Próximo"); Text("Al mes") }.font(.caption).foregroundStyle(.secondary)
-                ForEach(lines) { l in
-                    let next = l.nextDue(from: b.month)
+                GridRow { Text("Partida"); Text("Importe"); Text("Próximo"); Text("Apartado"); Text("Este mes"); Text("") }.font(.caption).foregroundStyle(.secondary)
+                ForEach(entries) { e in
                     GridRow {
-                        Text(l.name).lineLimit(1)
-                        Text(Money.format(l.amount)).monospacedDigit()
-                        Text(BudgetLine.frequencyLabel(l.every)).foregroundStyle(.secondary)
-                        Text(next == b.month ? "este mes" : DayKey.esLong(Budget.firstDay(next) ?? Date(), .dateTime.month(.wide).year())).foregroundStyle(next == b.month ? Brand.warn : .secondary)
-                        Text(Money.format(l.monthlyReserve)).monospacedDigit().fontWeight(.medium)
+                        Text(e.line.name).lineLimit(1)
+                        Text(Money.format(e.line.amount)).monospacedDigit()
+                        Text(e.due == b.month ? "este mes" : DayKey.esLong(Budget.firstDay(e.due) ?? Date(), .dateTime.month(.wide).year())).foregroundStyle(e.due == b.month ? Brand.warn : .secondary)
+                        HStack(spacing: 6) {
+                            ProgressView(value: e.progress).frame(width: 56).tint(e.isCovered ? Brand.accent : Brand.info)
+                            Text(Money.format(e.balance)).monospacedDigit().foregroundStyle(e.isCovered ? Brand.accent : .primary)
+                        }
+                        Text(e.isCovered ? "cubierto" : Money.format(e.perMonth)).monospacedDigit().fontWeight(.medium).foregroundStyle(e.isCovered ? Brand.accent : .primary)
+                        if current, !e.isCovered {
+                            Button("Apartar") { store.setAside((e.perMonth * 100).rounded(.up) / 100, for: e.line, in: b) }
+                                .controlSize(.small).help("Apunta \(Money.exact(e.perMonth)) como ahorro para \(e.line.name)")
+                        } else { Color.clear.frame(width: 1, height: 1) }
                     }
                 }
+            }
+            Divider()
+            Text("Lo que toca pagar en cada mes de \(String(b.month.prefix(4)))").font(.caption).foregroundStyle(.secondary)
+            let peak = months.max() ?? 0
+            HStack(alignment: .bottom, spacing: 4) {
+                ForEach(months.indices, id: \.self) { i in
+                    VStack(spacing: 3) {
+                        if months[i] > 0 { Text(Money.format(months[i])).font(.caption2).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6) } else { Text(" ").font(.caption2) }
+                        RoundedRectangle(cornerRadius: 3).fill(months[i] > 0 ? Brand.info : Color.secondary.opacity(0.2))
+                            .frame(height: peak > 0 ? max(4, 40 * months[i] / peak) : 4)
+                        Text(["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"][i]).font(.caption2).foregroundStyle(.secondary)
+                    }.frame(maxWidth: .infinity)
+                }
+            }
+            if peak > 0 {
+                Text("Sin repartir, el mes más cargado pide \(Money.format(peak)); repartido, \(Money.format(total)) al mes todo el año.").font(.caption).foregroundStyle(.secondary)
             }
         }
     }
