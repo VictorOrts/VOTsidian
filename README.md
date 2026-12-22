@@ -65,13 +65,13 @@ Todo se cambia después en **Ajustes → Módulos**. La [guía](GUIA.md) explica
 | **Agenda** | Mi día, Planificar semana y Tareas en una sola entrada, con «Día · Semana · Lista» arriba. |
 | **Mi día** (Día) | El día por horas: arrastra las tareas sin hora (o las que no tienen fecha, en la lista de la izquierda) a una franja, estira un bloque para cambiar lo que dura y mira si te pasas de las horas que quieres trabajar. «Repartir» (si hay tareas sin hora) las coloca solas en los huecos, y «Empezar el día» repasa lo de ayer, lo de hoy y lo que viene. |
 | **Planificar semana** (Semana) | Tablero de lunes a domingo para repartir las tareas arrastrándolas. |
-| **Tareas** (Lista) | Fecha, hora, duración, prioridad y repetición («cada mes», «cada 2 semanas»), escritas en lenguaje natural: «llamar al dentista el viernes a las 17:30», «reunión mañana de 10 a 11:30». Arrastra una tarea a «Hoy», «Mañana», «El lunes», «En una semana» o «Sin fecha» para cambiarle la fecha. |
+| **Tareas** (Lista) | Con subtareas, selección múltiple y búsqueda también en las completadas. Fecha, hora, duración, prioridad y repetición («cada mes», «cada 2 semanas»), escritas en lenguaje natural: «llamar al dentista el viernes a las 17:30», «reunión mañana de 10 a 11:30». Arrastra una tarea a «Hoy», «Mañana», «El lunes», «En una semana» o «Sin fecha» para cambiarle la fecha. |
 | **Enfoque** | Con el botón derecho en una tarea, «Empezar enfoque»: una cuenta atrás en la barra de arriba (lo que dura la tarea, o 25 minutos) que suena al acabar. Un clic la para. |
 | **Calendario** | Tareas, citas, eventos, cumpleaños, medicación y caducidades, por mes o por semana con horas, con la nota del día. Un clic en un evento abre su ficha en el panel para editarlo; el panel se pliega para ver la rejilla más ancha y, si la ventana es estrecha, va encima de la rejilla. |
-| **Hábitos** | La semana en una rejilla: un clic marca un día y la letra del día, todos los hábitos. También se marcan en el panel Hoy, Inicio, la barra de menús y «Cerrar el día», con «Todos hechos hoy». La nota de cada semana se crea sola. Cumplimiento, racha y las últimas semanas, sin nada que escribir. |
-| **Resumen del mes** | Peso, tomas, hábitos y tareas hechas del mes, calculado solo. |
+| **Hábitos** | La semana en una rejilla: un clic marca un día y la letra del día, todos los hábitos. También se marcan en el panel Hoy, Inicio, la barra de menús y «Cerrar el día», con «Todos hechos hoy». La nota de cada semana se crea sola. Cumplimiento, racha, las últimas semanas y el año entero, un cuadro por día, sin nada que escribir. |
+| **Resumen del mes** | Peso, tomas, hábitos y tareas hechas del mes, calculado solo y comparado con el mes anterior. |
 | **Empezar y Cerrar el día** | Planificar por la mañana y repasar lo pendiente por la noche. |
-| **Proyectos** | Lista o tablero y tareas por proyecto. |
+| **Proyectos** | Lista o tablero, con las tareas de cada proyecto y un campo para añadirle más. |
 | **Captura rápida** (⇧⌘N) | «Libre»: escribe una frase («dentista el viernes a las 17:30», «peso 101,2», «compra leche y pan») y, antes de guardar, enseña lo que ha entendido y en qué nota irá. Las pestañas Tarea, Peso, Toma e Idea siguen para lo concreto. Todos los campos de añadir tareas enseñan igual lo que van a guardar. |
 | **Navegación** | Atrás y adelante (⌘[ y ⌘]), la sección de la pantalla bajo el título, y buscar, añadir y el panel Hoy en la barra de arriba. En la barra lateral, «Fijadas» (botón derecho → «Fijar arriba») y las tres últimas notas abiertas. «Abrir en otra ventana», con el botón derecho en una pantalla, y «Otra ventana» en una nota, para tener dos cosas a la vista. |
 | **Barra de menús** | Tareas, hábitos y tomas de hoy, y añadir tareas sin abrir la ventana. |
@@ -82,7 +82,7 @@ Todo se cambia después en **Ajustes → Módulos**. La [guía](GUIA.md) explica
 
 | Función | Qué hace |
 |---|---|
-| **Editor** | Pestañas, guardado automático, sugerencias al escribir `[[` y `#`, notas fijadas y exportación a PDF. Si la nota cambia fuera de la app mientras la editas, avisa en vez de pisarla. |
+| **Editor** | Pestañas, guardado automático, sugerencias al escribir `[[` y `#`, notas fijadas, índice para saltar a un título, líneas que se convierten en tareas con fecha y exportación a PDF. Si la nota cambia fuera de la app mientras la editas, avisa en vez de pisarla. |
 | **Enlaces e incrustados** | `![[Nota]]`, `![[Nota#Sección]]` y `![[foto.png]]`. «Enlazada desde» muestra la línea que enlaza, con vista previa. |
 | **Plantillas** | 10 de ejemplo (Reunión, Idea, Lectura, Viaje, Receta, Película o serie, Entrenamiento, Comparar opciones, Curso y Meta de ahorro). Pueden hacer preguntas al crear la nota y sugerir carpeta. |
 | **Gráficas** | Un bloque `grafica` dibuja una tabla de la nota en línea, barras, área, puntos o tarta. |
@@ -102,7 +102,7 @@ Cada módulo es opcional y se activa o desactiva en **Ajustes → Módulos**. Lo
 | **Medicación** | Varios medicamentos a la vez: pastillas diarias con una casilla por toma, inyecciones cada N días con la zona alternada y tomas cuando hace falta. Avisos por medicamento y hora y cumplimiento de 30 días. |
 | **Salud y médicos** | Próximas citas con hora (aviso el día antes y una hora antes), tratamientos, análisis en PDF, notas de cada visita y un resumen para llevar a la consulta. |
 | **Casa** | Reformas y compras en lista o tablero, electrodomésticos con garantía y mantenimiento sugerido según tus aparatos. |
-| **Lista de la compra** | Lista por secciones con casillas, también desde ⌘K. Se completa con el menú de la semana: los ingredientes de cada plato que no estén ya en la lista, con en cuántas comidas salen. |
+| **Lista de la compra** | Lista por secciones con casillas, también desde ⌘K; cada artículo va solo a su sección. El menú de la semana se edita ahí, con los platos que ya has usado a un clic. Se completa con el menú de la semana: los ingredientes de cada plato que no estén ya en la lista, con en cuántas comidas salen. |
 | **Ropa** | Lo que quieres comprar, con precio, prioridad y estado. |
 | **Mascota** | Ficha, visitas y vacunas con aviso de la próxima. |
 | **Personas** | Cumpleaños y última vez que hablasteis. |

@@ -177,6 +177,8 @@ Una sección `## …` por pasillo (Fruta y verdura, Despensa, Limpieza y hogar�
 
 Desde ⌘K, `compra leche y pan` los añade. Si pegas una lista con un artículo por línea (con o sin viñetas), entra cada uno por separado. «Vaciar comprados» quita lo que ya está marcado.
 
+Cada artículo va solo a su sección: a la que ya tiene uno parecido o, si tu lista va por pasillos, al que le toca. Lo que no se reconoce va a «Otros». En Compra, el menú «Automática» deja elegir una sección para mandarlo todo ahí.
+
 #### Menú de la semana
 
 La lista se completa con la nota **Menú y compra** (junto al plan nutricional; «Crear el menú» en Compra la crea si falta). Lee dos cosas:
@@ -196,7 +198,9 @@ La lista se completa con la nota **Menú y compra** (junto al plan nutricional; 
 - **El menú:** una fila por día y una columna por comida (las que quieras: Desayuno, Comida, Cena…). Cada plato se parte en ingredientes por «+», comas, «y», «con» y «o» (con «pollo o pavo» cuentan los dos). Se quitan las cantidades del principio («200 g de»), lo que va entre paréntesis y lo que va con «sin». Las celdas vacías, «—», «libre» o «comer fuera» no cuentan.
 - **`## Lista de la compra`:** los básicos de cada semana, una línea `- **Sección:** artículo, artículo…` por sección.
 
-En Compra, la tarjeta «Menú de la semana» enseña cada ingrediente con en cuántas comidas sale (×3) y si ya está en la lista (✓). «Completar la lista» añade los básicos que falten y después los ingredientes del menú que no estén ya, todo en un solo deshacer (⌥⌘Z). Un ingrediente ya está si un artículo lleva todas sus palabras, en singular o plural y aunque esté comprado: «Pechuga de pollo y pavo» cubre «Pavo», «Patatas» cubre «patata». Lo nuevo va a la sección de los básicos que comparta alguna palabra con él («YoPRO de fresa» a la de «YoPRO»); si no hay, al pasillo que le toca si tu lista va por pasillos, o a «Otros». «Ver la semana» enseña el menú en una rejilla y «Editar el menú» abre la nota.
+En Compra, la tarjeta «Menú de la semana» enseña cada ingrediente con en cuántas comidas sale (×3) y si ya está en la lista (✓). «Completar la lista» añade los básicos que falten y después los ingredientes del menú que no estén ya, todo en un solo deshacer (⌥⌘Z). Un ingrediente ya está si un artículo lleva todas sus palabras, en singular o plural y aunque esté comprado: «Pechuga de pollo y pavo» cubre «Pavo», «Patatas» cubre «patata». Lo nuevo va a la sección de los básicos que comparta alguna palabra con él («YoPRO de fresa» a la de «YoPRO»); si no hay, al pasillo que le toca si tu lista va por pasillos, o a «Otros». «Abrir la nota» lleva a ella.
+
+La semana se edita ahí mismo: un clic en una comida, escribe el plato e Intro lo guarda y pasa a la siguiente (Esc lo deja como estaba). Debajo salen platos que ya has usado, para ponerlos con un clic. Los que escribes se apuntan en la sección `## Platos guardados` de la misma nota, uno por línea; borra ahí los que no quieras que salgan más.
 
 ### Ropa
 
@@ -252,6 +256,24 @@ La hora se entiende escrita así: «a las 17:30», «a las 5 de la tarde», «a 
 
 La duración se entiende así: «de 10 a 11:30» (pone la hora y la duración), «durante 45 min», «durante 2 horas», «durante hora y media», «durante media hora» o `⏱ 1h30m` tal cual. Un tramo que pasa de medianoche («de 22 a 2») no se toma como duración, ni uno de cantidades («subir de 3 a 5 kg», «leer de 10 a 20 páginas»). Las órdenes de ⌘K («tarea …») entienden lo mismo: hora, duración, repetición, prioridad y «sin aviso».
 
+**Subtareas.** Una casilla con más sangría que la de encima es una subtarea suya:
+
+```markdown
+- [ ] Pedir presupuestos 📅 2026-12-28
+  - [x] Fontanero
+  - [ ] Azulejos
+```
+
+- La tarea enseña «1/2»; un clic las despliega, para marcarlas o añadir otra. También con el botón derecho, «Añadir subtarea…».
+- Una subtarea sin fecha solo sale dentro de su tarea (o al buscarla). Con fecha propia sale además en su día.
+- Completar la tarea completa sus subtareas, y eliminarla las elimina. Si se repite, la siguiente se lleva una copia sin marcar.
+
+**Varias a la vez.** En Tareas, «Seleccionar» pone una casilla a cada una y una barra abajo: cambiar la fecha o la prioridad, completar o eliminar todas las marcadas, en un solo deshacer (⌥⌘Z). Arrastrar una marcada a «Hoy», «Mañana»… las lleva a todas. Solo cuentan las que se ven con el filtro puesto.
+
+**Completadas.** Al final de Tareas, con el día en que se hicieron. El campo de buscar también busca en ellas.
+
+**En un proyecto.** Cada tarjeta de Proyectos tiene su campo para añadir: la tarea se guarda en la nota del proyecto, detrás de las que tiene.
+
 ## Mi día
 
 El día por horas, de 0 a 24 h. No guarda nada aparte: todo va en la línea de cada tarea, con `⏰` y `⏱`.
@@ -274,9 +296,10 @@ Los hábitos se marcan donde estés: en el panel Hoy, en la tarjeta de Inicio, e
 - **Se te olvidó ayer.** Elige el día en el mes del panel Hoy y márcalo ahí, o en la rejilla de la pantalla.
 - **La nota se crea sola.** Cada semana, al abrir la app, sale una nota nueva con los hábitos de la anterior. «Cambiar hábitos» añade, quita o cambia el criterio.
 - **El porcentaje va hasta hoy.** El cumplimiento de la semana en curso cuenta los días pasados, y hoy en cuanto marcas algo. Los días que faltan no restan.
+- **El año.** Un cuadro por día, con más color cuantos más hábitos cumpliste; en gris, los días sin apuntar. Se puede ver un solo hábito y pasar a otros años. Arriba, el cumplimiento, los días completos, la racha y la mejor racha; hoy no corta la racha hasta que acabe. Un clic en un día abre su semana.
 - **Sin cuestionarios.** Las preguntas de la revisión semanal y mensual (logros, objetivos, fechas) ya no están. Lo que escribiste en notas antiguas se conserva: lo ves con «Abrir la nota de la semana».
 
-**Resumen del mes** calcula solo el peso, las tomas, los hábitos y las tareas hechas. No crea ninguna nota.
+**Resumen del mes** calcula solo el peso, las tomas, los hábitos y las tareas hechas, y los compara con el mes anterior. Del mes en curso compara los mismos días: el 10 de diciembre, con el 1 al 10 de noviembre. No crea ninguna nota.
 
 ## La ventana
 
@@ -284,6 +307,7 @@ Los hábitos se marcan donde estés: en el panel Hoy, en la tarjeta de Inicio, e
 - **Agenda.** Mi día, Planificar semana y Tareas son una sola entrada de la barra lateral, con «Día · Semana · Lista» arriba. Al volver a la Agenda sale el último modo que usaste. Cambiar de modo no llena el historial de Atrás.
 - **Panel Hoy.** A la derecha de todas las pantallas salvo Calendario, que tiene el suyo, Mi día, que ya es el día entero, y Lienzo, que necesita todo el ancho. Arriba, el mes con un punto por tipo de evento (los colores del Calendario); un clic en un día enseña lo de ese día y el campo de abajo añade a ese día. Si es hoy, también lo vencido. Debajo, «Próximos días»: lo de los tres días siguientes (un clic en la fecha lleva a ese día). Las tareas y los hábitos se marcan con un clic; con el botón derecho en una tarea, enfoque, pasar a mañana o ver su nota. Abajo: la nota de hoy, Empezar el día y Cerrar el día. Si la ventana es estrecha se esconde solo; ⌥⌘0 lo oculta del todo, y entonces Inicio vuelve a enseñar su tarjeta «Hoy». Con la app abierta pasada la medianoche (o al despertar el Mac), el panel, Mi día y el Calendario pasan solos al día nuevo si enseñaban hoy. Lo mismo la fecha de los formularios (Peso, Medicación, Mascota, medidas y fotos): lo que apuntes por la mañana va al día nuevo, no al de ayer.
 - **Notas al lado.** Con el panel visible, un enlace `[[nota]]` pulsado fuera de Notas abre la nota en la pestaña «Nota» del panel: se pueden marcar casillas y cambiar propiedades, y «Editar en Notas» la abre en el editor. «Otra ventana» la deja en una ventana aparte. De una nota muy larga se enseñan las primeras 250 líneas, con un enlace para seguir en Notas. Las notas con pantalla propia (Peso, Casa…) siguen abriendo su pantalla.
+- **Índice y tareas en Notas.** Con dos títulos o más, el botón de índice de la barra de la nota salta a cualquiera, al leer y al editar. Al editar, el botón del calendario con un «+» convierte en tareas las líneas seleccionadas (o la del cursor), con la fecha que elijas; los títulos, las tablas y las citas se quedan igual.
 - **Fijadas y recientes.** Con el botón derecho en una pantalla de la barra lateral, «Fijar arriba». Las fijadas son también ⌘2…⌘9, en su orden (⌘1 es Inicio), así que no cambian al ocultar un módulo. Debajo, las tres últimas notas abiertas. Al principio están fijadas la Agenda, Calendario y Notas.
 - **Otra ventana.** Botón derecho en una pantalla → «Abrir en otra ventana», por ejemplo para tener Calendario y Notas a la vez.
 - **Enfoque.** Botón derecho en una tarea (en Tareas, Mi día o el panel) → «Empezar enfoque»: dura lo que la tarea (`⏱`) o 25 minutos. Suena al acabar y lo dice arriba. Un clic en la cuenta atrás lo para. No se guarda nada en las notas.

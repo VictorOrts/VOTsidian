@@ -85,6 +85,11 @@ SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test -
   `TaskDuration`) y `🔕` (no va a Calendar ni a las notificaciones). Se escriben con `Edit.taskLine`/`dueMark`/`durationMark` y se
   conservan en `updateTask` y `completeRecurring`. Un emoji con selector de variación (`⏱️`) no lo encuentra `String.range(of:)`
   con regex ni un literal `/⏱/`: buscar con `NSString` (ver `TaskDuration.find` y `Recurrence.find`).
+- Subtareas: las calcula `Parse.tasks` por sangría (`TaskItem.parent`, `subDone`/`subTotal`). `nested` es una subtarea sin fecha con la madre
+  pendiente: las listas de tareas sueltas la saltan (`!$0.nested`). Completar y borrar pasan por `Edit.complete`/`Edit.deleteTask`, que
+  arrastran las subtareas; varias a la vez, con `Store.changeTasks` (de abajo arriba y un solo deshacer).
+- El índice de una nota (`NoteOutline.items`) tiene que dar los mismos títulos que `MDParser.blocks` (`outlineMatchesWhatIsPainted`).
+- Clics simulados en un test (`NSWindow.sendEvent`): los botones `role: .destructive` no responden y `DispatchQueue.main.async` no se ejecuta.
 - Mi día (`MiDia.swift`, `MiDiaView.swift`): `DayPlan.build` (puro) reparte las tareas en bloques con hora y «sin hora»;
   `TimelineColumn` se comparte con la semana por horas del Calendario. Arrastrar usa el `id` de la tarea como `String`.
   La selección es `EventSelection` (id del bloque o del `AgendaItem` y su título, porque el id de una tarea es «nota:línea» y
