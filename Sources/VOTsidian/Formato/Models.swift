@@ -198,6 +198,12 @@ struct TaskItem: Identifiable, Equatable {
     var muted = false
     /// Lo que se calcula que dura (minutos), escrito como `⏱ 1h30m`. Da la altura del bloque en «Mi día» y el final del evento en Calendar.
     var duration: Int? = nil
+    /// Subtarea: la línea de la tarea de la que cuelga (la casilla con menos sangría de encima).
+    var parent: Int? = nil
+    /// Subtareas hechas y totales, a cualquier profundidad.
+    var subDone = 0, subTotal = 0
+    /// Sin fecha propia y con la tarea madre pendiente: se ve dentro de ella y no suelta en las listas.
+    var nested = false
     var id: String { "\(file):\(line)" }
     var noteName: String { (file as NSString).lastPathComponent.replacingOccurrences(of: ".md", with: "") }
 }

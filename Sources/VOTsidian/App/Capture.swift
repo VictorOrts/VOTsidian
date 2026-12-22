@@ -111,12 +111,18 @@ struct CaptureField: View {
     var defaultDay: Date? = nil
     /// Sin botón «Añadir» (columnas estrechas): se guarda con intro.
     var compact = false
+    /// Nota donde se guardan (un proyecto) en vez del Inbox.
+    var file: String? = nil
     @State private var text = ""
     @State private var feedback = ""
     @FocusState private var focused: Bool
 
     var body: some View {
-        let guess = Capture.interpret(text, defaultDay: defaultDay, tasksOnly: true)
+        let guess = Capture.interpret(text, defaultDay: defaultDay, tasksOnly: true).map { g in
+            var g = g
+            if let file { g.destination = ((file as NSString).lastPathComponent as NSString).deletingPathExtension }
+            return g
+        }
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 TextField(placeholder, text: $text).focused($focused).onSubmit { save(guess) }
@@ -135,7 +141,10 @@ struct CaptureField: View {
 
     private func save(_ guess: CaptureGuess?) {
         guard let guess else { return }
-        feedback = store.run(guess.command)
+        if let file, case .task(let p) = guess.command {
+            store.addTask(p, in: file)
+            feedback = "Añadida a \(guess.destination)"
+        } else { feedback = store.run(guess.command) }
         text = ""
         focused = true
     }

@@ -33,7 +33,7 @@ struct CierreSheet: View {
                                 Spacer()
                                 Button("Hecha") { store.setTask(t, done: true) }.controlSize(.small)
                                 Button("Mañana") { store.reschedule(t, to: DayKey.adding(days: 1, to: DayKey.today())) }.controlSize(.small)
-                                Button("Lunes") { store.reschedule(t, to: nextMonday()) }.controlSize(.small)
+                                Button("Lunes") { store.reschedule(t, to: DayKey.nextMonday()) }.controlSize(.small)
                             }
                         }
                     }
@@ -49,11 +49,5 @@ struct CierreSheet: View {
             }
         }
         .padding(22).frame(width: 660)
-    }
-
-    private func nextMonday() -> Date {
-        let wd = DayKey.calendar().component(.weekday, from: DayKey.today())
-        let delta = (9 - wd) % 7
-        return DayKey.adding(days: delta == 0 ? 7 : delta, to: DayKey.today())
     }
 }

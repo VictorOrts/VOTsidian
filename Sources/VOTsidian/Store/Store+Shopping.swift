@@ -10,8 +10,29 @@ extension Store {
         if !shoppingExists { writeNote(Shopping.file, text: Shopping.template) }
     }
 
+    /// Añade artículos cada uno a su sección (la de otro artículo parecido o su pasillo), en un solo deshacer. Devuelve lo
+    /// añadido por sección.
     @discardableResult
-    func addShopping(_ items: [String], category: String = "Otros") -> Int {
+    func addShoppingSorted(_ items: [String]) -> [(category: String, count: Int)] {
+        let list = shoppingItems, groups = Shopping.fromMenu(read(WeeklyMenu.file))
+        var order: [String] = [], byCategory: [String: [String]] = [:]
+        for item in Shopping.split(items) {
+            let c = WeeklyMenu.category(for: item, groups: groups, list: list)
+            if byCategory[c] == nil { order.append(c) }
+            byCategory[c, default: []].append(item)
+        }
+        var out: [(category: String, count: Int)] = []
+        grouped {
+            for c in order {
+                let n = addShopping(byCategory[c] ?? [], category: c)
+                if n > 0 { out.append((c, n)) }
+            }
+        }
+        return out
+    }
+
+    @discardableResult
+    func addShopping(_ items: [String], category: String) -> Int {
         ensureShoppingList()
         var added = 0
         edit(Shopping.file) { text in
@@ -48,6 +69,11 @@ extension Store {
         return total
     }
 
+    /// Cambia un plato del menú de la semana desde Compra.
+    func setDish(line: Int, day: String, column: Int, dish: String) {
+        edit(WeeklyMenu.file) { WeeklyMenu.setDish($0, line: line, day: day, column: column, dish: dish) }
+    }
+
     /// Crea la nota Menú y compra con la tabla de la semana vacía.
     func createMenu() {
         guard !exists(WeeklyMenu.file) else { return }
@@ -74,7 +100,7 @@ extension Store {
             cells[0] = DayKey.dmy(d); cells[col] = MD.formatNumber(v)
             insertRow(file: Measures.file, afterLine: t.lastLine, cells: cells)
         case .shopping(let items):
-            let n = addShopping(items)
+            let n = addShoppingSorted(items).reduce(0) { $0 + $1.count }
             return n == 0 ? "Ya estaba en la lista de la compra." : "Añadido a la lista de la compra (\(n))."
         }
         return c.summary

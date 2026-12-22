@@ -39,7 +39,10 @@ enum Parse {
         let lines = MD.lines(text)
         let fence = MD.fenced(lines)
         var out: [TaskItem] = []
+        /// Tareas abiertas por encima de esta línea, de menos a más sangría: la última es la madre de lo que venga más adentro.
+        var above: [(indent: Int, index: Int)] = []
         for (i, line) in lines.enumerated() where !fence.contains(i) {
+            if !above.isEmpty, let indent = MD.indent(line) { while let last = above.last, last.indent >= indent { above.removeLast() } }
             // Filtro barato antes de la expresión regular (que es lo caro en una tabla de mil filas): sin «[» o sin empezar por
             // viñeta o número, la línea no puede ser una tarea.
             guard line.utf8.contains(UInt8(ascii: "[")), let first = line.first(where: { !$0.isWhitespace }), "-*+".contains(first) || first.isNumber,
@@ -71,6 +74,13 @@ enum Parse {
             }
             out.append(TaskItem(file: file, line: i, raw: line, text: clean, due: date("📅"), scheduled: date("⏳"),
                                 done: m.1 != " ", completed: completed, recurrence: recurrence, priority: priority, time: time, muted: body.contains("🔕"), duration: duration))
+            let me = out.count - 1
+            if let up = above.last {
+                out[me].parent = out[up.index].line
+                out[me].nested = out[me].due == nil && out[me].scheduled == nil && !out[up.index].done
+                for a in above { out[a.index].subTotal += 1; if out[me].done { out[a.index].subDone += 1 } }
+            }
+            above.append((MD.indent(line) ?? 0, me))
         }
         return out
     }

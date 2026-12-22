@@ -146,7 +146,8 @@ struct HoyPanel: View {
     }
 
     private func taskLine(_ t: TaskItem, sub: String, late: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        let sub = [sub, t.subTotal > 0 ? "\(t.subDone)/\(t.subTotal) subtareas" : ""].filter { !$0.isEmpty }.joined(separator: " · ")
+        return HStack(alignment: .firstTextBaseline, spacing: 8) {
             Button { store.setTask(t, done: !t.done) } label: { Image(systemName: t.done ? "checkmark.circle.fill" : "circle") }
                 .buttonStyle(.plain).foregroundStyle(t.done ? Brand.good : Brand.accent)
                 .accessibilityLabel(t.done ? "Marcar como pendiente" : "Marcar como hecha")

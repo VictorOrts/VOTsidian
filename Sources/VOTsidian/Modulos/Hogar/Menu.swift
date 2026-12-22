@@ -54,10 +54,16 @@ enum WeeklyMenu {
     /// Celdas que no son un plato que comprar.
     private static let notDishes: Set<String> = ["", "-", "—", "–", "libre", "fuera", "comer fuera", "cenar fuera", "restaurante", "sobras"]
 
-    static func dishes(_ text: String) -> [MenuDish] {
+    /// La tabla del menú y la columna de los días, o `nil` si la nota no la tiene.
+    static func table(_ text: String) -> (table: NamedTable, dayCol: Int)? {
         let tables = Parse.tables(text)
         guard let t = tables.first(where: { MD.fold($0.title).contains("menu semanal") }) ?? tables.first(where: { $0.col("dia") == 0 }),
-              let dayCol = t.col("dia") else { return [] }
+              let dayCol = t.col("dia") else { return nil }
+        return (t, dayCol)
+    }
+
+    static func dishes(_ text: String) -> [MenuDish] {
+        guard let (t, dayCol) = table(text) else { return [] }
         var out: [MenuDish] = []
         for r in t.rows {
             let day = dayCol < r.cells.count ? r.cells[dayCol] : ""
@@ -89,6 +95,50 @@ enum WeeklyMenu {
             if !out.contains(where: { key($0) == key(cap) }) { out.append(cap) }
         }
         return out
+    }
+
+    // MARK: Editar el menú desde Compra
+
+    /// Sección de la nota con los platos ya usados: de ahí salen las sugerencias aunque la semana cambie.
+    static let savedSection = "Platos guardados"
+
+    static func savedDishes(_ text: String) -> [String] {
+        let lines = MD.lines(text)
+        guard let r = MD.section(lines, containing: savedSection) else { return [] }
+        return r.compactMap { i in
+            guard lines[i].hasPrefix("- ") else { return nil }
+            let dish = lines[i].dropFirst(2).trimmingCharacters(in: .whitespaces)
+            return dish.isEmpty ? nil : dish
+        }
+    }
+
+    /// Pone un plato en un hueco de la tabla (vacío lo quita). El plato nuevo y el que había quedan en «Platos guardados».
+    /// La fila se busca por su línea y su día: si la nota cambió y ya no es ese día, no se toca nada.
+    static func setDish(_ text: String, line: Int, day: String, column: Int, dish: String) -> String? {
+        guard let (t, dayCol) = table(text), column != dayCol, t.header.indices.contains(column) else { return nil }
+        func isDay(_ r: TableRow) -> Bool { dayCol < r.cells.count && r.cells[dayCol] == day }
+        guard let row = t.rows.first(where: { $0.line == line && isDay($0) }) ?? t.rows.first(where: isDay) else { return nil }
+        var cells = row.cells
+        while cells.count < t.header.count { cells.append("") }
+        let old = cells[column]
+        cells[column] = Edit.oneLine(dish).trimmingCharacters(in: .whitespaces)
+        guard cells[column] != old else { return text }
+        guard let out = Edit.updateRow(text, line: row.line, expectFirst: row.cells.first ?? "", cells: cells) else { return nil }
+        var known = Set(savedDishes(out).map(MD.fold))
+        let new = [old, cells[column]].filter { !notDishes.contains(MD.fold($0)) && known.insert(MD.fold($0)).inserted }
+        return new.isEmpty ? out : Edit.appendToSectionCreating(out, section: savedSection, lines: new.map { "- \($0)" })
+    }
+
+    /// Platos para sugerir al escribir en un hueco: los de la semana y los guardados que contengan todo lo escrito, sin repetir.
+    static func suggestions(_ text: String, typed: String, limit: Int = 6) -> [String] {
+        let q = MD.fold(typed)
+        let need = q.split(separator: " ").map(String.init)
+        var seen = Set<String>()
+        // Los guardados, del último al primero: lo más reciente es lo que más se repite.
+        return Array((savedDishes(text).reversed() + dishes(text).map(\.dish)).filter { d in
+            let f = MD.fold(d)
+            return f != q && need.allSatisfy { f.contains($0) } && seen.insert(f).inserted
+        }.prefix(limit))
     }
 
     // MARK: Comparar nombres
@@ -128,6 +178,10 @@ enum WeeklyMenu {
 
     /// Pasillos del súper por palabras, para listas organizadas así (las de `Shopping.defaultCategories`).
     private static let aisles: [(String, [String])] = [
+        // Antes que la comida: «pasta de dientes» no va con la pasta ni «sal de lavavajillas» con la sal.
+        ("Higiene", ["champu", "gel", "jabon", "desodorante", "pasta dientes", "cepillo", "maquinilla", "compresa", "tampon", "colonia"]),
+        ("Limpieza y hogar", ["papel", "detergente", "suavizante", "lejia", "lavavajillas", "fregasuelos", "limpiacristales", "estropajo", "bayeta",
+                              "servilleta", "basura", "fregona", "amoniaco", "bombilla", "pila"]),
         ("Lácteos y huevos", ["huevo", "clara", "leche", "yogur", "yopro", "skyr", "kefir", "queso", "cottage", "nata", "mantequilla", "requeson"]),
         ("Congelados", ["congelado", "helado"]),
         ("Despensa", ["atun", "maiz", "arroz", "pasta", "macarron", "espagueti", "fideo", "pan", "avena", "lenteja", "garbanzo", "alubia", "legumbre",
@@ -155,8 +209,13 @@ enum WeeklyMenu {
         let need = words(name)
         func overlaps(_ text: String) -> Bool { let have = words(text); return need.contains { w in have.contains { same($0, w) } } }
         if let g = groups.first(where: { g in g.items.contains(where: overlaps) }) ?? groups.first(where: { overlaps($0.category) }) { return g.category }
-        if let i = list.first(where: { overlaps($0.text) || overlaps($0.category) }) { return i.category }
         let sections = Set(list.map(\.category) + groups.map(\.category))
+        // «Otros» es donde cae lo que no se supo colocar: no sirve de ejemplo para lo siguiente.
+        let placed = list.filter { $0.category != "Otros" }
+        if let same = placed.first(where: { key($0.text) == key(name) }) { return same.category }
+        // Un pasillo que la lista ya usa vale más que compartir una palabra suelta.
+        if let a = aisle(name), sections.contains(a) { return a }
+        if let i = placed.first(where: { overlaps($0.text) || overlaps($0.category) }) { return i.category }
         let usesAisles = sections.isEmpty || sections.contains { $0 != "Otros" && Shopping.defaultCategories.contains($0) }
         return usesAisles ? aisle(name) ?? "Otros" : "Otros"
     }

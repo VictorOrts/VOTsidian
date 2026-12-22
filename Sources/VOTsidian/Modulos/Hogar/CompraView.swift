@@ -3,7 +3,8 @@ import SwiftUI
 struct CompraView: View {
     @Environment(Store.self) private var store
     @State private var text = ""
-    @State private var category = "Otros"
+    /// Vacía: cada artículo va solo a su sección.
+    @State private var category = ""
     @State private var message = ""
 
     var body: some View {
@@ -23,10 +24,10 @@ struct CompraView: View {
                 }
                 if pending < items.count { ProgressView(value: Double(items.count - pending), total: Double(items.count)).tint(Brand.accent) }
 
-                Card(title: "Añadir", icon: "plus.circle", info: "También desde ⌘K: «compra leche, huevos». Los artículos no cuentan como tareas.") {
+                Card(title: "Añadir", icon: "plus.circle", info: "En «Automática», cada artículo va a su sección; elige una para mandarlos todos ahí. También desde ⌘K: «compra leche, huevos». Los artículos no cuentan como tareas.") {
                     HStack {
                         TextField("Qué hace falta (varios separados por comas)", text: $text).onSubmit(add)
-                        ChoiceMenu(options: categories, current: category, width: 150) { category = $0 }
+                        ChoiceMenu(options: [""] + categories, current: category, width: 150, emptyLabel: "Automática") { category = $0 }
                         Button("Añadir", action: add).buttonStyle(.borderedProminent).disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
                     HStack {
@@ -74,8 +75,13 @@ struct CompraView: View {
 
     private func add() {
         let items = text.replacingOccurrences(of: " y ", with: ",").split(separator: ",").map { String($0) }
-        let n = store.addShopping(items, category: category)
-        message = n == 0 ? "Ya estaba en la lista." : "Añadido (\(n))."
+        if category.isEmpty {
+            let added = store.addShoppingSorted(items)
+            message = added.isEmpty ? "Ya estaba en la lista." : "Añadido a " + added.map { $0.count > 1 ? "\($0.category) (\($0.count))" : $0.category }.joined(separator: ", ") + "."
+        } else {
+            let n = store.addShopping(items, category: category)
+            message = n == 0 ? "Ya estaba en la lista." : "Añadido (\(n))."
+        }
         text = ""
     }
 }
@@ -85,7 +91,7 @@ struct CompraView: View {
 private struct MenuCard: View {
     @Environment(Store.self) private var store
     let complete: () -> Void
-    @State private var showWeek = false
+    @AppStorage("menuWeekOpen") private var showWeek = true
 
     var body: some View {
         let _ = BodyCounter.hit("MenuCard")
@@ -94,65 +100,147 @@ private struct MenuCard: View {
         let needs = WeeklyMenu.needs(menu, list: store.shoppingItems)
         let missing = needs.filter { !$0.covered }
         Card(title: "Menú de la semana", icon: "fork.knife",
-             info: "Sale de la tabla «Menú semanal» de la nota Menú y compra (Día | Comida | Cena). Cada plato se parte en ingredientes: «Pollo + patata + pepino, tomate y maíz». Lo que ya está en la lista, aunque esté comprado o con otro nombre («Pechuga de pollo y pavo» cubre «Pavo»), no se repite.") {
+             info: "Sale de la tabla «Menú semanal» de la nota Menú y compra (Día | Comida | Cena). Cada plato se parte en ingredientes: «Pollo + patata + pepino, tomate y maíz». Pulsa un hueco para escribir o cambiar un plato; los que ya has usado salen debajo. Lo que ya está en la lista, aunque esté comprado o con otro nombre («Pechuga de pollo y pavo» cubre «Pavo»), no se repite.") {
             if !store.exists(WeeklyMenu.file) {
                 EmptyNote("Aún no tienes la nota Menú y compra.", icon: "fork.knife")
-                Button("Crear el menú") { store.createMenu(); store.pendingNote = WeeklyMenu.file }.controlSize(.small)
-            } else if dishes.isEmpty {
-                EmptyNote("La tabla «Menú semanal» no tiene platos. Escríbelos con sus ingredientes: «Pollo + patata + ensalada».", icon: "fork.knife")
-                Button("Editar el menú") { store.pendingNote = WeeklyMenu.file }.controlSize(.small)
+                Button("Crear el menú") { store.createMenu() }.controlSize(.small)
+            } else if WeeklyMenu.table(menu) == nil {
+                EmptyNote("La nota no tiene la tabla «Menú semanal» (Día | Comida | Cena).", icon: "fork.knife")
+                Button("Abrir la nota") { store.pendingNote = WeeklyMenu.file }.controlSize(.small)
             } else {
-                Text(missing.isEmpty ? "Todo lo del menú está en la lista." : "Faltan \(missing.count) de \(needs.count) ingredientes.")
-                    .font(.callout).foregroundStyle(.secondary)
-                FlowLayout(spacing: 5) {
-                    ForEach(needs) { n in
-                        HStack(spacing: 4) {
-                            Image(systemName: n.covered ? "checkmark" : "plus").font(.caption2.weight(.bold))
-                            Text(n.name).fontWeight(n.covered ? .regular : .medium)
-                            if n.count > 1 { Text("×\(n.count)").foregroundStyle(.secondary).monospacedDigit() }
-                        }
-                        .font(.caption).lineLimit(1)
-                        .foregroundStyle(n.covered ? .secondary : .primary)
-                        .padding(.horizontal, 7).padding(.vertical, 3)
-                        .background((n.covered ? Color.primary.opacity(0.05) : Brand.accent.opacity(0.15)), in: RoundedRectangle(cornerRadius: Brand.radiusSmall))
-                        .help(n.covered ? "Ya en la lista" : "Iría a «\(n.category)»")
-                    }
-                }
-                .accessibilityElement(children: .combine)
+                if dishes.isEmpty { EmptyNote("Pulsa un hueco y escribe el plato con sus ingredientes: «Pollo + patata + ensalada».", icon: "fork.knife") }
+                else { needsList(needs, missing: missing) }
                 HStack {
                     Button(action: complete) { Label("Completar la lista", systemImage: "cart.badge.plus") }
                         .buttonStyle(.borderedProminent).disabled(missing.isEmpty && Shopping.fromMenu(menu).isEmpty)
                     Button(showWeek ? "Ocultar la semana" : "Ver la semana") { withAnimation(.snappy) { showWeek.toggle() } }
                     Spacer()
-                    Button("Editar el menú") { store.pendingNote = WeeklyMenu.file }.buttonStyle(.accentLink)
+                    Button("Abrir la nota") { store.pendingNote = WeeklyMenu.file }.buttonStyle(.accentLink)
                 }.controlSize(.small)
-                if showWeek { week(dishes) }
+                if showWeek || dishes.isEmpty { MenuWeekGrid(menu: menu) }
             }
         }
     }
 
-    /// La semana en una rejilla: un día por fila y una columna por comida.
-    private func week(_ dishes: [MenuDish]) -> some View {
-        var days: [String] = [], meals: [String] = []
-        for d in dishes {
-            if !days.contains(d.day) { days.append(d.day) }
-            if !meals.contains(d.meal) { meals.append(d.meal) }
-        }
-        return Grid(alignment: .topLeading, horizontalSpacing: 16, verticalSpacing: 8) {
-            GridRow {
-                Text("")
-                ForEach(meals, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
+    @ViewBuilder private func needsList(_ needs: [MenuNeed], missing: [MenuNeed]) -> some View {
+        Text(missing.isEmpty ? "Todo lo del menú está en la lista." : "Faltan \(missing.count) de \(needs.count) ingredientes.")
+            .font(.callout).foregroundStyle(.secondary)
+        FlowLayout(spacing: 5) {
+            ForEach(needs) { n in
+                HStack(spacing: 4) {
+                    Image(systemName: n.covered ? "checkmark" : "plus").font(.caption2.weight(.bold))
+                    Text(n.name).fontWeight(n.covered ? .regular : .medium)
+                    if n.count > 1 { Text("×\(n.count)").foregroundStyle(.secondary).monospacedDigit() }
+                }
+                .font(.caption).lineLimit(1)
+                .foregroundStyle(n.covered ? .secondary : .primary)
+                .padding(.horizontal, 7).padding(.vertical, 3)
+                .background((n.covered ? Color.primary.opacity(0.05) : Brand.accent.opacity(0.15)), in: RoundedRectangle(cornerRadius: Brand.radiusSmall))
+                .help(n.covered ? "Ya en la lista" : "Iría a «\(n.category)»")
             }
-            ForEach(days, id: \.self) { day in
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// La semana en una rejilla que se edita: un día por fila y una columna por comida. Un clic en un hueco abre el campo, con los
+/// platos ya usados debajo. Intro guarda y pasa al hueco siguiente; Esc lo deja como estaba.
+private struct MenuWeekGrid: View {
+    /// Por fila y no por línea: guardar un plato puede mover las líneas de la nota.
+    private struct Slot: Hashable { var row: Int; var day: String; var column: Int }
+
+    @Environment(Store.self) private var store
+    let menu: String
+    @State private var editing: Slot?
+    @State private var draft = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        if let (table, dayCol) = WeeklyMenu.table(menu) {
+            let columns = table.header.indices.filter { $0 != dayCol }
+            Grid(alignment: .topLeading, horizontalSpacing: 10, verticalSpacing: 4) {
                 GridRow {
-                    Text(day).font(.callout.weight(.medium))
-                    ForEach(meals, id: \.self) { meal in
-                        Text(dishes.first { $0.day == day && $0.meal == meal }?.dish ?? "–").font(.callout).lineLimit(3)
-                            .fixedSize(horizontal: false, vertical: true)
+                    Text("")
+                    ForEach(columns, id: \.self) { Text(table.header[$0]).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 6) }
+                }
+                ForEach(Array(table.rows.enumerated()), id: \.offset) { i, row in
+                    let day = dayCol < row.cells.count ? row.cells[dayCol] : ""
+                    GridRow {
+                        Text(day).font(.callout.weight(.medium)).padding(.vertical, 5)
+                        ForEach(columns, id: \.self) { c in
+                            cell(Slot(row: i, day: day, column: c), dish: c < row.cells.count ? row.cells[c] : "", meal: table.header[c])
+                        }
                     }
+                    if let e = editing, e.row == i { suggestions(e, span: columns.count) }
                 }
             }
+            .padding(.top, 4)
+            // Al salir de la pantalla a medio escribir, lo escrito se guarda.
+            .onDisappear { commit() }
         }
-        .padding(.top, 4)
+    }
+
+    @ViewBuilder private func cell(_ slot: Slot, dish: String, meal: String) -> some View {
+        if editing == slot {
+            TextField("Pollo + patata + ensalada", text: $draft)
+                .focused($focused)
+                .onSubmit { let next = following(slot); commit(); if let next { start(next.slot, next.dish) } }
+                .onExitCommand { editing = nil }
+                .onChange(of: focused) { if !focused, editing == slot { commit() } }
+                .onAppear { focused = true }
+                .frame(maxWidth: .infinity)
+        } else {
+            Button { commit(); start(slot, dish) } label: {
+                Text(dish.isEmpty ? "Añadir" : dish).font(.callout).foregroundStyle(dish.isEmpty ? .tertiary : .primary)
+                    .lineLimit(3).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 6).padding(.vertical, 5)
+                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: Brand.radiusSmall))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(slot.day), \(meal)").accessibilityValue(dish.isEmpty ? "vacío" : dish)
+        }
+    }
+
+    /// Debajo de la fila que se edita, para que no tape nada.
+    @ViewBuilder private func suggestions(_ slot: Slot, span: Int) -> some View {
+        let list = WeeklyMenu.suggestions(menu, typed: draft)
+        if !list.isEmpty {
+            GridRow {
+                Text("")
+                FlowLayout(spacing: 5) {
+                    ForEach(list, id: \.self) { d in
+                        Button { editing = slot; draft = d; commit() } label: {
+                            Text(d).font(.caption).lineLimit(1).frame(maxWidth: 260)
+                                .padding(.horizontal, 7).padding(.vertical, 3)
+                                .background(Brand.accent.opacity(0.15), in: RoundedRectangle(cornerRadius: Brand.radiusSmall))
+                        }.buttonStyle(.plain).help(d)
+                    }
+                }.gridCellColumns(span)
+            }
+        }
+    }
+
+    private func start(_ slot: Slot, _ dish: String) { draft = dish; editing = slot; focused = true }
+
+    /// Guarda lo escrito y cierra el campo. `setDish` no escribe si no cambió nada.
+    private func commit() {
+        guard let e = editing else { return }
+        editing = nil
+        guard let rows = WeeklyMenu.table(store.read(WeeklyMenu.file))?.table.rows, rows.indices.contains(e.row) else { return }
+        store.setDish(line: rows[e.row].line, day: e.day, column: e.column, dish: draft)
+    }
+
+    /// El hueco de al lado o, al final de la fila, el primero del día siguiente.
+    private func following(_ slot: Slot) -> (slot: Slot, dish: String)? {
+        guard let (table, dayCol) = WeeklyMenu.table(menu) else { return nil }
+        let slots = table.rows.enumerated().flatMap { i, r in
+            table.header.indices.filter { $0 != dayCol }.map { c in
+                (slot: Slot(row: i, day: dayCol < r.cells.count ? r.cells[dayCol] : "", column: c), dish: c < r.cells.count ? r.cells[c] : "")
+            }
+        }
+        guard let i = slots.firstIndex(where: { $0.slot == slot }), i + 1 < slots.count else { return nil }
+        return slots[i + 1]
     }
 }

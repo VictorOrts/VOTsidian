@@ -109,9 +109,10 @@ struct TaskEditor: View {
                 if let r = origin.recurrence { Label(Recurrence.describe(r), systemImage: "repeat").font(.caption).foregroundStyle(.secondary) }
                 Button("En la nota \(origin.noteName)") { store.pendingNote = origin.file }.buttonStyle(.accentLink).font(.caption)
             }
+            if origin.subTotal > 0 { SubtaskChecks(task: origin) }
             HStack {
                 Button(origin.done ? "Pendiente" : "Completar") { store.setTask(origin, done: !origin.done); onClose() }
-                if confirmDelete { Button("Confirmar", role: .destructive) { store.deleteTask(origin); onClose() } }
+                if confirmDelete { Button(origin.subTotal > 0 ? "Confirmar (y \(plural(origin.subTotal, "subtarea", "subtareas")))" : "Confirmar", role: .destructive) { store.deleteTask(origin); onClose() } }
                 else { Button("Eliminar", role: .destructive) { confirmDelete = true } }
                 Spacer()
                 Button("Cancelar", action: onClose).keyboardShortcut(.cancelAction)
@@ -136,6 +137,36 @@ struct TaskEditor: View {
         guard draft.isValid else { return }
         if dirty { store.save(draft, for: origin) }
         onClose()
+    }
+}
+
+/// Las subtareas en la ficha: solo marcarlas. Todas, con su sangría.
+private struct SubtaskChecks: View {
+    @Environment(Store.self) private var store
+    let task: TaskItem
+
+    var body: some View {
+        let all = store.tasks(in: task.file)
+        var depth = [task.line: 0]
+        let subs = all.compactMap { t -> (TaskItem, Int)? in
+            guard let p = t.parent, let d = depth[p] else { return nil }
+            depth[t.line] = d + 1
+            return (t, d)
+        }
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Subtareas (\(task.subDone) de \(task.subTotal))").font(.caption).foregroundStyle(.secondary)
+            ForEach(subs.prefix(12), id: \.0.id) { t, d in
+                Button { store.setTask(t, done: !t.done) } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: t.done ? "checkmark.circle.fill" : "circle").foregroundStyle(t.done ? Brand.good : Brand.accent)
+                        Text(MDParser.inline(t.text)).strikethrough(t.done).foregroundStyle(t.done ? .secondary : .primary).lineLimit(2)
+                    }.contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).padding(.leading, CGFloat(min(d, 4)) * 14)
+                .accessibilityLabel(t.text).accessibilityValue(t.done ? "hecha" : "pendiente")
+            }
+            if subs.count > 12 { Text("y \(subs.count - 12) más en la nota").font(.caption).foregroundStyle(.secondary) }
+        }
     }
 }
 

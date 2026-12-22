@@ -65,11 +65,40 @@ extension Store {
     }
 
     func setTask(_ task: TaskItem, done: Bool) {
-        if done, task.recurrence != nil {
-            edit(task.file) { Edit.completeRecurring($0, task: task) }
-        } else {
-            edit(task.file) { Edit.setTask($0, task: task, done: done) }
+        edit(task.file) { Edit.complete($0, task: task, done: done) }
+    }
+
+    /// El mismo cambio en varias tareas, en un solo deshacer. En cada nota, de abajo arriba: completar o borrar una no mueve las
+    /// que faltan. Una tarea que ya no está se salta.
+    func changeTasks(_ list: [TaskItem], _ change: (String, TaskItem) -> String?) {
+        grouped {
+            for (file, group) in Dictionary(grouping: list, by: \.file).sorted(by: { $0.key < $1.key }) {
+                edit(file) { text in
+                    let out = group.sorted { $0.line > $1.line }.reduce(text) { change($0, $1) ?? $0 }
+                    return out == text ? nil : out
+                }
+            }
         }
+    }
+
+    func reschedule(_ list: [TaskItem], to day: Date?) {
+        changeTasks(list) { Edit.updateTask($0, task: $1, newText: $1.text, due: day) }
+    }
+
+    /// Una subtarea en lenguaje natural, colgada de `task`.
+    func addSubtask(_ p: NaturalDate.ParsedTask, to task: TaskItem) {
+        edit(task.file) { Edit.addSubtask($0, to: task, line: Store.line(p)) }
+    }
+
+    /// Una tarea en una nota concreta (un proyecto), en vez de en el Inbox.
+    func addTask(_ p: NaturalDate.ParsedTask, in file: String) {
+        edit(file) { Edit.addNoteTask($0, line: Store.line(p)) }
+    }
+
+    private static func line(_ p: NaturalDate.ParsedTask) -> String {
+        // Solo con hora, es para hoy (como en `addTask`).
+        let due = p.date ?? (p.time != nil ? DayKey.today() : nil)
+        return Edit.taskLine(p.text, due: due, time: p.time, recurrence: p.recurrence, priority: p.priority, muted: p.muted, duration: p.duration)
     }
 
     /// En una carpeta nueva el Inbox no existe: se crea antes de la primera tarea o idea.

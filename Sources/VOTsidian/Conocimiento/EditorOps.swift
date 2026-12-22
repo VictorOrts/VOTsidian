@@ -47,6 +47,38 @@ enum EditorOps {
         return Result(text: String(out), caret: c + prefix.count)
     }
 
+    /// Convierte en tareas las líneas de la selección (o la del cursor), con `due` como fecha. Una viñeta pierde su viñeta y
+    /// conserva la sangría; una tarea pendiente solo cambia de fecha (con `nil` se queda igual); los títulos, tablas, citas,
+    /// líneas vacías, el encabezado y los bloques de código no se tocan. `nil` si no hay nada que convertir.
+    static func makeTasks(_ text: String, selection: Range<Int>?, due: Date?) -> Result? {
+        guard let sel = selection else { return nil }
+        var lines = text.split(omittingEmptySubsequences: false) { $0 == "\n" || $0 == "\r\n" }.map(String.init)
+        var skip = MD.fenced(lines)
+        if lines.first == "---", let end = lines.dropFirst().firstIndex(of: "---") { skip.formUnion(0...end) }
+        var start = 0, caret = 0, position = 0, changed = false
+        for i in lines.indices {
+            let end = start + lines[i].count
+            // Una selección que acaba al principio de una línea no la incluye.
+            let inside = end >= sel.lowerBound && (sel.isEmpty ? start <= sel.lowerBound : start < sel.upperBound)
+            start = end + 1
+            if inside, !skip.contains(i), let new = asTask(lines[i], due: due) { changed = changed || new != lines[i]; lines[i] = new }
+            position += lines[i].count
+            if inside { caret = position }
+            position += 1
+        }
+        return changed ? Result(text: lines.joined(separator: "\n"), caret: caret) : nil
+    }
+
+    private static func asTask(_ line: String, due: Date?) -> String? {
+        if let t = Parse.tasks(line, file: "").first {
+            return t.done || due == nil ? nil : Edit.updateTask(line, task: t, newText: t.text, due: due)
+        }
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, trimmed != "---", !MD.isTable(line), !trimmed.hasPrefix(">"), trimmed.firstMatch(of: /^#{1,6}\s/) == nil,
+              let m = line.firstMatch(of: /^(\s*)(?:(?:[-*+]|[0-9]+[.)])\s+)?(?:\[[ xX]\]\s*)?(.*)$/), !m.2.isEmpty else { return nil }
+        return String(m.1) + Edit.taskLine(String(m.2), due: due)
+    }
+
     /// Sustituye lo escrito (`[[abc` o `#abc`) por la sugerencia elegida; si ya había `]]` detrás, los reutiliza.
     static func accept(_ text: String, match m: EditorCompletion.Match, insert new: String) -> Result {
         var end = m.end

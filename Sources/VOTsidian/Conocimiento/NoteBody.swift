@@ -206,8 +206,13 @@ struct NoteBody: View {
     var body: some View {
         let _ = BodyCounter.hit("NoteBody")
         let blocks = MDParser.blocks(text)
+        // Los títulos llevan ancla para el índice; los de una nota incrustada, no.
+        let headings = depth > 0 ? [] : blocks.indices.filter { if case .heading = blocks[$0] { true } else { false } }
+        let anchors = Dictionary(uniqueKeysWithValues: headings.enumerated().map { ($1, NoteOutline.anchor($0)) })
         VStack(alignment: .leading, spacing: 10) {
-            ForEach(Array(blocks.enumerated()), id: \.offset) { _, b in render(b) }
+            ForEach(Array(blocks.enumerated()), id: \.offset) { i, b in
+                if let a = anchors[i] { render(b).id(a) } else { render(b) }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

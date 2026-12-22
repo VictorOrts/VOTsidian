@@ -148,6 +148,12 @@ enum DayKey {
     /// Con un número de días absurdo, el calendario no da fecha: se suman los segundos a mano en vez de cerrar la app.
     static func adding(days: Int, to d: Date) -> Date { calendar().date(byAdding: .day, value: days, to: d) ?? d.addingTimeInterval(Double(days) * 86_400) }
 
+    /// El lunes que viene (si hoy es lunes, el de dentro de una semana).
+    static func nextMonday(after d: Date = today()) -> Date {
+        let delta = (9 - calendar().component(.weekday, from: d)) % 7
+        return adding(days: delta == 0 ? 7 : delta, to: d)
+    }
+
     static func weekKey(_ date: Date) -> String {
         let cal = Calendar(identifier: .iso8601)
         let c = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: date)
@@ -235,6 +241,15 @@ enum MD {
     /// Escapa las `|` sueltas de un valor para que no partan la celda; las ya escapadas se dejan.
     static func escapeCell(_ value: String) -> String {
         value.replacingOccurrences(of: #"(?<!\\)\|"#, with: #"\\|"#, options: .regularExpression).replacingOccurrences(of: "\n", with: " ")
+    }
+
+    /// Sangría de una línea (un tabulador cuenta 4), o `nil` si está en blanco.
+    static func indent(_ line: String) -> Int? {
+        var n = 0
+        for b in line.utf8 {
+            if b == 32 { n += 1 } else if b == 9 { n += 4 } else { return b == 13 ? nil : n }
+        }
+        return nil
     }
 
     static func isTable(_ line: String) -> Bool { line.trimmingCharacters(in: .whitespaces).hasPrefix("|") }

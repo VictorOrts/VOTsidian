@@ -4,6 +4,8 @@ struct ProyectosView: View {
     @Environment(Store.self) private var store
     @State private var showNew = false
     @AppStorage("proyectosBoard") private var board = false
+    /// Proyectos con todas sus tareas a la vista.
+    @State private var allTasks: Set<String> = []
 
     private struct Row: Identifiable { var path: String; var name: String; var meta: [String: String]; var open: Int; var done: Int; var id: String { path } }
 
@@ -59,7 +61,11 @@ struct ProyectosView: View {
                             ProgressView(value: Double(r.done), total: Double(total)).tint(Brand.accent)
                             Text("\(r.done) de \(total) tareas hechas").font(.caption).foregroundStyle(.secondary)
                         }
-                        ForEach(store.tasks(in: r.path).filter { !$0.done }.prefix(4)) { TaskRow(task: $0, showNote: false) }
+                        let open = store.tasks(in: r.path).filter { !$0.done && !$0.nested }
+                        ForEach(open.prefix(allTasks.contains(r.path) ? open.count : 4)) { TaskRow(task: $0, showNote: false) }
+                        ShowAllButton(total: open.count, limit: 4, noun: "tareas", showAll: Binding(
+                            get: { allTasks.contains(r.path) }, set: { if $0 { allTasks.insert(r.path) } else { allTasks.remove(r.path) } }))
+                        if r.meta["estado"] != "completado" { CaptureField(placeholder: "Añadir una tarea al proyecto", file: r.path) }
                     }
                 }
                 Button { showNew = true } label: { Label("Nuevo proyecto", systemImage: "plus") }.buttonStyle(.borderedProminent)

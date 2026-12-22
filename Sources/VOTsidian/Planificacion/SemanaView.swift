@@ -11,7 +11,7 @@ struct SemanaView: View {
     var body: some View {
         let _ = BodyCounter.hit("SemanaView")
         let review = store.reviews[key]
-        ScrollView {
+        ScrollViewReader { proxy in ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 HStack {
                     Button { offset -= 1 } label: { Image(systemName: "chevron.left").accessibilityLabel("Anterior") }
@@ -22,6 +22,7 @@ struct SemanaView: View {
                     Text("\(shortDate(monday)) – \(shortDate(DayKey.adding(days: 6, to: monday)))").foregroundStyle(.secondary)
                     Button { showHabits = true } label: { Label("Cambiar hábitos", systemImage: "slider.horizontal.3") }.controlSize(.small)
                 }
+                .id("semana")
 
                 if let review {
                     habitGrid(review)
@@ -36,13 +37,16 @@ struct SemanaView: View {
                         Button("Crear la semana") { store.createReview(key: key, monday: monday) }.buttonStyle(.borderedProminent)
                     }
                 }
+                HabitYearCard { day in
+                    offset = min(0, DayKey.days(from: DayKey.weekStart(Date()), to: DayKey.weekStart(day)) / 7)
+                    withAnimation(.snappy) { proxy.scrollTo("semana", anchor: .top) }
+                }
                 trend
-                heatmap
                 if review != nil { Button("Abrir la nota de la semana") { store.pendingNote = store.reviewFile(key) }.buttonStyle(.accentLink) }
             }
             .padding(24)
             .readableWidth()
-        }
+        } }
         .navigationTitle("Hábitos")
         .onAppear { store.ensureThisWeek() }
         .sheet(isPresented: $showHabits) { HabitsSheet() }
@@ -61,34 +65,6 @@ struct SemanaView: View {
             Tile(title: "Semana anterior", value: prevPct.map { "\(Int($0 * 100)) %" } ?? "–", note: prevPct == nil ? "sin apuntar" : "semana \(prevKey.suffix(2))")
             Tile(title: "Racha", value: "\(streak) \(streak == 1 ? "semana" : "semanas")", note: "con el 80 % o más", tint: streak >= 3 ? Brand.accent : nil)
             Tile(title: "Mejor hábito", value: best.map { $0.count > 0 ? $0.name : "–" } ?? "–", note: best.flatMap { $0.count > 0 ? "\($0.count) / 7 días" : nil })
-        }
-    }
-
-    /// Mapa de calor estilo GitHub: cada columna es una semana y cada fila un día; más oscuro = más hábitos cumplidos.
-    private var heatmap: some View {
-        let keys = (0..<12).map { DayKey.weekKey(DayKey.adding(days: -$0 * 7, to: DayKey.weekStart(Date()))) }.reversed()
-        let weeks = Array(keys)
-        return Card(title: "Mapa de calor · 12 semanas", icon: "square.grid.3x3.fill") {
-            HStack(alignment: .top, spacing: 14) {
-                VStack(spacing: 4) {
-                    ForEach(["L", "M", "X", "J", "V", "S", "D"], id: \.self) { Text($0).font(.caption2).foregroundStyle(.secondary).frame(height: 18) }
-                }
-                ForEach(weeks, id: \.self) { k in
-                    VStack(spacing: 4) {
-                        ForEach(0..<7, id: \.self) { d in
-                            let r = store.reviews[k]
-                            let total = r?.habits.count ?? 0
-                            let done = r?.habits.filter { $0.days[d] }.count ?? 0
-                            RoundedRectangle(cornerRadius: 3)
-                                .fill(total == 0 ? Color.secondary.opacity(0.1) : Brand.accent.opacity(done == 0 ? 0.12 : 0.25 + 0.75 * Double(done) / Double(total)))
-                                .frame(maxWidth: .infinity).frame(height: 18)
-                                .help(total == 0 ? "Sin apuntar" : "\(done) de \(total) hábitos")
-                        }
-                        Text(k.suffix(2)).font(.system(size: 8)).foregroundStyle(.tertiary)
-                    }
-                }
-            }
-            Text("Cada cuadro es un día. Gris: semana sin apuntar.").font(.caption).foregroundStyle(.secondary)
         }
     }
 

@@ -70,8 +70,31 @@ enum Edit {
 
     static func setTask(_ text: String, task: TaskItem, done: Bool, on day: Date = Date()) -> String? {
         var lines = MD.lines(text)
-        guard let i = MD.index(of: task.raw, in: lines, near: task.line) else { return nil }
-        var l = lines[i]
+        guard let i = MD.index(of: task.raw, in: lines, near: task.line), let l = marked(lines[i], done: done, on: day) else { return nil }
+        lines[i] = l
+        // Al completar una tarea se completan sus subtareas; al volver a abrirla, se quedan como estén.
+        if done { for j in subtasks(lines, of: i) where isOpen(lines[j]) { lines[j] = marked(lines[j], done: true, on: day) ?? lines[j] } }
+        return lines.joined(separator: "\n")
+    }
+
+    private static func isOpen(_ line: String) -> Bool { line.firstMatch(of: /^\s*(?:[-*+]|[0-9]+\.)\s+\[ \]/) != nil }
+
+    /// Líneas de las subtareas de la tarea de la línea `i`: las casillas con más sangría, hasta la primera línea que no la tenga.
+    static func subtasks(_ lines: [String], of i: Int) -> [Int] {
+        guard lines.indices.contains(i), let base = MD.indent(lines[i]) else { return [] }
+        let fence = MD.fenced(lines)
+        var out: [Int] = []
+        for j in (i + 1)..<max(lines.count, i + 1) {
+            guard let n = MD.indent(lines[j]) else { continue }
+            if n <= base { break }
+            // Con texto, como en `Parse.tasks`: una casilla vacía no es una tarea.
+            if !fence.contains(j), lines[j].firstMatch(of: /^\s*(?:[-*+]|[0-9]+\.)\s+\[[ xX]\]\s+\S/) != nil { out.append(j) }
+        }
+        return out
+    }
+
+    private static func marked(_ line: String, done: Bool, on day: Date) -> String? {
+        var l = line
         guard let box = l.firstMatch(of: /^(\s*(?:[-*+]|[0-9]+\.)\s+\[)[ xX](\])/) else { return nil }
         l = String(box.1) + (done ? "x" : " ") + String(box.2) + l[box.range.upperBound...]
         if done {
@@ -79,7 +102,45 @@ enum Edit {
         } else {
             l = l.replacingOccurrences(of: #"\s*(\[completion::[^\]]*\]|✅\s*[0-9]{4}-[0-9]{2}-[0-9]{2})"#, with: "", options: .regularExpression)
         }
-        lines[i] = l
+        return l
+    }
+
+    /// Cuelga una subtarea de `task`, detrás de las que ya tenga y con su misma sangría.
+    static func addSubtask(_ text: String, to task: TaskItem, line new: String) -> String? {
+        var lines = MD.lines(text)
+        guard let i = MD.index(of: task.raw, in: lines, near: task.line), let m = lines[i].firstMatch(of: /^(\s*)([-*+]|[0-9]+\.)\s/) else { return nil }
+        let subs = subtasks(lines, of: i)
+        let indent = subs.first.map { String(lines[$0].prefix { $0 == " " || $0 == "\t" }) } ?? String(m.1) + String(repeating: " ", count: m.2.count + 1)
+        lines.insertClamped(indent + new, at: (subs.last ?? i) + 1)
+        return lines.joined(separator: "\n")
+    }
+
+    /// Quita una tarea con sus subtareas: si se quedaran, pasarían a colgar de la tarea de encima.
+    static func deleteTask(_ text: String, task: TaskItem) -> String? {
+        var lines = MD.lines(text)
+        guard let i = MD.index(of: task.raw, in: lines, near: task.line) else { return nil }
+        for j in subtasks(lines, of: i).reversed() { lines.remove(at: j) }
+        lines.remove(at: i)
+        return lines.joined(separator: "\n")
+    }
+
+    /// Completa una tarea y, si se repite, escribe la siguiente.
+    static func complete(_ text: String, task: TaskItem, done: Bool = true) -> String? {
+        done && task.recurrence != nil ? completeRecurring(text, task: task) : setTask(text, task: task, done: done)
+    }
+
+    /// Añade una tarea a una nota cualquiera: en la casilla vacía de su plantilla, detrás de su última tarea o en «Tareas».
+    static func addNoteTask(_ text: String, line new: String) -> String? {
+        var lines = MD.lines(text)
+        let fence = MD.fenced(lines)
+        if let empty = lines.indices.first(where: { !fence.contains($0) && lines[$0].trimmingCharacters(in: .whitespaces) == "- [ ]" }) {
+            lines[empty] = new
+            return lines.joined(separator: "\n")
+        }
+        guard let last = Parse.tasks(text, file: "").last(where: { MD.indent($0.raw) == 0 })?.line else {
+            return appendToSectionCreating(text, section: "Tareas", lines: [new])
+        }
+        lines.insertClamped(new, at: (subtasks(lines, of: last).last ?? last) + 1)
         return lines.joined(separator: "\n")
     }
 
@@ -143,10 +204,27 @@ extension Edit {
         guard let i = MD.index(of: task.raw, in: MD.lines(text), near: task.line), let next = Recurrence.next(after: task.due, rule: rule, today: today) else { return done }
         let prefix = task.raw.firstMatch(of: /^(\s*(?:[-*+]|[0-9]+\.)\s+\[)[ xX](\]\s+)/).map { String($0.1) + " " + String($0.2) } ?? "- [ ] "
         lines.insertClamped(prefix + task.text + priorityMark(task.priority) + dueMark(next, task.time) + durationMark(task.duration) + (task.muted ? " 🔕" : "") + " 🔁 every \(rule)", at: i + 1)
+        // Con subtareas, la siguiente va detrás de ellas y se lleva una copia sin marcar: si no, se quedaría con las ya hechas.
+        let subs = subtasks(MD.lines(done), of: i)
+        if let last = subs.last {
+            let parent = lines.remove(at: i + 1)
+            let shift = task.due.map { DayKey.days(from: $0, to: next) } ?? 0
+            lines.insertClamped(contentsOf: [parent] + subs.map { reopened(lines[$0], shift: shift) }, at: last + 1)
+        }
         return lines.joined(separator: "\n")
     }
 }
 
+extension Edit {
+    /// Una subtarea para la repetición siguiente: sin marcar y con sus fechas movidas los mismos días que la tarea.
+    private static func reopened(_ line: String, shift: Int) -> String {
+        guard let open = marked(line, done: false, on: DayKey.today()) else { return line }
+        return open.replacing(/(📅|⏳)(\s*)([0-9]{4}-[0-9]{2}-[0-9]{2})/) { m in
+            let day = DayKey.date(String(m.3)).map { DayKey.string(DayKey.adding(days: shift, to: $0)) } ?? String(m.3)
+            return String(m.1) + String(m.2) + day
+        }
+    }
+}
 
 // MARK: - Edición genérica
 
@@ -414,7 +492,8 @@ extension Edit {
             var at = lines.count
             while at > 0, lines[at - 1].trimmingCharacters(in: .whitespaces).isEmpty { at -= 1 }
             if let hr = lines.lastIndex(of: "---"), hr > 0, hr >= at - 3 { at = hr }
-            lines.insertClamped(contentsOf: ["## \(section)"] + new + [""], at: at)
+            let gap = at > 0 && !lines[at - 1].trimmingCharacters(in: .whitespaces).isEmpty ? [""] : []
+            lines.insertClamped(contentsOf: gap + ["## \(section)"] + new + [""], at: at)
         }
         return lines.joined(separator: "\n")
     }

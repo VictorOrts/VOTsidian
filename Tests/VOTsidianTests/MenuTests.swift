@@ -84,3 +84,51 @@ tipo: menu
     #expect(store.exists(WeeklyMenu.file) && dishes.isEmpty)   // tabla vacía: aún no hay platos
     #expect(Parse.tables(store.read(WeeklyMenu.file)).first?.rows.count == 7)
 }
+
+// MARK: - Editar el menú y secciones automáticas
+
+@Test func aDishIsWrittenInItsCellAndRemembered() throws {
+    let t = try #require(WeeklyMenu.table(menu))
+    let row = t.table.rows[1]                                             // martes
+    let out = try #require(WeeklyMenu.setDish(menu, line: row.line, day: "Martes", column: 2, dish: " Merluza | [[Salsa]]\ncon patata "))
+    let dish = WeeklyMenu.dishes(out).first { $0.day == "Martes" && $0.meal == "Cena" }?.dish
+    #expect(dish == "Merluza | [[Salsa]] con patata")                     // ni la barra ni el salto parten la fila
+    #expect(WeeklyMenu.dishes(out).count == WeeklyMenu.dishes(menu).count)
+    // el nuevo y el que había quedan guardados, y el resto de la nota, igual
+    #expect(WeeklyMenu.savedDishes(out) == ["2 huevos + 150–200 g de claras + tomate", "Merluza | [[Salsa]] con patata"])
+    #expect(Shopping.fromMenu(out).map(\.category) == ["Proteína", "Verdura y fruta"] && Shopping.fromMenu(out).map(\.items) == Shopping.fromMenu(menu).map(\.items))
+    // quitarlo lo conserva como sugerencia, sin repetirlo
+    let empty = try #require(WeeklyMenu.setDish(out, line: row.line, day: "Martes", column: 2, dish: ""))
+    #expect(WeeklyMenu.savedDishes(empty) == WeeklyMenu.savedDishes(out) && WeeklyMenu.dishes(empty).count == 5)
+    #expect(WeeklyMenu.suggestions(empty, typed: "MERL patata") == ["Merluza | [[Salsa]] con patata"])
+    #expect(WeeklyMenu.suggestions(empty, typed: "").first == "Merluza | [[Salsa]] con patata" && WeeklyMenu.suggestions(empty, typed: "", limit: 3).count == 3)
+    // «libre» no es un plato que recordar
+    let free = try #require(WeeklyMenu.setDish(menu, line: t.table.rows[2].line, day: "Miércoles", column: 2, dish: "Libre"))
+    #expect(WeeklyMenu.savedDishes(free).isEmpty)
+}
+
+@Test func aDishNeverGoesToAnotherDay() throws {
+    let t = try #require(WeeklyMenu.table(menu))
+    // la nota cambió y la línea es otra: se busca el día; si no está, no se toca
+    let moved = "Una línea más\n" + menu
+    let out = try #require(WeeklyMenu.setDish(moved, line: t.table.rows[0].line, day: "Lunes", column: 1, dish: "Sopa"))
+    #expect(WeeklyMenu.dishes(out).first == MenuDish(day: "Lunes", meal: "Comida", dish: "Sopa"))
+    #expect(WeeklyMenu.setDish(menu, line: t.table.rows[0].line, day: "Domingo", column: 1, dish: "Sopa") == nil)
+    #expect(WeeklyMenu.setDish(menu, line: t.table.rows[0].line, day: "Lunes", column: 0, dish: "Sopa") == nil)
+    #expect(WeeklyMenu.setDish(menu, line: t.table.rows[0].line, day: "Lunes", column: 9, dish: "Sopa") == nil)
+    #expect(WeeklyMenu.setDish("# Nada\n", line: 0, day: "Lunes", column: 1, dish: "Sopa") == nil)
+}
+
+@MainActor @Test func shoppingItemsFindTheirSection() throws {
+    let store = Store(root: try syntheticVault())
+    let added = store.addShoppingSorted(["leche", "pan", "pasta de dientes", "papel higiénico\n- tomates", "velas"])
+    let by = Dictionary(uniqueKeysWithValues: store.shoppingItems.map { ($0.text, $0.category) })
+    #expect(by == ["Leche": "Lácteos y huevos", "Pan": "Despensa", "Pasta de dientes": "Higiene", "Papel higiénico": "Limpieza y hogar",
+                   "Tomates": "Fruta y verdura", "Velas": "Otros"])
+    #expect(added.reduce(0) { $0 + $1.count } == 6 && store.addShoppingSorted(["Leche"]).isEmpty)
+    // donde lo pusiste tú manda, y lo que quedó en «Otros» no arrastra a lo parecido
+    let list = [ShoppingItem(line: 0, raw: "", text: "Leche", done: false, category: "Desayuno"), ShoppingItem(line: 1, raw: "", text: "Pan", done: false, category: "Otros")]
+    #expect(WeeklyMenu.category(for: "leches", groups: [], list: list) == "Desayuno")
+    #expect(WeeklyMenu.category(for: "Pan de molde", groups: [], list: [list[1]]) == "Otros")
+    #expect(WeeklyMenu.category(for: "Pan de molde", groups: [], list: Shopping.parse("## Bebidas\n- [ ] Agua\n## Otros\n- [ ] Pan\n")) == "Despensa")
+}

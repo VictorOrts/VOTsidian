@@ -13,7 +13,7 @@ struct MascotaView: View {
     var body: some View {
         let _ = BodyCounter.hit("MascotaView")
         let n = store.mascota
-        let tasks = store.tasks(in: VaultPath.mascota).filter { !$0.done }
+        let tasks = store.tasks(in: VaultPath.mascota).filter { !$0.done && !$0.nested }
         ScrollView {
             // Perezoso: lo de abajo no se construye hasta que se ve.
             LazyVStack(alignment: .leading, spacing: 18) {

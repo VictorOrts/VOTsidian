@@ -46,6 +46,8 @@ struct NotasView: View {
     @State private var narrowBar = false
     @State private var mentions: [NoteFile] = []
     @State private var textSelection: TextSelection?
+    /// Título al que saltar desde el índice; el `id` hace que pulsar el mismo dos veces vuelva a saltar.
+    @State private var jump: (heading: Int, id: UUID)?
     @State private var tabs: [String] = []
     @State private var suggestIndex = 0
     @State private var suggestDismissed = false
@@ -206,13 +208,16 @@ struct NotasView: View {
                     formatBar
                     editor
                 } else {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 20) {
-                            tagChips(path)
-                            NoteBody(text: store.read(path), actions: actions(path)).id(path)
-                            linksPanel(path)
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 20) {
+                                tagChips(path)
+                                NoteBody(text: store.read(path), actions: actions(path)).id(path)
+                                linksPanel(path)
+                            }
+                            .padding(24).frame(maxWidth: 820, alignment: .leading).frame(maxWidth: .infinity)
                         }
-                        .padding(24).frame(maxWidth: 820, alignment: .leading).frame(maxWidth: .infinity)
+                        .onChange(of: jump?.id) { if let j = jump { withAnimation(.snappy) { proxy.scrollTo(NoteOutline.anchor(j.heading), anchor: .top) } } }
                     }
                     .environment(\.openURL, OpenURLAction { url in
                         guard url.scheme == "votsidian", let target = url.lastPathComponent.removingPercentEncoding else { return .systemAction }
@@ -366,6 +371,7 @@ struct NotasView: View {
             else if savedFlash { Label("Guardado", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(Brand.accent) }
             Spacer()
             if !narrowBar { Text("\(words) palabras · \(max(1, words / 200)) min").font(.caption).foregroundStyle(.tertiary).lineLimit(1) }
+            OutlineMenu(text: text) { go(to: $0, at: $1) }
             Button { store.togglePin(path) } label: { Image(systemName: store.pinned.contains(path) ? "pin.fill" : "pin").accessibilityLabel(store.pinned.contains(path) ? "Desfijar nota" : "Fijar nota") }
                 .buttonStyle(.borderless).foregroundStyle(store.pinned.contains(path) ? Brand.accent : .secondary).help("Fijar arriba")
             Button { focusMode.toggle() } label: { Image(systemName: focusMode ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right").accessibilityLabel(focusMode ? "Salir del modo concentración" : "Modo concentración") }
@@ -392,6 +398,29 @@ struct NotasView: View {
         .onGeometryChange(for: Bool.self) { $0.size.width < 660 } action: { narrowBar = $0 }
     }
 
+    /// Salta a un título: al leer, moviendo la nota; al editar, con el cursor en su línea.
+    private func go(to heading: NoteOutline.Item, at index: Int) {
+        guard mode == .editar else { jump = (index, UUID()); return }
+        let offset = min(NoteOutline.offset(ofLine: heading.line, in: draft), draft.count)
+        let caret = draft.index(draft.startIndex, offsetBy: offset)
+        textSelection = TextSelection(insertionPoint: caret)
+        // `TextEditor` mueve el cursor pero no la vista: se le pide al campo de AppKit que hay debajo.
+        let range = NSRange(caret..<caret, in: draft), text = draft
+        DispatchQueue.main.async {
+            @MainActor func find(_ v: NSView?) -> NSTextView? {
+                guard let v else { return nil }
+                if let t = v as? NSTextView, t.string == text { return t }
+                for child in v.subviews { if let t = find(child) { return t } }
+                return nil
+            }
+            guard let editor = NSApp.windows.filter(\.isVisible).compactMap({ find($0.contentView) }).first else { return }
+            editor.window?.makeFirstResponder(editor)
+            // Primero al final y luego al título, para que quede arriba y no en la última línea visible.
+            editor.scrollToEndOfDocument(nil)
+            editor.scrollRangeToVisible(range)
+        }
+    }
+
     // MARK: Barra de formato
 
     private var formatBar: some View {
@@ -405,6 +434,14 @@ struct NotasView: View {
             fmtButton("list.bullet", "Lista") { linePrefix("- ") }
             fmtButton("checklist", "Tarea") { linePrefix("- [ ] ") }
             fmtButton("text.quote", "Cita") { linePrefix("> ") }
+            Menu {
+                Section("Convertir en tareas las líneas seleccionadas") {
+                    ForEach(QuickDays.targets(), id: \.0) { t in
+                        Button(t.0) { if let r = EditorOps.makeTasks(draft, selection: selectionRange, due: t.1) { apply(r) } }
+                    }
+                }
+            } label: { Image(systemName: "calendar.badge.plus").accessibilityLabel("Convertir en tareas con fecha") }
+                .menuStyle(.borderlessButton).fixedSize().help("Convertir las líneas seleccionadas en tareas con fecha")
             Divider().frame(height: 16)
             Menu {
                 ForEach(store.notesByName) { n in Button(n.name) { insertText("[[\(n.name)]]") } }
@@ -414,7 +451,11 @@ struct NotasView: View {
             } label: { Image(systemName: "rectangle.on.rectangle").accessibilityLabel("Incrustar otra nota") }.menuStyle(.borderlessButton).fixedSize().help("Mostrar aquí el contenido de otra nota (![[nota]])")
             fmtButton("calendar", "Insertar fecha de hoy") { insertText(DayKey.string(DayKey.today())) }
             Spacer()
-            Text("Markdown: **negrita**, *cursiva*, [[enlace]], #etiqueta").font(.caption2).foregroundStyle(.tertiary)
+            // La ayuda, solo si cabe en una línea.
+            ViewThatFits(in: .horizontal) {
+                Text("Markdown: **negrita**, *cursiva*, [[enlace]], #etiqueta").font(.caption2).foregroundStyle(.tertiary).fixedSize()
+                Color.clear.frame(width: 0, height: 0)
+            }
         }
         .padding(.horizontal, 14).padding(.vertical, 6)
         .background(.quaternary.opacity(0.25))

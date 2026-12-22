@@ -128,15 +128,18 @@ enum Shopping {
         return out
     }
 
+    /// Una lista pegada con un artículo por línea son varios artículos (sin la viñeta que traiga), no uno con saltos dentro.
+    static func split(_ items: [String]) -> [String] {
+        items.flatMap { $0.split(whereSeparator: \.isNewline).map { $0.replacing(/^\s*(?:[-*+•]\s+)?(?:\[[ xX]\]\s+)?/, with: "") } }
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
     /// Añade artículos bajo una categoría (la crea si falta) sin repetir los que ya están. Devuelve el texto y cuántos añadió.
     static func addItems(_ text: String, items: [String], category: String) -> (text: String, added: Int) {
         var lines = MD.lines(text)
         let existing = Set(parse(text).map { MD.fold($0.text) })
         var fresh: [String] = []
-        // Una lista pegada con un artículo por línea son varios artículos (sin la viñeta que traiga), no uno con saltos dentro.
-        let items = items.flatMap { $0.split(whereSeparator: \.isNewline).map { $0.replacing(/^\s*(?:[-*+•]\s+)?(?:\[[ xX]\]\s+)?/, with: "") } }
-        for i in items {
-            let t = i.trimmingCharacters(in: .whitespaces)
+        for t in split(items) {
             let cap = t.prefix(1).uppercased() + t.dropFirst()
             if !t.isEmpty, !existing.contains(MD.fold(t)), !fresh.contains(where: { MD.fold($0) == MD.fold(t) }) { fresh.append(cap) }
         }

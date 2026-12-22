@@ -278,7 +278,7 @@ struct MiDiaView: View {
 
     /// Tareas sin fecha, para traerlas a este día: se arrastran a una hora o, con «Este día», van a «Sin hora».
     @ViewBuilder private var undatedList: some View {
-        let undated = store.tasks.filter { !$0.done && $0.due == nil && $0.scheduled == nil }.sorted { $0.priority > $1.priority }
+        let undated = store.tasks.filter { !$0.done && !$0.nested && $0.due == nil && $0.scheduled == nil }.sorted { $0.priority > $1.priority }
         if !undated.isEmpty {
             Divider()
             Text("Sin fecha (\(undated.count))").font(.headline)

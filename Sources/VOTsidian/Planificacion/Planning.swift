@@ -21,7 +21,7 @@ struct WeekPlan {
         var undated: [TaskItem] = []
         let limit = min(weekStart, today)
         for t in all where !t.done {
-            guard let d = day(of: t) else { undated.append(t); continue }
+            guard let d = day(of: t) else { if !t.nested { undated.append(t) }; continue }
             if keys.contains(DayKey.string(d)) { byDay[DayKey.string(d), default: []].append(t) }
             else if d < limit { overdue.append(t) }
         }

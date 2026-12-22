@@ -216,7 +216,7 @@ extension Store {
     }
 
     func deleteTask(_ t: TaskItem) {
-        edit(t.file) { Edit.deleteLine($0, raw: t.raw, hint: t.line) }
+        edit(t.file) { Edit.deleteTask($0, task: t) }
     }
 
     /// Guarda los hábitos (nombre y criterio) en la revisión de esta semana, que la crea si falta. Las nuevas revisiones copian esa lista.

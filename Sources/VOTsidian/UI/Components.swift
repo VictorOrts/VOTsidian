@@ -226,9 +226,19 @@ struct TaskRow: View {
     var showNote = true
     @State private var editing = false
     @State private var hover = false
+    /// Subtareas a la vista, y el campo para añadir otra.
+    @State private var expanded = false
+    @State private var adding = false
 
     var body: some View {
         let _ = BodyCounter.hit("TaskRow")
+        VStack(alignment: .leading, spacing: 6) {
+            row
+            if expanded || adding { SubtaskList(task: task, adding: $adding).padding(.leading, 24) }
+        }
+    }
+
+    private var row: some View {
         HStack(spacing: 8) {
             Button { store.setTask(task, done: !task.done) } label: {
                 Image(systemName: task.done ? "checkmark.circle.fill" : "circle")
@@ -237,8 +247,20 @@ struct TaskRow: View {
             Text(MDParser.inline(task.text)).strikethrough(task.done).foregroundStyle(task.done ? .secondary : .primary).lineLimit(4)
             if task.muted { Image(systemName: "bell.slash").font(.caption).foregroundStyle(.secondary).help("Sin aviso en Calendar ni notificaciones").accessibilityLabel("Sin aviso") }
             if let r = task.recurrence { Image(systemName: "repeat").font(.caption).foregroundStyle(.secondary).help(Recurrence.describe(r)).accessibilityLabel(Recurrence.describe(r)) }
+            if task.subTotal > 0 {
+                Button { withAnimation(.snappy) { expanded.toggle(); if !expanded { adding = false } } } label: {
+                    HStack(spacing: 3) {
+                        Text("\(task.subDone)/\(task.subTotal)").monospacedDigit()
+                        Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.caption2)
+                    }.font(.caption).foregroundStyle(.secondary).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).help(expanded ? "Ocultar las subtareas" : "Ver las subtareas")
+                .accessibilityLabel("Subtareas: \(task.subDone) de \(task.subTotal) hechas")
+            }
             Spacer(minLength: 8)
-            if let due = task.due {
+            if task.done, let day = task.completed {
+                Text("hecha \(dayLabel(day))").font(.caption).foregroundStyle(.secondary)
+            } else if let due = task.due {
                 let n = DayKey.days(from: DayKey.today(), to: due)
                 Text((n < 0 && !task.done ? "vencida \(dayLabel(due))" : dayLabel(due)) + (task.time.map { " · \(TimeOfDay.text($0))" } ?? ""))
                     .font(.caption).foregroundStyle(n < 0 && !task.done ? Brand.bad : .secondary)
@@ -254,10 +276,7 @@ struct TaskRow: View {
                         Button("Hoy") { store.reschedule(task, to: DayKey.today()) }
                         Button("Mañana") { store.reschedule(task, to: DayKey.adding(days: 1, to: DayKey.today())) }
                         Button("En una semana") { store.reschedule(task, to: DayKey.adding(days: 7, to: DayKey.today())) }
-                        Button("El lunes") {
-                            let wd = DayKey.calendar().component(.weekday, from: DayKey.today())
-                            store.reschedule(task, to: DayKey.adding(days: (9 - wd) % 7 == 0 ? 7 : (9 - wd) % 7, to: DayKey.today()))
-                        }
+                        Button("El lunes") { store.reschedule(task, to: DayKey.nextMonday()) }
                     } label: { Image(systemName: "clock.arrow.circlepath").accessibilityLabel("Aplazar") }
                         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().foregroundStyle(.secondary).help("Aplazar")
                 }
@@ -273,9 +292,39 @@ struct TaskRow: View {
                 Button("Empezar enfoque (\(TaskDuration.human(m)))") { store.startFocus(task.text, minutes: m) }
             }
             Button("Editar…") { editing = true }
+            if !task.done { Button("Añadir subtarea…") { expanded = true; adding = true } }
             Button("Ver la nota «\(task.noteName)» al lado") { store.peekNote = task.file }
         }
         .sheet(isPresented: $editing) { TaskSheet(task: task) }
+    }
+}
+
+/// Las subtareas directas de una tarea (las suyas se despliegan igual) y, si se pide, el campo para añadir otra.
+struct SubtaskList: View {
+    @Environment(Store.self) private var store
+    let task: TaskItem
+    @Binding var adding: Bool
+    @State private var text = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(store.tasks(in: task.file).filter { $0.parent == task.line }) { TaskRow(task: $0, showNote: false).draggable($0.id) }
+            if adding {
+                TextField("Subtarea (intro para añadir, esc para acabar)", text: $text)
+                    .focused($focused).onSubmit(add).onExitCommand { adding = false }.onAppear { focused = true }
+            } else if !task.done {
+                Button { adding = true } label: { Label("Añadir subtarea", systemImage: "plus") }.buttonStyle(.borderless).font(.caption)
+            }
+        }
+    }
+
+    private func add() {
+        let p = NaturalDate.extractTask(text.trimmingCharacters(in: .whitespaces), today: DayKey.today())
+        guard !p.text.isEmpty else { return }
+        store.addSubtask(p, to: task)
+        text = ""
+        focused = true
     }
 }
 
