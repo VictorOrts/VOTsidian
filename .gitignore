@@ -15,3 +15,5 @@ DerivedData/
 /*.dia
 /*.swiftdeps
 /*.swiftmodule
+# Restos de pnpm: la app no usa JavaScript
+node_modules/
