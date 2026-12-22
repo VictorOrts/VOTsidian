@@ -208,11 +208,9 @@ struct CalendarioView: View {
         }
     }
 
-    /// Los tipos que salen en el mes, no una lista fija: antes, una suscripción se pintaba con el violeta que la leyenda llamaba
-    /// «pinchazo». Los que comparten color van juntos («medicación / suscripción»).
+    /// Los tipos que salen en el mes, no una lista fija. Los que comparten color van juntos.
     private func legend(_ kinds: Set<AgendaItem.Kind>) -> some View {
-        let order: [AgendaItem.Kind] = [.task, .appointment, .doseNext, .dose, .weight, .birthday, .event, .document, .mascota, .vehiculo,
-                                        .suscripcion, .prestamo, .viaje, .lectura, .tramite, .shopping]
+        let order: [AgendaItem.Kind] = [.task, .appointment, .doseNext, .dose, .weight, .birthday, .event, .document, .mascota, .shopping]
         var groups: [(color: Color, names: [String])] = []
         for k in order where kinds.contains(k) {
             let name = label(k)
@@ -241,12 +239,6 @@ struct CalendarioView: View {
         case .event: "evento"
         case .document: "documento"
         case .mascota: "mascota"
-        case .vehiculo: "vehículo"
-        case .suscripcion: "suscripción"
-        case .prestamo: "préstamo"
-        case .viaje: "viaje"
-        case .lectura: "lectura"
-        case .tramite: "trámite"
         case .shopping: "compra"
         case .done, .diary: ""
         }

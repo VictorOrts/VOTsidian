@@ -54,38 +54,20 @@ enum Money {
     /// Mayor importe que se acepta: uno más grande es un error de la nota y, sumado, podría dejar de ser finito.
     static let maxAmount = 1e12
 
-    // Crear un NumberFormatter cuesta ~20 µs y Gastos pinta cientos de importes: se crean una vez (formatear es seguro entre hilos).
-    private static func currency(decimals: Int) -> NumberFormatter {
+    // Crear un NumberFormatter cuesta ~20 µs y Casa pinta muchos importes: se crean una vez (formatear es seguro entre hilos).
+    private static let whole: NumberFormatter = {
         let f = NumberFormatter()
         f.numberStyle = .currency
         f.currencyCode = "EUR"
         f.locale = Locale(identifier: "es_ES")
-        f.minimumFractionDigits = decimals
-        f.maximumFractionDigits = decimals
+        f.minimumFractionDigits = 0
+        f.maximumFractionDigits = 0
         return f
-    }
-    private static let whole = currency(decimals: 0)
-    private static let cents = currency(decimals: 2)
+    }()
 
     static func format(_ v: Double) -> String {
         whole.string(from: NSNumber(value: v)) ?? String(format: "%.0f €", v)
     }
-
-    /// Como `format`, pero con céntimos si los tiene («12,50 €»): para gastos sueltos, donde redondear despista.
-    static func exact(_ v: Double) -> String {
-        guard v != v.rounded() else { return format(v) }
-        return cents.string(from: NSNumber(value: v)) ?? format(v)
-    }
-
-    /// Diferencia con signo («+120 €», «−80 €»); lo que redondea a 0 es «0 €».
-    static func signed(_ v: Double) -> String {
-        let r = v.rounded()
-        return r == 0 ? format(0) : (r > 0 ? "+" : "−") + format(abs(r))
-    }
-
-    /// Proporción como porcentaje entero («28 %»).
-    /// Con `percentText`: unos ingresos casi a cero dan una tasa que no cabe en un `Int` (cerraba la app).
-    static func percent(_ r: Double) -> String { percentText(r) }
 }
 
 extension Parse {

@@ -89,28 +89,6 @@ enum Parse {
                 j += 1
             }
         }
-        func value(after marker: String) -> String {
-            guard let l = lines.first(where: { $0.contains(marker) }), let r = l.range(of: marker) else { return "" }
-            return String(l[r.upperBound...]).trimmingCharacters(in: .whitespaces)
-        }
-        r.logros = value(after: "**Logros:**")
-        r.noSalio = value(after: "**Lo que no salió:**")
-        if let o = lines.firstIndex(where: { $0.contains("**Tres objetivos:**") }) {
-            var n = 0
-            var j = o + 1
-            while j < lines.count, n < 3 {
-                if let m = lines[j].firstMatch(of: /^\s*[0-9]\.\s?(.*)$/) { r.objetivos[n] = String(m.1).trimmingCharacters(in: .whitespaces); n += 1 }
-                else if !lines[j].trimmingCharacters(in: .whitespaces).isEmpty { break }
-                j += 1
-            }
-        }
-        if let f = lines.firstIndex(where: { $0.contains("**Fechas importantes:**") }) {
-            var j = f + 1
-            while j < lines.count, lines[j].hasPrefix("- ") {
-                r.fechas.append(String(lines[j].dropFirst(2)))
-                j += 1
-            }
-        }
         return r
     }
 

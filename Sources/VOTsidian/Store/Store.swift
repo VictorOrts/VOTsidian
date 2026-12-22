@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Dónde está cada archivo en la carpeta. Si la tuya se organiza distinto, cambia la ruta en Ajustes → Módulos → Rutas de
 /// las notas, o desde la terminal: `defaults write <id de la app> vaultPathOverrides -dict peso "Mis notas/Báscula.md"`
-/// (claves: peso, medicacion, plan, proyecto, mascota, vehiculo, suscripciones, prestamos, lecturas, viajes, tramites, casa, moda, medico, inbox, documentos, personas, objetivos, finanzas, gastos, revisiones, compra, medidas).
+/// (claves: peso, medicacion, plan, proyecto, mascota, casa, moda, medico, inbox, documentos, personas, revisiones, compra, medidas).
 enum VaultPath {
     static let defaults: [String: String] = [
         "peso": "Salud/Peso.md",
@@ -15,21 +15,12 @@ enum VaultPath {
         "medico": "Salud/Médico.md",
         "proyecto": "Proyectos/Objetivo de peso.md",
         "mascota": "Mascota/Mascota.md",
-        "vehiculo": "Vehículo/Vehículo.md",
-        "suscripciones": "Finanzas/Suscripciones.md",
-        "prestamos": "Finanzas/Préstamos.md",
-        "lecturas": "Lecturas/Lecturas.md",
-        "viajes": "Viajes/Viajes.md",
-        "tramites": "Organización/Trámites y seguros.md",
         "casa": "Casa/Casa.md",
         "compra": "Casa/Lista de la compra.md",
         "moda": "Moda/Armario.md",
         "inbox": "Organización/Inbox.md",
         "documentos": "Organización/Documentos.md",
         "personas": "Organización/Personas.md",
-        "objetivos": "Organización/Objetivos.md",
-        "finanzas": "Finanzas/Finanzas.md",
-        "gastos": "Finanzas/Gastos",
         "revisiones": "Revisiones",
     ]
     static func path(_ key: String) -> String {
@@ -56,22 +47,13 @@ enum VaultPath {
     static var plan: String { path("plan") }
     static var proyecto: String { path("proyecto") }
     static var mascota: String { path("mascota") }
-    static var vehiculo: String { path("vehiculo") }
-    static var suscripciones: String { path("suscripciones") }
-    static var prestamos: String { path("prestamos") }
-    static var lecturas: String { path("lecturas") }
-    static var viajes: String { path("viajes") }
-    static var tramites: String { path("tramites") }
     static var casa: String { path("casa") }
     static var moda: String { path("moda") }
     static var medico: String { path("medico") }
     static var inbox: String { path("inbox") }
     static var documentos: String { path("documentos") }
     static var personas: String { path("personas") }
-    static var objetivos: String { path("objetivos") }
-    static var finanzas: String { path("finanzas") }
     static var revisiones: String { path("revisiones") }
-    static var gastos: String { path("gastos") }
     static var compra: String { path("compra") }
     static var medidas: String { path("medidas") }
 }
@@ -90,7 +72,7 @@ struct NoteFile: Identifiable, Hashable {
 }
 
 /// Una nota vista desde la interfaz: quien lee una nota (con `read`) depende solo de su caja, y la recarga solo avisa a las
-/// cajas cuyo texto cambió. Así editar Peso no repinta las tablas de Vehículo.
+/// cajas cuyo texto cambió. Así editar Peso no repinta las tablas de Casa.
 @MainActor @Observable
 final class NoteSlot {
     var version = 0
@@ -109,12 +91,6 @@ final class Store {
     private(set) var weight = WeightData()
     private(set) var medicacion = MedicacionData()
     private(set) var mascota = MascotaData()
-    private(set) var vehiculo = VehiculoData()
-    private(set) var suscripciones = SuscripcionesData()
-    private(set) var prestamos = PrestamosData()
-    private(set) var lecturas = LecturasData()
-    private(set) var viajes = ViajesData()
-    private(set) var tramites = TramitesData()
     private(set) var plan = PlanData()
     private(set) var milestones: [Milestone] = []
     private(set) var habitDefs: [HabitDef] = []
@@ -202,10 +178,6 @@ final class Store {
     /// para seguir a hoy, y la agenda y los avisos se rehacen aunque ninguna nota haya cambiado.
     private(set) var today = DayKey.today()
     var pendingNote: String?
-    /// Mes (AAAA-MM) que Gastos debe enseñar al abrirse: lo ponen Inicio y Finanzas para ir a un mes que no es el actual.
-    var pendingGastosMonth: String?
-    /// Año cuyo resumen debe enseñar Gastos al abrirse (desde Finanzas).
-    var pendingGastosYear: Int?
     var message: String?
     /// Día (AAAA-MM-DD) de la última copia automática comprobada; así la copia es de verdad diaria aunque la app siga abierta.
     @ObservationIgnored var lastBackupDay: String?
@@ -229,10 +201,6 @@ final class Store {
     private(set) var canUndo = false
     /// Mientras no es `nil`, los pasos de deshacer se juntan aquí para guardarse como uno solo (`grouped`).
     @ObservationIgnored var collectingUndo: [UndoStep]?
-    /// Presupuestos ya analizados en esta recarga, por ruta.
-    @ObservationIgnored var budgetCache: [String: Budget] = [:]
-    /// Resúmenes del año por «AAAA|mes de hoy»: sumar todas las partidas de un año se nota al pasar el ratón por la gráfica.
-    @ObservationIgnored var budgetYearCache: [String: BudgetYear] = [:]
     /// Por qué falló la última copia de seguridad automática; `nil` si fue bien.
     var backupFailure: String?
     @ObservationIgnored var lastQuietWrite: (rel: String, at: Date)?
@@ -252,8 +220,8 @@ final class Store {
     /// Nombre plegado → ruta (la primera en orden de carpeta), para resolver enlaces sin recorrer todas las notas.
     @ObservationIgnored var nameIndex: [String: String] = [:]
     @ObservationIgnored var watcher: VaultWatcher?
-    /// Día en que se programaron por última vez los avisos del sistema.
-    @ObservationIgnored var notificationsDay: String?
+    /// Puesta al día en curso de los avisos del sistema.
+    @ObservationIgnored var notificationsTask: Task<Void, Never>?
     /// Sincronización en curso con el calendario «VOTsidian» (EventKit).
     @ObservationIgnored var calendarSyncTask: Task<Void, Never>?
     /// Los avisos calculados por última vez y de qué dependían (ver `alerts()`).
@@ -392,14 +360,12 @@ final class Store {
         }
     }
 
-    /// Si ya es otro día: la agenda y los presupuestos guardados dependen de hoy (lo periódico, el mes en curso), así que se
-    /// rehacen, y se publica `today` para que las vistas que enseñaban hoy pasen al día nuevo.
+    /// Si ya es otro día: la agenda guardada depende de hoy (lo periódico), así que se
+    /// rehace, y se publica `today` para que las vistas que enseñaban hoy pasen al día nuevo.
     func checkDayChange(now: Date = DayKey.today()) {
         guard now != today else { return }
         Log.notes.info("Cambio de día")
         agendaCache = [:]
-        budgetCache = [:]
-        budgetYearCache = [:]
         today = now
         refreshPublished()
         refreshSystemNotifications()
@@ -512,9 +478,8 @@ final class Store {
     private func apply(_ scan: Scan) {
         revision += 1
         refreshCalendarSync()
+        refreshSystemNotifications()
         agendaCache = [:]
-        budgetCache = [:]
-        budgetYearCache = [:]
         let allTasks = scan.tasks
         let files = scan.files
         let texts = scan.texts
@@ -543,12 +508,6 @@ final class Store {
         derive(VaultPath.peso) { weight = Parse.weight($0) }
         derive(VaultPath.medicacion) { medicacion = Parse.medicacion($0) }
         derive(VaultPath.mascota) { mascota = Parse.mascota($0) }
-        derive(VaultPath.vehiculo) { vehiculo = Parse.vehiculo($0) }
-        derive(VaultPath.suscripciones) { suscripciones = Parse.suscripciones($0) }
-        derive(VaultPath.prestamos) { prestamos = Parse.prestamos($0) }
-        derive(VaultPath.lecturas) { lecturas = Parse.lecturas($0) }
-        derive(VaultPath.viajes) { viajes = Parse.viajes($0) }
-        derive(VaultPath.tramites) { tramites = Parse.tramites($0) }
         derive(VaultPath.plan) { plan = Parse.plan($0) }
         derive(VaultPath.proyecto) { milestones = Parse.milestones($0) }
         tasks = allTasks
@@ -591,7 +550,7 @@ final class Store {
         unreadableFiles = scan.unreadable.sorted()
         foldedTexts = [:]
         nameKeys = nil
-        // Los hábitos son los de la revisión más reciente; si no hay ninguna, los de siempre.
+        // Los hábitos son los de la semana más reciente; si no hay ninguna, los de siempre.
         if let latest = found.keys.sorted().last(where: { !(found[$0]?.habits.isEmpty ?? true) }), let r = found[latest] {
             habitDefs = r.habits.map { HabitDef(name: $0.name, criterion: $0.criterion) }
         } else {
@@ -611,17 +570,21 @@ final class Store {
 
     var habitNames: [String] { habitDefs.map(\.name) }
 
-    /// Reprograma los avisos de macOS (si están activados). Sin `force` solo actúa una vez al día: así la ventana
-    /// de 30 días avanza aunque la app pase semanas abierta sin volver a primer plano.
+    /// Pone al día los avisos de macOS (si están activados) tras cada cambio de las notas, y cada 10 minutos para que la ventana
+    /// de 30 días avance. Sin `force` espera un momento y junta varias llamadas (los autoguardados al escribir) en una.
     func refreshSystemNotifications(force: Bool = false) {
-        guard UserDefaults.standard.bool(forKey: "systemNotifications") else { return }
-        let day = Store.stamp("yyyy-MM-dd")
-        guard force || notificationsDay != day else { return }
-        notificationsDay = day
-        let events = ICS.events(reminderSources(), plan: reminderPlan())
-        Task {
-            if let n = await Notifier.schedule(events) { Log.notifications.info("Notificaciones programadas: \(n, privacy: .public)") }
-            else { Log.notifications.notice("Sin permiso para notificaciones (o fuera de la app)") }
+        guard persistsModules, Notifier.available, UserDefaults.standard.bool(forKey: "systemNotifications") else { return }
+        let previous = notificationsTask
+        previous?.cancel()
+        notificationsTask = Task { @MainActor [weak self] in
+            // De una en una: dos a la vez podían volver a poner un aviso que la otra acababa de quitar.
+            await previous?.value
+            if !force { try? await Task.sleep(for: .seconds(1)) }
+            guard !Task.isCancelled, let self, UserDefaults.standard.bool(forKey: "systemNotifications") else { return }
+            let events = ICS.events(reminderSources(), plan: reminderPlan())
+            if let n = await Notifier.schedule(events, keep: { self.openTask($0) != nil }) {
+                Log.notifications.info("Notificaciones programadas: \(n, privacy: .public)")
+            } else { Log.notifications.notice("Sin permiso para notificaciones") }
         }
     }
 

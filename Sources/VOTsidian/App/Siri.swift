@@ -5,10 +5,10 @@ import AppKit
 // funciones que ⌘K y la captura rápida: lo que se dice a Siri se apunta igual que lo que se escribe.
 // SwiftPM no genera los metadatos que Siri lee (`Metadata.appintents`): los crea `scripts/build-app.sh`. Con `swift run` no hay Siri.
 
-/// Cualquier cosa en una frase, como la captura rápida (⇧⌘N): tarea, cita, gasto, peso, compra…
+/// Cualquier cosa en una frase, como la captura rápida (⇧⌘N): tarea, cita, peso, compra…
 struct CapturarIntent: AppIntent {
     static let title: LocalizedStringResource = "Apuntar"
-    static let description = IntentDescription("Apunta cualquier cosa en una frase, como la captura rápida: «comprar pan el viernes», «peso 101,2», «gasto 22 € cena», «compra leche y huevos».")
+    static let description = IntentDescription("Apunta cualquier cosa en una frase, como la captura rápida: «comprar pan el viernes», «peso 101,2», «compra leche y huevos».")
 
     @Parameter(title: "Qué", requestValueDialog: "¿Qué apunto?")
     var texto: String
@@ -17,7 +17,7 @@ struct CapturarIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard let guess = Capture.interpret(texto, categories: store.expenseCategories, people: store.people.map(\.name), learned: store.expenseLearned) else {
+        guard let guess = Capture.interpret(texto) else {
             return .result(dialog: "No he entendido «\(texto)».")
         }
         let text = SiriText.captureReply(summary: guess.command.summary, reply: store.run(guess.command))
@@ -25,7 +25,7 @@ struct CapturarIntent: AppIntent {
     }
 }
 
-/// Una tarea en lenguaje natural («llamar al taller el lunes a las 10»): nunca la toma por gasto o compra.
+/// Una tarea en lenguaje natural («llamar al taller el lunes a las 10»): nunca la toma por compra.
 struct AnadirTareaIntent: AppIntent {
     static let title: LocalizedStringResource = "Añadir tarea"
     static let description = IntentDescription("Añade una tarea con su fecha, hora, duración y repetición si las dices: «llamar al taller el lunes a las 10».")
@@ -85,7 +85,7 @@ struct AvisosIntent: AppIntent {
 /// genérica de abrir apps, que la dejaba en Inicio.
 struct AbrirPantallaIntent: OpenIntent {
     static let title: LocalizedStringResource = "Abrir pantalla"
-    static let description = IntentDescription("Abre VOTsidian en una pantalla: Mi día, Calendario, Gastos, Peso…")
+    static let description = IntentDescription("Abre VOTsidian en una pantalla: Mi día, Calendario, Hábitos, Peso…")
 
     @Parameter(title: "Pantalla")
     var target: Screen
@@ -113,11 +113,10 @@ extension Screen: AppEnum {
     // Literal: los metadatos de Siri se leen al compilar y no admiten valores calculados.
     static let caseDisplayRepresentations: [Screen: DisplayRepresentation] = [
         .inicio: "Inicio", .dia: "Mi día", .tareas: "Tareas", .calendario: "Calendario", .planificar: "Planificar semana",
-        .semana: "Revisión semanal", .mes: "Revisión mensual", .proyectos: "Proyectos", .objetivos: "Objetivos",
+        .semana: "Hábitos", .mes: "Resumen del mes", .proyectos: "Proyectos",
         .peso: "Peso", .nutricion: "Plan nutricional", .medicacion: "Medicación", .salud: "Salud y médicos", .correlaciones: "Correlaciones",
-        .casa: "Casa", .compra: "Compra", .moda: "Moda", .mascota: "Mascota", .vehiculo: "Vehículo", .personas: "Personas",
-        .documentos: "Documentos", .finanzas: "Finanzas", .gastos: "Gastos", .suscripciones: "Suscripciones", .prestamos: "Préstamos",
-        .lecturas: "Lecturas", .viajes: "Viajes", .tramites: "Trámites y seguros", .notas: "Notas", .bases: "Bases", .grafo: "Grafo",
+        .casa: "Casa", .compra: "Compra", .moda: "Moda", .mascota: "Mascota", .personas: "Personas",
+        .documentos: "Documentos", .notas: "Notas", .bases: "Bases", .grafo: "Grafo",
         .lienzo: "Lienzo", .enlaces: "Enlaces rotos", .avisos: "Avisos", .ajustes: "Ajustes",
     ]
 }

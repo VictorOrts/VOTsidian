@@ -21,7 +21,7 @@ struct CompraView: View {
                     Tile(title: "Comprado", value: "\(items.count - pending)", tint: Brand.accent)
                     Tile(title: "Artículos", value: "\(items.count)", note: "\(order.count) \(order.count == 1 ? "sección" : "secciones")")
                 }
-                if !items.isEmpty { ProgressView(value: Double(items.count - pending), total: Double(items.count)).tint(Brand.accent) }
+                if pending < items.count { ProgressView(value: Double(items.count - pending), total: Double(items.count)).tint(Brand.accent) }
 
                 Card(title: "Añadir", icon: "plus.circle", info: "También desde ⌘K: «compra leche, huevos». Los artículos no cuentan como tareas.") {
                     HStack {

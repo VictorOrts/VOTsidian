@@ -274,7 +274,7 @@ enum SampleTemplates {
         """),
         ("Meta de ahorro", """
         ---
-        plantilla_carpeta: Finanzas
+        plantilla_carpeta: Ahorro
         tipo: meta_ahorro
         objetivo_eur: {{?Objetivo (€)}}
         fecha_limite: {{?Para cuándo (AAAA-MM-DD)}}

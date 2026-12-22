@@ -68,25 +68,15 @@ import Testing
     #expect(b.hasPrefix("## Ideas\n- nueva\n- otra\n"))
 }
 
-@Test func habitRowEdits() throws {
-    let week = Template.week(key: "2026-W44", monday: DayKey.date("2026-10-26")!, habits: [HabitDef(name: "Agua")])
-    let added = try #require(Edit.addHabitRow(week, name: "Lectura"))
-    #expect(Parse.week(added, key: "k").habits.map(\.name) == ["Agua", "Lectura"])
-    #expect(Edit.addHabitRow(added, name: "agua") == added)
-    let removed = try #require(Edit.removeHabitRow(added, name: "Agua"))
-    #expect(Parse.week(removed, key: "k").habits.map(\.name) == ["Lectura"])
-}
-
-
 @Test func habitTableAndUnlink() throws {
     let week = Template.week(key: "2026-W44", monday: DayKey.date("2026-10-26")!, habits: [HabitDef(name: "Agua", criterion: "2,5 L"), HabitDef(name: "Pasos")])
-    var marked = try #require(Edit.toggleHabit(week, habit: "Agua", day: 2))
+    var marked = try #require(Edit.toggleHabit(week + "\n## Notas\nlo mío\n", habit: "Agua", day: 2))
     #expect(Parse.week(marked, key: "k").habits[0].criterion == "2,5 L")
     marked = try #require(Edit.setHabitTable(marked, defs: [HabitDef(name: "Agua", criterion: "3 L"), HabitDef(name: "Estiramientos", criterion: "5 g")]))
     let r = Parse.week(marked, key: "k")
     #expect(r.habits.map(\.name) == ["Agua", "Estiramientos"])
     #expect(r.habits[0].criterion == "3 L" && r.habits[0].days[2] && r.habits[1].criterion == "5 g")
-    #expect(marked.contains("## 2. Mirar atrás")) // el resto de la nota no se toca
+    #expect(marked.contains("## Notas\nlo mío")) // el resto de la nota no se toca
 
     let text = "[[Inicio]] · [[Tareas]] · [[Inbox]]\n| [[Tareas]] | [[Peso]] |\nVer [[Proyectos|los proyectos]] y [[Tareas#x]]\n[[Tareas]] · [[Inbox]]"
     let a = Edit.unlink(text, name: "Tareas")

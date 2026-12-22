@@ -100,12 +100,6 @@ enum JSONCanvas {
         }
     }
 
-    static func resizeNode(_ text: String, id: String, width: Double, height: Double) -> String? {
-        mutate(text) { obj in
-            updateNode(&obj, id) { $0["width"] = int(max(40, width)); $0["height"] = int(max(30, height)) }
-        }
-    }
-
     /// Cambia un campo de texto de un nodo: `text` de una tarjeta, `label` de un grupo.
     static func setField(_ text: String, id: String, key: String, to value: String) -> String? {
         mutate(text) { obj in updateNode(&obj, id) { $0[key] = value } }

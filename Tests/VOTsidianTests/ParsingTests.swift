@@ -35,8 +35,6 @@ import Testing
     let r = Parse.week(weekFixture, key: "2026-W43")
     #expect(r.habits.map(\.name) == ["Proteína", "Pasos"])
     #expect(r.habits[0].count == 1)
-    #expect(r.logros == "Todo bien" && r.objetivos == ["Uno", "", ""])
-    #expect(r.fechas == ["Dentista el martes"])
 
     let toggled = try #require(Edit.toggleHabit(weekFixture, habit: "pasos", day: 2))
     #expect(Parse.week(toggled, key: "k").habits[1].days[2])
@@ -44,13 +42,6 @@ import Testing
     #expect(Parse.week(toggled, key: "k").habits[0].count == 1)
     let off = try #require(Edit.toggleHabit(toggled, habit: "Pasos", day: 2))
     #expect(Parse.week(off, key: "k").habits[1].count == 0)
-
-    var t = try #require(Edit.setValue(weekFixture, after: "**Lo que no salió:**", value: "Ahorro"))
-    t = try #require(Edit.setObjective(t, index: 1, value: "Dos"))
-    t = try #require(Edit.setDates(t, items: ["Cita A", "- [ ] Cita B"]))
-    let p = Parse.week(t, key: "k")
-    #expect(p.noSalio == "Ahorro" && p.objetivos == ["Uno", "Dos", ""] && p.fechas == ["Cita A", "[ ] Cita B"])
-    #expect(t.hasSuffix("---"))
 }
 
 @Test func tasksParseAndToggle() throws {
@@ -83,8 +74,7 @@ import Testing
     let t = Template.week(key: "2026-W44", monday: DayKey.date("2026-10-26")!, habits: [HabitDef(name: "Agua", criterion: "2,5 L"), HabitDef(name: "Sueño")])
     let r = Parse.week(t, key: "2026-W44")
     #expect(r.habits.map(\.name) == ["Agua", "Sueño"])
-    #expect(r.objetivos == ["", "", ""])
-    #expect(t.contains("## 2. Mirar atrás") && !t.contains("dataviewjs"))
+    #expect(!t.contains("Mirar atrás") && !t.contains("Tres objetivos") && !t.contains("dataviewjs"))
     #expect(Edit.toggleHabit(t, habit: "Agua", day: 0) != nil)
 }
 
@@ -110,11 +100,11 @@ import Testing
     ]
     let r = w.ratePerMonth(window: 120)!
     #expect(r < -2 && r > -3)
-    #expect(w.projectedGoalDate(window: 120) != nil)
+    #expect(w.daysToGoal(at: r) != nil)
     // un ritmo casi cero no cierra la app ni da una fecha absurda
     w.records = [WeightRecord(date: DayKey.date("2026-06-24")!, kg: 104.000000000001, note: ""),
                  WeightRecord(date: DayKey.date("2026-09-30")!, kg: 104, note: "")]
-    #expect(w.projectedGoalDate(window: 120) == nil && w.daysToGoal(at: -1e-300) == nil)
+    #expect(w.daysToGoal(at: -1e-300) == nil)
     #expect(w.daysToGoal(at: -2) == Int(19 / 2 * 30.4))
 }
 
@@ -244,7 +234,7 @@ import Testing
 @Test func moreReminderEvents() {
     let people = [Person(name: "Marta", relation: "", birthday: "1990-10-17", lastContact: nil, line: 1)]
     let src = ReminderSources(people: people, documents: [("Pasaporte", DayKey.date("2026-12-01")!)], events: [("Boda", DayKey.date("2026-11-20")!)])
-    let ev = ICS.events(src, plan: ReminderPlan(medicacion: false, review: false, monthlyWeight: false, tasks: false, mascota: false, monthlyReview: false), today: DayKey.date("2026-10-19")!)
+    let ev = ICS.events(src, plan: ReminderPlan(medicacion: false, review: false, monthlyWeight: false, tasks: false, mascota: false), today: DayKey.date("2026-10-19")!)
     #expect(ev.count == 3)
     let ics = ICS.build(ev)
     #expect(ics.contains("RRULE:FREQ=YEARLY") && ics.contains("TRIGGER:-P30D") && ics.contains("TRIGGER:-P7D"))

@@ -19,20 +19,21 @@ struct MenuBarPanel: View {
             header
             Divider()
             quickAdd
-            habitsRow
+            HabitChips(day: today)
             medsRow
             tasksList
             Divider()
             HStack {
                 Button { show() } label: { Label("Abrir", systemImage: "macwindow") }
                 Button { show(); store.openToday() } label: { Label("Nota de hoy", systemImage: "note.text") }
-                Button { show(); store.showEmpezar = true } label: { Label("Empezar", systemImage: "sunrise") }
-                Button { show(); store.showCierre = true } label: { Label("Cerrar el día", systemImage: "moon.stars") }
                 Spacer()
+                Button { show(); store.showEmpezar = true } label: { Label("Empezar el día", systemImage: "sunrise") }.labelStyle(.iconOnly).help("Empezar el día")
+                Button { show(); store.showCierre = true } label: { Label("Cerrar el día", systemImage: "moon.stars") }.labelStyle(.iconOnly).help("Cerrar el día")
             }.controlSize(.small)
         }
         .padding(14)
         .frame(width: 340)
+        .onAppear { store.ensureThisWeek() }
     }
 
     // MARK: Partes
@@ -53,7 +54,7 @@ struct MenuBarPanel: View {
             if showWeight {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("PESO").font(.caption2).foregroundStyle(.secondary)
-                    Text(store.weight.last.map { fmt($0.kg, unit: " kg") } ?? "–").font(.system(size: 22, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text(store.weight.last.map { fmt($0.kg, unit: " kg") } ?? "–").font(.system(size: 22, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).fixedSize()
                     if store.weight.hasGoal { Text("faltan \(fmt(store.weight.remainingKg)) kg").font(.caption).foregroundStyle(.secondary) }
                 }
             }
@@ -80,26 +81,6 @@ struct MenuBarPanel: View {
         VStack(alignment: .leading, spacing: 4) {
             CaptureField(compact: true)
             if !message.isEmpty { Label(message, systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(Brand.accent) }
-        }
-    }
-
-    @ViewBuilder private var habitsRow: some View {
-        let key = DayKey.weekKey(today)
-        let dayIndex = (Calendar(identifier: .iso8601).component(.weekday, from: today) + 5) % 7
-        if let r = store.reviews[key], !r.habits.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Hábitos de hoy").font(.caption).foregroundStyle(.secondary)
-                HStack(spacing: 6) {
-                    ForEach(r.habits, id: \.name) { h in
-                        Button { store.toggleHabit(key: key, habit: h.name, day: dayIndex) } label: {
-                            Text(h.name).font(.caption)
-                                .padding(.horizontal, 8).padding(.vertical, 4)
-                                .background(h.days[dayIndex] ? Brand.accent : Color.primary.opacity(0.08), in: Capsule())
-                                .foregroundStyle(h.days[dayIndex] ? Color.white : Color.primary)
-                        }.buttonStyle(.plain).help(h.criterion)
-                    }
-                }
-            }
         }
     }
 

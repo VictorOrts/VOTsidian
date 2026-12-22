@@ -7,21 +7,13 @@ struct RemindersView: View {
     @AppStorage("remReview") private var review = true
     @AppStorage("remReviewDay") private var reviewDay = 1
     @AppStorage("remReviewMin") private var reviewMin = 1140
-    @AppStorage("remMonthReview") private var monthReview = true
-    @AppStorage("remMonthReviewMin") private var monthReviewMin = 1140
     @AppStorage("remWeight") private var weightOn = true
     @AppStorage("remWeightMin") private var weightMin = 540
     @AppStorage("remTasks") private var tasksOn = true
     @AppStorage("remMascota") private var mascotaOn = true
-    @AppStorage("remVehiculo") private var vehiculoOn = true
-    @AppStorage("remSuscripciones") private var suscripcionesOn = true
-    @AppStorage("remPrestamos") private var prestamosOn = true
-    @AppStorage("remViajes") private var viajesOn = true
-    @AppStorage("remTramites") private var tramitesOn = true
     @AppStorage("remBirthdays") private var birthdays = true
     @AppStorage("remDocs") private var docs = true
     @AppStorage("remEvents") private var eventsOn = true
-    @AppStorage("remPayments") private var payments = true
     @AppStorage("systemNotifications") private var systemNotifications = false
     @State private var message = ""
     @AppStorage("calendarSync") private var calendarSync = false
@@ -38,9 +30,7 @@ struct RemindersView: View {
     private var plan: ReminderPlan {
         ReminderPlan(medicacion: medicacion, medicacionMinutes: medicacionMin, review: review, reviewWeekday: reviewDay, reviewMinutes: reviewMin,
                      monthlyWeight: weightOn, weightMinutes: weightMin, tasks: tasksOn, mascota: mascotaOn,
-                     birthdays: birthdays, documents: docs, events: eventsOn, payments: payments,
-                     monthlyReview: monthReview, monthlyReviewMinutes: monthReviewMin, vehiculo: vehiculoOn,
-                     suscripciones: suscripcionesOn, prestamos: prestamosOn, viajes: viajesOn, tramites: tramitesOn)
+                     birthdays: birthdays, documents: docs, events: eventsOn)
     }
 
     /// Fila de un aviso: nombre, sus ajustes (día, hora) y el interruptor, todo en la misma línea.
@@ -76,14 +66,12 @@ struct RemindersView: View {
                             row("Medicación (\(plural(store.medicacion.active().filter { !$0.asNeeded }.count, "medicamento", "medicamentos")); con hora, a esa hora)", $medicacion) { hour($medicacionMin) }
                             Divider()
                         }
-                        row("Revisión semanal", $review) {
+                        row("Repasar los hábitos de la semana", $review) {
                             Picker("Día", selection: $reviewDay) {
                                 ForEach([(2, "Lunes"), (3, "Martes"), (4, "Miércoles"), (5, "Jueves"), (6, "Viernes"), (7, "Sábado"), (1, "Domingo")], id: \.0) { Text($0.1).tag($0.0) }
                             }.labelsHidden().fixedSize()
                             hour($reviewMin)
                         }
-                        Divider()
-                        row("Revisión mensual (último día del mes)", $monthReview) { hour($monthReviewMin) }
                         Divider()
                         if store.isVisible(.peso) {
                             row("Pesaje mensual (último día del mes)", $weightOn) { hour($weightMin) }
@@ -91,15 +79,9 @@ struct RemindersView: View {
                         }
                         row("Tareas con fecha", $tasksOn)
                         if store.isVisible(.mascota) { Divider(); row("Citas y vacunas de \(store.mascota.name)", $mascotaOn) }
-                        if store.isVisible(.vehiculo) { Divider(); row("\(store.vehiculo.name): ITV, seguro (30 días antes) y mantenimiento (7 días antes)", $vehiculoOn) }
-                        if store.isVisible(.suscripciones) { Divider(); row("Renovaciones y fin de pruebas de suscripciones (el día antes)", $suscripcionesOn) }
-                        if store.isVisible(.prestamos) { Divider(); row("Cuotas de préstamos (el día antes)", $prestamosOn) }
-                        if store.isVisible(.viajes) { Divider(); row("Viajes (7 días antes)", $viajesOn) }
-                        if store.isVisible(.tramites) { Divider(); row("Plazos de trámites (7 días antes) y renovación de seguros (30 días antes)", $tramitesOn) }
                         if store.isVisible(.personas) { Divider(); row("Cumpleaños (cada año)", $birthdays) }
                         if store.isVisible(.documentos) { Divider(); row("Caducidad de documentos (30 días antes)", $docs) }
-                        if store.isVisible(.finanzas) || store.isVisible(.casa) { Divider(); row("Eventos y fechas de Casa (7 días antes)", $eventsOn) }
-                        if store.isVisible(.gastos) { Divider(); row("Pagos fijos de Gastos (el día antes y el mismo día)", $payments) }
+                        Divider(); row("Eventos y fechas de Casa y Ropa (7 días antes)", $eventsOn)
                     }
                 }
 

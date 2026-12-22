@@ -33,6 +33,7 @@ struct HoyPanel: View {
                         month(grid, agenda)
                         Divider()
                         dayList(inGrid ? agenda[DayKey.string(day)] ?? [] : store.agenda(from: day, to: day)[DayKey.string(day)] ?? [])
+                        if day <= DayKey.today() { HabitChips(day: day) }
                         CaptureField(placeholder: day == DayKey.today() ? "Añadir a hoy…" : "Añadir a este día…", defaultDay: day, compact: true)
                         upcoming(grid: grid, agenda: agenda)
                     }
@@ -45,6 +46,7 @@ struct HoyPanel: View {
         .background(Color.primary.opacity(0.015))
         .onChange(of: store.peekNote, initial: true) { tab = store.peekNote == nil ? .hoy : .nota }
         .followsToday($day)
+        .onChange(of: store.today, initial: true) { store.ensureThisWeek() }
     }
 
     // MARK: Mes

@@ -5,6 +5,8 @@ import SwiftUI
 @main
 struct VOTsidianApp: App {
     @State private var store: Store
+    /// macOS no retiene al delegado de las notificaciones: hay que guardarlo.
+    private let notifications: NotificationResponder
     @AppStorage("appearance") private var appearance = Appearance.system.rawValue
     @AppStorage("menuBar") private var menuBar = true
     @AppStorage(Pins.key) private var pinnedRaw = Pins.standard
@@ -15,6 +17,8 @@ struct VOTsidianApp: App {
         let store = Store()
         _store = State(initialValue: store)
         AppDependencyManager.shared.add(dependency: store)
+        notifications = NotificationResponder(store: store)
+        notifications.install()
         NSApplication.shared.setActivationPolicy(.regular)
         // Se recibe en el hilo principal y antes de salir: guarda lo que el autoguardado aún no había guardado.
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in

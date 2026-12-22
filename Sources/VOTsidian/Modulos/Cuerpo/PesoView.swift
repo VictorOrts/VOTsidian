@@ -190,31 +190,30 @@ struct PesoView: View {
     }
 
     private func changeChart(_ w: WeightData) -> some View {
-        // Solo los últimos 40 pesajes: más barras no se leen y cada una lleva su etiqueta.
-        let deltas = Array(w.records.enumerated().dropFirst().map { i, r in (r.date, r.kg - w.records[i - 1].kg) }.suffix(40))
+        // Los últimos 24 pesajes, uno al lado de otro y no por fecha: con varios en pocos días, barras y cifras se pisaban.
+        let deltas = Array(w.records.enumerated().dropFirst().map { i, r in (r.date, r.kg - w.records[i - 1].kg) }.suffix(24))
+        let step = max(1, (deltas.count + 5) / 6)
         return Card(title: "Cambio entre pesajes", icon: "chart.bar", info: w.gaining ? "Verde: subiste respecto al pesaje anterior, hacia tu objetivo. Naranja: bajaste." : "Verde: bajaste respecto al pesaje anterior. Naranja: subiste.") {
             Chart {
-                ForEach(Array(deltas.enumerated()), id: \.offset) { _, d in
-                    BarMark(x: .value("Día", d.0, unit: .day), y: .value("kg", d.1), width: 22)
+                ForEach(Array(deltas.enumerated()), id: \.offset) { i, d in
+                    BarMark(x: .value("Pesaje", String(i)), y: .value("kg", d.1), width: .ratio(0.55))
                         .foregroundStyle(w.isGood(d.1) ? Brand.accent : Brand.warn).cornerRadius(4)
-                        .annotation(position: d.1 <= 0 ? .bottom : .top) { Text(fmtDelta(d.1, unit: "")).font(.caption2).foregroundStyle(.secondary) }
+                        .annotation(position: d.1 <= 0 ? .bottom : .top) {
+                            if deltas.count <= 14 { Text(fmtDelta(d.1, unit: "")).font(.caption2).foregroundStyle(.secondary) }
+                        }
                 }
                 RuleMark(y: .value("Cero", 0)).foregroundStyle(.secondary.opacity(0.4))
             }
             .chartYAxis(.hidden)
-            // Con pocos pesajes el rango es de horas y el eje decía «0 6 12 18»: al menos 4 días a cada lado, y siempre fechas.
-            .chartXScale(domain: changeDomain(deltas.map(\.0)))
-            .chartXAxis { AxisMarks(values: .automatic(desiredCount: 6)) { _ in AxisGridLine(); AxisValueLabel(format: .dateTime.day().month(.abbreviated)) } }
+            .chartXAxis {
+                AxisMarks(values: stride(from: 0, to: deltas.count, by: step).map(String.init)) { v in
+                    if let i = v.as(String.self).flatMap(Int.init), deltas.indices.contains(i) { AxisValueLabel(shortDate(deltas[i].0)) }
+                }
+            }
             .frame(height: 150)
             .accessibilityLabel("Cambio entre pesajes")
             .accessibilityValue(deltas.suffix(5).map { "\(DayKey.dmy($0.0)) \(fmtDelta($0.1))" }.joined(separator: ", "))
         }
-    }
-
-    private func changeDomain(_ dates: [Date]) -> ClosedRange<Date> {
-        guard let a = dates.min(), let b = dates.max() else { let t = DayKey.today(); return t...DayKey.adding(days: 1, to: t) }
-        let pad = max(4, DayKey.days(from: a, to: b) / 20)
-        return DayKey.adding(days: -pad, to: a)...DayKey.adding(days: pad, to: b)
     }
 
     private func milestonesCard(_ w: WeightData, rate: Double?) -> some View {

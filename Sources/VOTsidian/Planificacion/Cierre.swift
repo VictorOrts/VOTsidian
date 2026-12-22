@@ -18,6 +18,7 @@ struct CierreSheet: View {
             Text("Cerrar el día").font(.title2.weight(.semibold))
             Text(doneToday.isEmpty ? "Hoy aún no has completado tareas con fecha." : "Hoy completaste \(doneToday.count) \(doneToday.count == 1 ? "tarea" : "tareas"). Buen trabajo.")
                 .foregroundStyle(.secondary)
+            HabitChips(day: DayKey.today())
             if list.isEmpty {
                 Label("No queda nada vencido ni para hoy.", systemImage: "checkmark.seal.fill").foregroundStyle(Brand.accent)
             } else {

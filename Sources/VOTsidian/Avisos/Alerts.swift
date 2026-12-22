@@ -4,8 +4,6 @@ struct Alert: Identifiable, Equatable {
     enum Level: Int { case urgent = 0, soon = 1, info = 2 }
     /// Lo que se puede resolver desde el propio aviso, sin ir a la pantalla.
     enum Action: Equatable {
-        case markPaid(month: String, line: Int, name: String)
-        case createBudget(String)
         case injectToday
         /// Marca como hecha hoy la toma de un medicamento (por nombre).
         case take(String)
@@ -13,8 +11,6 @@ struct Alert: Identifiable, Equatable {
         var title: String {
             switch self {
             case .take: "Tomada"
-            case .markPaid: "Pagado"
-            case .createBudget: "Crear"
             case .injectToday: "Me pinché hoy"
             }
         }
@@ -91,14 +87,12 @@ extension Store {
             let n = DayKey.days(from: today, to: u.date)
             if n <= 14 { out.append(Alert(level: .info, icon: "pawprint", text: "\(mascota.name): \(u.title) \(relativeDays(n))", screen: .mascota)) }
         }
-        out += vehiculoAlerts(today: today) + suscripcionAlerts(today: today) + prestamoAlerts(today: today) + viajeAlerts(today: today) + tramiteAlerts(today: today)
         for e in events {
             let n = DayKey.days(from: today, to: e.date)
             if n >= 0, n <= 14, noteMeta[e.path]?["estado"] != "pagado" {
-                out.append(Alert(level: .info, icon: "party.popper", text: "\(e.name) \(relativeDays(n))", screen: .finanzas))
+                out.append(Alert(level: .info, icon: "party.popper", text: "\(e.name) \(relativeDays(n))", screen: .calendario))
             }
         }
-        out += budgetAlerts(today: today)
         // Solo en la app (la que hace copias al abrir): un fallo de hoy o una copia demasiado vieja.
         if let f = backupFailure {
             out.append(Alert(level: .urgent, icon: "externaldrive.badge.exclamationmark", text: f, screen: .ajustes))
@@ -111,41 +105,14 @@ extension Store {
         if !conflicts.isEmpty {
             out.append(Alert(level: .soon, icon: "exclamationmark.triangle", text: "\(conflicts.count) \(conflicts.count == 1 ? "posible copia en conflicto" : "posibles copias en conflicto") de iCloud: \(conflicts.prefix(2).map(\.name).joined(separator: ", "))", screen: .notas))
         }
-        // Revisión mensual: los dos últimos días del mes y los tres primeros del siguiente, mientras siga vacía.
-        let cal = DayKey.calendar()
-        let dayOfMonth = cal.component(.day, from: today), monthDays = cal.range(of: .day, in: .month, for: today)?.count ?? 30
-        if let month = dayOfMonth >= monthDays - 1 ? today : dayOfMonth <= 3 ? DayKey.adding(days: -dayOfMonth, to: today) : nil {
-            let key = Budget.monthKey(month)
-            let r = monthReview(key)
-            if (r?.logros ?? "").isEmpty, (r?.noSalio ?? "").isEmpty {
-                out.append(Alert(level: .info, icon: "calendar.badge.clock", text: "Revisión mensual de \(Budget.title(key).lowercased()) sin hacer", screen: .mes))
-            }
-        }
         let wk = DayKey.weekKey(today)
         let weekday = Calendar(identifier: .iso8601).component(.weekday, from: today)
         if let r = reviews[wk], r.totalDone == 0, weekday == 1 || weekday >= 5 {
-            out.append(Alert(level: .info, icon: "calendar.badge.checkmark", text: "Sin hábitos marcados en la semana \(wk.suffix(3))", screen: .semana))
+            out.append(Alert(level: .info, icon: "calendar.badge.checkmark", text: "Sin hábitos marcados en la semana \(wk.suffix(2))", screen: .semana))
         }
         // Dos avisos iguales (mismo texto y pantalla) son uno: además comparten id. Los de módulos ocultos no salen.
         var seen = Set<String>()
         return out.filter { isVisible($0.screen) && seen.insert($0.id).inserted }.sorted { $0.level.rawValue < $1.level.rawValue }
-    }
-}
-
-extension Store {
-    /// Lo que vence del vehículo (ITV, seguro…) y los mantenimientos a los que les toca o les falta poco.
-    func vehiculoAlerts(today: Date = DayKey.today()) -> [Alert] {
-        let v = vehiculo
-        var out: [Alert] = []
-        for d in v.dues {
-            let n = DayKey.days(from: today, to: d.date)
-            if n < 0 { out.append(Alert(level: .urgent, icon: "car", text: "\(v.name): \(d.name) venció el \(DayKey.dmy(d.date))", screen: .vehiculo)) }
-            else if n <= 30 { out.append(Alert(level: .soon, icon: "car", text: "\(v.name): \(d.name) vence \(relativeDays(n))", screen: .vehiculo)) }
-        }
-        for s in v.nextServices(today: today) where s.isDue || s.isSoon {
-            out.append(Alert(level: s.isDue ? .urgent : .soon, icon: "wrench.and.screwdriver", text: "\(v.name): \(s.what) \(Vehiculo.dueText(s))", screen: .vehiculo))
-        }
-        return out
     }
 }
 
@@ -198,64 +165,15 @@ extension Store {
 }
 
 extension Store {
-    /// Pagos del mes en curso: los que tocaban y no están marcados, los de hoy y mañana, y si el mes va a cerrar en negativo.
-    func budgetAlerts(today: Date = DayKey.today()) -> [Alert] {
-        let month = Budget.monthKey(today)
-        guard let b = budget(month) else {
-            // Hay presupuestos pero no el de este mes: se avisa una vez entrado el mes.
-            if let last = budgetMonths.last, last < month, DayKey.calendar().component(.day, from: today) >= 2 {
-                return [Alert(level: .info, icon: "creditcard", text: "Crea el presupuesto de \(Budget.title(month).lowercased())", screen: .gastos, action: .createBudget(month))]
-            }
-            return []
-        }
-        var out: [Alert] = []
-        let day = DayKey.calendar().component(.day, from: today)
-        for l in b.lines where !l.isDiscretionary && l.isDue(month) && !l.paid && b.real(l) == 0 && l.planned > 0 {
-            guard let d = l.day else { continue }
-            let paid = Alert.Action.markPaid(month: month, line: l.line, name: l.name)
-            if d < day { out.append(Alert(level: .soon, icon: "creditcard", text: "\(l.name) (\(Money.format(l.planned)), día \(d)) sin marcar como pagado", screen: .gastos, action: paid)) }
-            else if d == day { out.append(Alert(level: .soon, icon: "creditcard", text: "Hoy se paga \(l.name) (\(Money.format(l.planned)))", screen: .gastos, action: paid)) }
-            else if d == day + 1 { out.append(Alert(level: .info, icon: "creditcard", text: "Mañana se paga \(l.name) (\(Money.format(l.planned)))", screen: .gastos, action: paid)) }
-        }
-        let s = BudgetStatus(b, today: today)
-        if s.day >= 5, s.endLeft < -20 {
-            out.append(Alert(level: .soon, icon: "creditcard", text: "A este ritmo faltarán \(Money.format(-s.endLeft)) a fin de mes", screen: .gastos))
-        }
-        return out
-    }
-}
-
-extension Store {
     /// Hace lo que propone un aviso. Devuelve `false` si ya no se puede (la nota cambió).
     @discardableResult
     func perform(_ action: Alert.Action) -> Bool {
         switch action {
-        case .markPaid(let month, let line, let name):
-            guard let b = budget(month), b.lines.contains(where: { $0.line == line && $0.name == name }) else { return false }
-            setBudgetCell(b, section: "Partidas", line: line, name: name, column: "Pagado", value: "✅")
-        case .createBudget(let month): return createBudget(month)
         case .injectToday: injectToday()
         case .take(let name):
             guard let m = medicacion.meds.first(where: { $0.name == name }) else { return false }
             take(m)
         }
         return true
-    }
-
-    /// Pagos fijos con día del mes en curso y del siguiente que aún no están pagados, para Calendar y las notificaciones.
-    func upcomingPayments(today: Date = DayKey.today()) -> [(name: String, date: Date, amount: Double, saving: Bool)] {
-        guard let m = BudgetLine.monthIndex(Budget.monthKey(today)) else { return [] }
-        var out: [(name: String, date: Date, amount: Double, saving: Bool)] = []
-        for month in [BudgetLine.month(m), BudgetLine.month(m + 1)] {
-            // El mes que viene puede no tener nota aún: se usan las partidas de este, con sus frecuencias.
-            guard let b = budget(month) ?? budget(BudgetLine.month(m)).map({ Parse.budget(Edit.budgetNote(month: month, from: $0), month: month, path: "") }),
-                  let first = Budget.firstDay(month), let days = DayKey.calendar().range(of: .day, in: .month, for: first)?.count else { continue }
-            for l in b.lines where !l.isDiscretionary && l.isDue(month) && !l.paid && b.real(l) == 0 && l.planned > 0 {
-                guard let d = l.day, let date = DayKey.make(DayKey.calendar().component(.year, from: first), DayKey.calendar().component(.month, from: first), min(d, days)),
-                      date >= today else { continue }
-                out.append((l.name, date, l.planned, l.kind == .ahorro))
-            }
-        }
-        return out.sorted { $0.date < $1.date }
     }
 }

@@ -35,9 +35,9 @@ import Testing
 private let edits: [(String, @MainActor (Store) -> Void)] = [
     ("peso", { $0.addWeight(date: DayKey.today(), kg: 70, note: "") }),
     ("nota normal", { $0.edit("Notas/B.md") { $0 + "\nmás" } }),
-    ("gasto", { $0.addExpense(9, category: "Alimentación", note: "pan", date: DayKey.today()) }),
     ("tarea", { s in if let t = s.tasks.first(where: { $0.text == "previa" }) { s.setTask(t, done: true) } }),
-    ("vehículo", { $0.addRepostaje(date: DayKey.today(), km: 115_500, liters: 30, amount: 45, expense: false) }),
+    ("mascota", { $0.addMascotaVisit(date: DayKey.today(), tipo: "Revisión", detalle: "", proxima: nil, coste: "") }),
+    ("hábitos", { $0.setAllHabits(on: DayKey.today(), done: true) }),
     ("escribir 10 veces", { s in for i in 0..<10 { s.edit("Notas/B.md") { $0 + "\n\(i)" }; settle(0.02) } }),
 ]
 
@@ -65,7 +65,7 @@ private let edits: [(String, @MainActor (Store) -> Void)] = [
 
 @MainActor @Test func fluidezMatrix() throws {
     guard ProcessInfo.processInfo.environment["VOT_MATRIX"] != nil else { return }
-    let screens: [Screen] = [.inicio, .calendario, .vehiculo, .gastos, .notas, .peso, .tareas, .avisos, .viajes]
+    let screens: [Screen] = [.inicio, .calendario, .mascota, .casa, .notas, .peso, .tareas, .avisos, .semana]
     var total = 0
     for (name, edit) in edits {
         for screen in screens {
@@ -88,21 +88,20 @@ private let edits: [(String, @MainActor (Store) -> Void)] = [
 
 @MainActor @Test func screensFollowTheirOwnDataOnly() throws {
     // las tarjetas de Inicio se actualizan con sus datos…
-    #expect(try inicioOnly(.gastos) { $0.addExpense(25, category: "Alimentación", note: "x", date: DayKey.today()) }, "la tarjeta de Gastos no se actualizó")
-    #expect(try inicioOnly(.vehiculo) { $0.addRepostaje(date: DayKey.today(), km: 116_000, liters: 30, amount: 45, expense: false) }, "la tarjeta de Vehículo no se actualizó")
+    #expect(try inicioOnly(.habitos) { $0.setAllHabits(on: DayKey.today(), done: true) }, "la tarjeta de Hábitos no se actualizó")
     #expect(try inicioOnly(.peso) { $0.addWeight(date: DayKey.today(), kg: 65, note: "") }, "la tarjeta de Peso no se actualizó")
     // …y no con lo que no les toca
-    #expect(try !inicioOnly(.gastos) { $0.edit("Notas/B.md") { $0 + "\nmás" } }, "la tarjeta de Gastos se repintó con una nota ajena")
+    #expect(try !inicioOnly(.peso) { $0.edit("Notas/B.md") { $0 + "\nmás" } }, "la tarjeta de Peso se repintó con una nota ajena")
     // la pantalla de un módulo, igual
-    let own = try repaints(.vehiculo) { $0.addRepostaje(date: DayKey.today(), km: 116_000, liters: 30, amount: 45, expense: false) }
-    #expect(own.visible && own.counts["VehiculoView"] != nil)
-    let other = try repaints(.vehiculo) { $0.edit("Notas/B.md") { $0 + "\nmás" } }
-    #expect(!other.visible && other.counts.isEmpty, "Vehículo se repintó con una nota ajena: \(other.counts)")
-    let task = try repaints(.vehiculo) { s in if let t = s.tasks.first(where: { $0.text == "previa" }) { s.setTask(t, done: true) } }
+    let own = try repaints(.mascota) { $0.addMascotaVisit(date: DayKey.today(), tipo: "Revisión", detalle: "", proxima: nil, coste: "") }
+    #expect(own.visible && own.counts["MascotaView"] != nil)
+    let other = try repaints(.mascota) { $0.edit("Notas/B.md") { $0 + "\nmás" } }
+    #expect(!other.visible && other.counts.isEmpty, "Mascota se repintó con una nota ajena: \(other.counts)")
+    let task = try repaints(.mascota) { s in if let t = s.tasks.first(where: { $0.text == "previa" }) { s.setTask(t, done: true) } }
     // El panel Hoy sí sigue las tareas (enseña las de hoy); la pantalla de al lado, no.
-    #expect(task.counts.keys.allSatisfy { $0 == "HoyPanel" }, "Vehículo se repintó al marcar una tarea de otra nota: \(task.counts)")
+    #expect(task.counts.keys.allSatisfy { $0 == "HoyPanel" }, "Mascota se repintó al marcar una tarea de otra nota: \(task.counts)")
     // Notas: cambiar otra nota no recalcula la pantalla (las menciones las vigila una vista aparte)
-    let notes = try repaints(.notas) { $0.addExpense(9, category: "Alimentación", note: "pan", date: DayKey.today()) }
+    let notes = try repaints(.notas) { $0.addWeight(date: DayKey.today(), kg: 70, note: "") }
     #expect(notes.counts["NotasView"] == nil, "Notas se recalculó con un cambio en otra nota: \(notes.counts)")
 }
 
@@ -133,7 +132,7 @@ private let edits: [(String, @MainActor (Store) -> Void)] = [
 @MainActor @Test func publishedAlertsAndSidebarFollowChanges() throws {
     let store = try makeStore()
     let before = store.currentAlerts
-    store.addExpense(9, category: "Alimentación", note: "pan", date: DayKey.today())
+    store.addTask("vencida", due: DayKey.adding(days: -2, to: DayKey.today()))
     settle(0.05)   // se publican en la siguiente vuelta del bucle principal
     #expect(store.currentAlerts != before && store.currentAlerts == store.alerts(), "los avisos publicados no se pusieron al día")
     let tasks = store.sidebar.counts[.tareas]
@@ -141,8 +140,8 @@ private let edits: [(String, @MainActor (Store) -> Void)] = [
     settle(0.05)
     #expect(store.sidebar.counts[.tareas] != tasks && store.sidebar == SidebarState(counts: store.sidebarCounts(), medicationDays: store.medicacion.daysUntilNext,
                                                                                   tasksOverdue: store.sidebar.tasksOverdue))
-    store.hiddenModules.insert(.finanzas)   // ocultar un módulo publica al momento
-    #expect(!store.currentAlerts.contains { $0.screen == .gastos || $0.screen == .finanzas })
+    store.hiddenModules.insert(.medicacion)   // ocultar un módulo publica al momento
+    #expect(!store.currentAlerts.contains { $0.screen == .medicacion })
 }
 
 @Test func thinnedWeightChartsKeepSpikes() throws {
@@ -162,18 +161,18 @@ private let edits: [(String, @MainActor (Store) -> Void)] = [
     func notifies(_ change: () -> Void) -> Bool {
         final class Flag: @unchecked Sendable { var fired = false }
         let flag = Flag()
-        withObservationTracking { _ = store.tasks(in: VaultPath.vehiculo) } onChange: { flag.fired = true }
+        withObservationTracking { _ = store.tasks(in: VaultPath.casa) } onChange: { flag.fired = true }
         change()
         return flag.fired
     }
     #expect(!notifies { if let t = store.tasks.first(where: { $0.text == "previa" }) { store.setTask(t, done: true) } }, "avisó por una tarea de otra nota")
-    #expect(notifies { store.edit(VaultPath.vehiculo) { $0 + "\n- [ ] Cambiar escobillas\n" } }, "no avisó por una tarea de su nota")
-    #expect(store.tasks(in: VaultPath.vehiculo).contains { $0.text == "Cambiar escobillas" })
+    #expect(notifies { store.edit(VaultPath.casa) { $0 + "\n- [ ] Cambiar escobillas\n" } }, "no avisó por una tarea de su nota")
+    #expect(store.tasks(in: VaultPath.casa).contains { $0.text == "Cambiar escobillas" })
 }
 
 @MainActor @Test func theTodayPanelFollowsTasksButNotOtherNotes() throws {
-    let other = try repaints(.vehiculo) { $0.edit("Notas/B.md") { $0 + "\nmás" } }
+    let other = try repaints(.mascota) { $0.edit("Notas/B.md") { $0 + "\nmás" } }
     #expect(other.counts["HoyPanel"] == nil, "el panel Hoy se repintó con una nota ajena: \(other.counts)")
-    let added = try repaints(.vehiculo) { $0.addTask("llamar al taller", due: DayKey.today()) }
-    #expect(added.visible && added.counts["HoyPanel"] != nil && added.counts["VehiculoView"] == nil, "el panel no enseñó la tarea nueva: \(added.counts)")
+    let added = try repaints(.mascota) { $0.addTask("llamar al taller", due: DayKey.today()) }
+    #expect(added.visible && added.counts["HoyPanel"] != nil && added.counts["MascotaView"] == nil, "el panel no enseñó la tarea nueva: \(added.counts)")
 }

@@ -72,7 +72,7 @@ import Testing
     #expect(store.tasks.first { $0.text == "Probar calendario" }?.due == DayKey.date("2026-11-06"))
 
     // enlaces: [[Medicos]] se repara a Médico; las pantallas no cuentan como rotas
-    store.edit("Revisiones/Revisión semanal 2026-W43.md") { Edit.setValue($0, after: "**Logros:**", value: "ver [[Medicos]] y [[Tareas]] y [[Inexistente]]") }
+    store.edit("Revisiones/Revisión semanal 2026-W43.md") { $0 + "\nver [[Medicos]] y [[Tareas]] y [[Inexistente]]\n" }
     let broken = store.brokenLinks()
     #expect(broken.contains { $0.target == "Medicos" && $0.suggestion == "Médico" })
     #expect(!broken.contains { $0.target == "Tareas" })

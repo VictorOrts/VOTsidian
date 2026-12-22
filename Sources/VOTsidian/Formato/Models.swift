@@ -101,11 +101,6 @@ struct WeightData: Equatable {
         return out
     }
 
-    func projectedGoalDate(window days: Int? = 120) -> Date? {
-        guard hasGoal, let l = last, let r = ratePerMonth(window: days), isGood(r), r != 0, (remainingKg ?? 0) > 0 else { return nil }
-        return daysToGoal(at: r).map { DayKey.adding(days: $0, to: l.date) }
-    }
-
     /// Días hasta el objetivo a ese ritmo, o `nil` si pasa de un siglo: con un ritmo casi cero (años con el mismo peso, la
     /// tendencia suavizada se acerca sin llegar) la cuenta pasaba de `Int.max` y cerraba la app.
     func daysToGoal(at ratePerMonth: Double) -> Int? {
@@ -226,13 +221,32 @@ struct WeekReview: Equatable {
     var key: String
     var exists = false
     var habits: [HabitWeek] = []
-    var logros = ""
-    var noSalio = ""
-    var objetivos = ["", "", ""]
-    var fechas: [String] = []
 
     var totalDone: Int { habits.reduce(0) { $0 + $1.count } }
     var totalPossible: Int { habits.count * 7 }
+
+    /// Días de la semana que ya cuentan: los pasados y, si ya se ha marcado algo, hoy. Así la semana en curso no sale
+    /// baja solo por los días que aún no han llegado.
+    func elapsedDays(today: Date) -> Int {
+        guard let monday = DayKey.monday(ofWeek: key) else { return 7 }
+        let past = min(max(DayKey.days(from: monday, to: today), 0), 7)
+        return past < 7 && habits.contains { $0.days[past] } ? past + 1 : past
+    }
+
+    /// Hábitos cumplidos y posibles en los días que ya cuentan.
+    func progress(today: Date) -> (done: Int, possible: Int) {
+        let n = elapsedDays(today: today)
+        return (habits.reduce(0) { $0 + $1.days.prefix(n).filter { $0 }.count }, habits.count * n)
+    }
+
+    /// Cumplimiento de 0 a 1, o `nil` si todavía no hay nada que contar.
+    func rate(today: Date) -> Double? {
+        let p = progress(today: today)
+        return p.possible > 0 ? Double(p.done) / Double(p.possible) : nil
+    }
+
+    /// Posición de un día en la semana, de lunes (0) a domingo (6).
+    static func index(of day: Date) -> Int { (DayKey.calendar().component(.weekday, from: day) + 5) % 7 }
 }
 
 // MARK: - Plan nutricional y proyecto

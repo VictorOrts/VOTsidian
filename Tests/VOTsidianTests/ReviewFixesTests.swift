@@ -24,23 +24,6 @@ import Testing
     #expect(MD.number("-3") == -3)
 }
 
-@Test func expenseAmountAndDayOfMonth() throws {
-    let cats = testBudgetLines.map(\.0)
-    let today = try #require(DayKey.date("2026-10-23"))
-    let gym = try #require(ExpenseParser.parse("gym o2 40", categories: cats, today: today))
-    #expect(gym.amount == 40 && gym.category == "Gym + fibra")
-    // «el 20» es el de este mes, no el del mes que viene un año atrás.
-    #expect(ExpenseParser.parse("el 20 pan 3", categories: cats, today: today).map { DayKey.string($0.date) } == "2026-10-20")
-    #expect(ExpenseParser.parse("pan 3 el 20", categories: cats, today: today).map { DayKey.string($0.date) } == "2026-10-20")
-    // En los próximos días se respeta (pago por adelantado); «el 31» de un mes de 30 días busca el último 31 que pasó.
-    #expect(ExpenseParser.parse("comunidad 60 el 25", categories: cats, today: today).map { DayKey.string($0.date) } == "2026-10-25")
-    let nov = try #require(DayKey.date("2026-11-10"))
-    #expect(ExpenseParser.parse("luz 50 el 31", categories: cats, today: nov).map { DayKey.string($0.date) } == "2026-10-31")
-    // Fechas con mes siguen yendo al año pasado si caen lejos en el futuro.
-    #expect(ExpenseParser.parse("25/11 pan 3", categories: cats, today: today).map { DayKey.string($0.date) } == "2025-11-25")
-    #expect(ExpenseParser.parse("25/11/2026 pan 3", categories: cats, today: today).map { DayKey.string($0.date) } == "2026-11-25")
-}
-
 @Test func recurringTasksWithPriorityAfterOrWhenDone() throws {
     let today = try #require(DayKey.date("2026-10-23"))
     let text = "- [ ] regar 🔁 every week ⏫ 📅 2026-10-20\n- [ ] limpiar 🔁 every 2 weeks when done 📅 2026-10-01\n"
@@ -78,45 +61,6 @@ import Testing
     #expect(Parse.medicacion(dosis).doses.last?.note == "a|b")
 }
 
-@MainActor @Test func createBudgetDoesNotOverwriteAnUnscannedNote() throws {
-    let store = try undoVault()
-    let rel = store.budgetPath("2026-12")
-    try "---\ntipo: presupuesto\n---\n# Mío\n\n## Movimientos\n| Fecha | Importe | Partida | Nota |\n| :-- | --: | :-- | :-- |\n| 2026-12-01 | 9 | Otros | |\n"
-        .write(to: store.url(rel).creatingParent(), atomically: true, encoding: .utf8)
-    // La app aún no la ha leído (iCloud la acaba de traer): no se crea otra encima.
-    #expect(store.createBudget("2026-12"))
-    #expect(store.read(rel).contains("# Mío"))
-    #expect(store.budget("2026-12")?.moves.count == 1)
-}
-
-@MainActor @Test func leftoverTransferIsOneUndoStepAndCreatesTheProperty() throws {
-    let store = try undoVault()
-    try "# Finanzas\n".write(to: store.url(VaultPath.finanzas).creatingParent(), atomically: true, encoding: .utf8)
-    store.reload()
-    store.addExpense(100, category: "Alimentación", note: "", date: try #require(DayKey.date("2026-09-10")))
-    let before = try #require(store.budget("2026-09"))
-    let steps = store.undoStack.count
-    store.transferLeftover(before, amount: 50)
-    #expect(store.undoStack.count == steps + 1)
-    #expect(store.noteMeta[VaultPath.finanzas]?["fondo_emergencia_eur"] == "50")
-    #expect(store.budget("2026-09")?.saved == 50)
-    store.undo()
-    #expect(store.read(VaultPath.finanzas) == "# Finanzas\n")
-    #expect(store.budget("2026-09")?.saved == 0)
-}
-
-@MainActor @Test func addTasksSkipsRepeatsInsideTheSameBatch() throws {
-    let store = try undoVault()
-    store.addTasks([("Llamar", nil), ("Llamar", nil), ("Otra", nil)])
-    let inbox = store.read(VaultPath.inbox)
-    #expect(inbox.components(separatedBy: "- [ ] Llamar").count == 2)
-    #expect(inbox.contains("- [ ] Otra"))
-    // una tarea que solo empieza igual que otra no es repetida
-    store.addTasks([("Llamar a Ana", nil), ("Llama", nil), ("llamar", nil)])
-    let after = Parse.tasks(store.read(VaultPath.inbox), file: VaultPath.inbox).map(\.text)
-    #expect(after.filter { $0 == "Llamar a Ana" }.count == 1 && after.contains("Llama") && after.filter { MD.fold($0) == "llamar" }.count == 1)
-}
-
 @MainActor @Test func conflictCopyKeepsWhatWasTyped() throws {
     let store = try undoVault()
     #expect(store.writeNote("Ideas.md", text: "# Ideas\n"))
@@ -147,10 +91,12 @@ import Testing
     #expect(store.daysSinceLastBackup(today: try #require(DayKey.date("2026-10-23"))) == 3)
 }
 
-@MainActor @Test func budgetCacheFollowsEdits() throws {
+@MainActor @Test func theWeekNoteNeverOverwritesAnUnscannedOne() throws {
     let store = try undoVault()
-    store.addExpense(10, category: "Alimentación", note: "", date: try #require(DayKey.date("2026-09-10")))
-    #expect(store.budget("2026-09")?.moves.count == 1)
-    store.addExpense(5, category: "Alimentación", note: "", date: try #require(DayKey.date("2026-09-11")))
-    #expect(store.budget("2026-09")?.moves.count == 2)
+    let rel = store.reviewFile(DayKey.weekKey(DayKey.today())), url = store.url(rel)
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try weekFixture.write(to: url, atomically: true, encoding: .utf8)
+    // La app aún no la ha leído (iCloud la acaba de traer): no se crea otra encima.
+    store.ensureThisWeek()
+    #expect(try String(contentsOf: url, encoding: .utf8) == weekFixture)
 }

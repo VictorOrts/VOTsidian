@@ -45,7 +45,7 @@ struct CommandPalette: View {
         var out: [PaletteItem] = []
         func go(_ s: Screen) -> () -> Void { { store.screen = s; dismiss() } }
         var actions: [PaletteItem] = [
-            PaletteItem(icon: "plus.circle", title: "Captura rápida", subtitle: "Cualquier cosa en una frase: tarea, cita, gasto, peso, compra…", tag: "Acción") { dismiss(); store.showQuickAdd = true },
+            PaletteItem(icon: "plus.circle", title: "Captura rápida", subtitle: "Cualquier cosa en una frase: tarea, cita, peso, compra…", tag: "Acción") { dismiss(); store.showQuickAdd = true },
             PaletteItem(icon: "note.text", title: "Nota de hoy", subtitle: "Abre o crea Diario/hoy.md", tag: "Acción") { store.openToday(); dismiss() },
             PaletteItem(icon: "sunrise", title: "Empezar el día", subtitle: "Lo de ayer, lo de hoy y repartirlo en las horas", tag: "Acción") { dismiss(); store.showEmpezar = true },
             PaletteItem(icon: "moon.stars", title: "Cerrar el día", subtitle: "Revisa lo pendiente y prepara mañana", tag: "Acción") { dismiss(); store.showCierre = true },
@@ -58,7 +58,7 @@ struct CommandPalette: View {
         }
         let screens = Screen.allCases.filter(store.isVisible).map { s in PaletteItem(icon: s.icon, title: store.title(s), subtitle: "Pantalla", tag: "Pantalla", run: go(s)) }
         let hasText = !q.tokens.isEmpty
-        if let cmd = QuickCommand.parse(query, categories: store.expenseCategories, people: store.people.map(\.name), learned: store.expenseLearned) {
+        if let cmd = QuickCommand.parse(query) {
             out.append(PaletteItem(icon: "bolt.fill", title: cmd.summary, subtitle: "intro para hacerlo", tag: "Orden") { store.run(cmd); dismiss() })
         }
         let folderFilter = folder.isEmpty ? nil : folder
@@ -177,7 +177,7 @@ struct CommandPalette: View {
 struct QuickAddSheet: View {
     /// Etiquetas cortas: desde macOS 27 cada pestaña del control segmentado mide lo que la más larga, y con «Cualquier cosa»
     /// el control no cabía en la hoja y la cortaba por los dos lados (lo comprueba `quickAddTabsFitTheSheet`).
-    enum Kind: String, CaseIterable, Identifiable { case auto = "Libre", tarea = "Tarea", gasto = "Gasto", peso = "Peso", pinchazo = "Toma", idea = "Idea"; var id: String { rawValue } }
+    enum Kind: String, CaseIterable, Identifiable { case auto = "Libre", tarea = "Tarea", peso = "Peso", pinchazo = "Toma", idea = "Idea"; var id: String { rawValue } }
 
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -195,15 +195,15 @@ struct QuickAddSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Captura rápida").font(.title3.weight(.semibold))
-            // Sin módulos de peso, medicación o gastos, sus pestañas no salen.
+            // Sin los módulos de peso o medicación, sus pestañas no salen.
             Picker("", selection: $kind) {
-                ForEach(Kind.allCases.filter { ($0 != .peso || store.isVisible(.peso)) && ($0 != .pinchazo || store.isVisible(.medicacion)) && ($0 != .gasto || store.isVisible(.gastos)) }) { Text($0.rawValue).tag($0) }
+                ForEach(Kind.allCases.filter { ($0 != .peso || store.isVisible(.peso)) && ($0 != .pinchazo || store.isVisible(.medicacion)) }) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented).labelsHidden()
             switch kind {
             case .auto:
                 TextField("Escribe lo que sea", text: $text).font(.title3).focused($focused).onSubmit(save)
                 if let g = guess { CaptureChips(guess: g) }
-                else { Text("«dentista el viernes a las 17:30», «22 € cena con Ana», «peso 101,2», «compra leche y pan», «idea …». Mientras escribes, aquí sale lo que se va a guardar y dónde.").font(.caption).foregroundStyle(.secondary) }
+                else { Text("«dentista el viernes a las 17:30», «peso 101,2», «compra leche y pan», «idea …». Mientras escribes, aquí sale lo que se va a guardar y dónde.").font(.caption).foregroundStyle(.secondary) }
             case .tarea:
                 TextField("Qué hay que hacer (ej: llamar al dentista el viernes)", text: $text).focused($focused).onSubmit(save)
                 HStack { Toggle("Fecha", isOn: $hasDue).toggleStyle(.checkbox); DatePicker("", selection: $due, displayedComponents: .date).labelsHidden().disabled(!hasDue) }
@@ -213,12 +213,6 @@ struct QuickAddSheet: View {
                         .font(.caption).foregroundStyle(Brand.accent)
                 }
                 else { Text("Va al Inbox. Puedes escribir la fecha en la frase: “mañana”, “el viernes”, “25/11”, “en 3 días”.").font(.caption).foregroundStyle(.secondary) }
-            case .gasto:
-                TextField("22 € cena con Ana, gasolina 48, ayer 12,50 Mercadona", text: $text).focused($focused).onSubmit(save)
-                if let p = store.parseExpense(text) {
-                    Label("\(p.amount < 0 ? "Devolución de \(Money.exact(-p.amount))" : Money.exact(p.amount)) en \(p.category ?? "Imprevistos") · \(p.date == DayKey.today() ? "hoy" : longDate(p.date))", systemImage: "creditcard")
-                        .font(.caption).foregroundStyle(Brand.accent)
-                } else { Text("Se apunta en la nota del mes de Gastos. La partida se adivina por las palabras.").font(.caption).foregroundStyle(.secondary) }
             case .idea:
                 TextField("Idea", text: $text).focused($focused).onSubmit(save)
                 Text("Se añade a Ideas, en el Inbox.").font(.caption).foregroundStyle(.secondary)
@@ -262,14 +256,13 @@ struct QuickAddSheet: View {
     private var selectedMed: Medication? { store.medicacion.meds.first { $0.name == medName } }
 
     private var guess: CaptureGuess? {
-        Capture.interpret(text, categories: store.expenseCategories, people: store.people.map(\.name), learned: store.expenseLearned)
+        Capture.interpret(text)
     }
 
     private var valid: Bool {
         switch kind {
         case .auto: guess != nil
         case .tarea, .idea: !text.trimmingCharacters(in: .whitespaces).isEmpty
-        case .gasto: store.parseExpense(text) != nil
         case .peso: MD.number(kg) != nil
         case .pinchazo: selectedMed != nil
         }
@@ -284,7 +277,6 @@ struct QuickAddSheet: View {
         case .tarea:
             if hasDue { store.addTask(t, due: DayKey.calendar().startOfDay(for: due)) } else { store.addTask(NaturalDate.extractTask(t)) }
         case .idea: store.addIdea(t)
-        case .gasto: if let p = store.parseExpense(t) { store.addExpense(p) }
         case .peso: if let v = MD.number(kg) { store.addWeight(date: day, kg: v, note: t) }
         case .pinchazo: if let med = selectedMed { store.take(med, date: day, dose: dose, site: med.isInjection ? site : "", note: t) }
         }

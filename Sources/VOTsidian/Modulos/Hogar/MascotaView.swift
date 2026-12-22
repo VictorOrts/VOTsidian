@@ -30,7 +30,7 @@ struct MascotaView: View {
                         Text("\(u.title): \(DayKey.dmy(u.date)) (\(relativeDays(DayKey.days(from: DayKey.today(), to: u.date))))")
                     }
                     if n.overdue.isEmpty && n.upcoming.isEmpty { EmptyNote("Sin citas ni vacunas programadas.") }
-                    ForEach(tasks) { TaskRow(task: $0) }
+                    ForEach(tasks) { TaskRow(task: $0, showNote: false) }
                 }
                 Card(title: "Registrar visita o vacuna", icon: "plus.circle") {
                     HStack {

@@ -6,6 +6,7 @@ struct PlannedNotification: Equatable {
     var title: String
     var body: String
     var fire: Date
+    var target: ReminderTarget? = nil
 }
 
 /// Convierte los eventos de avisos en notificaciones del sistema para los próximos días.
@@ -56,22 +57,22 @@ enum Notifier {
         var out: [PlannedNotification] = []
         for e in events {
             let minutes = e.minutes ?? defaultMinutes
-            for day in occurrences(of: e, from: today, horizon: horizonDays) {
-                out.append(PlannedNotification(id: "\(e.uid)-\(DayKey.string(day))", title: e.title, body: e.notes, fire: at(day, minutes)))
+            for day in occurrences(of: e, from: today, horizon: horizonDays) where !(e.doneToday && day == today) {
+                out.append(PlannedNotification(id: "\(e.uid)-\(DayKey.string(day))", title: e.title, body: e.notes, fire: at(day, minutes), target: e.target))
                 for t in e.extraTriggers {
                     // «-PT1H»: tanto antes de la hora del evento («Dentro de 1 h»).
                     if offsetDays(t) == nil, e.minutes != nil, let secs = CalendarEventSpec.seconds(t), secs < 0 {
                         let mins = Int(-secs / 60)
                         out.append(PlannedNotification(id: "\(e.uid)-\(DayKey.string(day))-\(t)", title: e.title,
                                                        body: (mins % 60 == 0 ? "Dentro de \(mins / 60) h. " : "Dentro de \(mins) min. ") + e.notes,
-                                                       fire: at(day, minutes).addingTimeInterval(secs)))
+                                                       fire: at(day, minutes).addingTimeInterval(secs), target: e.target))
                         continue
                     }
                     guard let n = offsetDays(t) else { continue }
                     let early = DayKey.adding(days: -n, to: day)
                     guard early >= today else { continue }
                     out.append(PlannedNotification(id: "\(e.uid)-\(DayKey.string(day))-\(t)", title: e.title,
-                                                   body: (n == 1 ? "Mañana. " : "En \(n) días. ") + e.notes, fire: at(early, defaultMinutes)))
+                                                   body: (n == 1 ? "Mañana. " : "En \(n) días. ") + e.notes, fire: at(early, defaultMinutes), target: e.target))
                 }
             }
         }
@@ -81,25 +82,44 @@ enum Notifier {
     /// `UNUserNotificationCenter` solo funciona dentro de un .app, no con `swift run`.
     static var available: Bool { Bundle.main.bundleIdentifier != nil && Bundle.main.bundlePath.hasSuffix(".app") }
 
+    /// Deja las notificaciones pendientes como piden los eventos: quita las que sobran y añade solo las nuevas o cambiadas.
+    /// `keep` decide si un aviso aplazado con «En 1 hora» sigue teniendo sentido (la tarea puede haberse hecho ya).
     @MainActor
-    static func schedule(_ events: [ICSEvent]) async -> Int? {
+    static func schedule(_ events: [ICSEvent], keep: (ReminderTarget) -> Bool = { _ in true }) async -> Int? {
         guard available else { return nil }
         let center = UNUserNotificationCenter.current()
         guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return nil }
-        center.removeAllPendingNotificationRequests()
         let cal = DayKey.calendar()
         let planned = plan(events)
+        let pending = await center.pendingNotificationRequests()
+        let wanted = Set(planned.map(\.id))
+        center.removePendingNotificationRequests(withIdentifiers: pending.filter { r in
+            r.identifier.hasPrefix(snoozePrefix) ? ReminderTarget(r.content.userInfo).map { !keep($0) } ?? true : !wanted.contains(r.identifier)
+        }.map(\.identifier))
+        let current = Dictionary(pending.map { ($0.identifier, $0) }, uniquingKeysWith: { a, _ in a })
         for p in planned {
-            let content = UNMutableNotificationContent()
-            content.title = p.title
-            content.body = p.body
-            content.sound = .default
             let comps = cal.dateComponents([.year, .month, .day, .hour, .minute], from: p.fire)
+            if let old = current[p.id], old.content.title == p.title, old.content.body == p.body, ReminderTarget(old.content.userInfo) == p.target,
+               let t = old.trigger as? UNCalendarNotificationTrigger, cal.date(from: t.dateComponents) == cal.date(from: comps) { continue }
             let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
-            do { try await center.add(UNNotificationRequest(identifier: p.id, content: content, trigger: trigger)) }
+            do { try await center.add(UNNotificationRequest(identifier: p.id, content: content(p.title, p.body, p.target), trigger: trigger)) }
             catch { Log.notifications.error("macOS rechazó una notificación: \(error.localizedDescription, privacy: .public)") }
         }
         return planned.count
+    }
+
+    static let snoozePrefix = "aplazado-"
+
+    static func content(_ title: String, _ body: String, _ target: ReminderTarget?) -> UNMutableNotificationContent {
+        let c = UNMutableNotificationContent()
+        c.title = title
+        c.body = body
+        c.sound = .default
+        if let target {
+            c.userInfo = target.userInfo
+            c.categoryIdentifier = target.category.rawValue
+        }
+        return c
     }
 
     static func cancelAll() {

@@ -51,7 +51,7 @@ struct SaludView: View {
                 Button { showSummary = true } label: { Label("Resumen para la consulta (copiar)", systemImage: "doc.on.clipboard") }
                 Card(title: "Próximas citas", icon: "calendar.badge.clock", info: "Se guarda con fecha en Médico y aparece en Tareas y en los avisos de Calendar.") {
                     if appointments.isEmpty { EmptyNote("Sin citas pendientes.") }
-                    ForEach(appointments) { TaskRow(task: $0) }
+                    ForEach(appointments) { TaskRow(task: $0, showNote: false) }
                     Divider()
                     HStack {
                         TextField("Nueva cita (médico, motivo)", text: $reason).onSubmit(addAppointment)

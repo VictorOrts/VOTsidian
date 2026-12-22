@@ -145,12 +145,13 @@ struct CorrelacionesView: View {
                                     .annotation(position: .top, alignment: .leading) { Text(d.dose).font(.caption2).foregroundStyle(.secondary).fixedSize() }
                             }
                             ForEach(store.weight.records) { r in
-                                LineMark(x: .value("Fecha", r.date), y: .value("kg", r.kg))
-                                PointMark(x: .value("Fecha", r.date), y: .value("kg", r.kg)).symbolSize(20)
+                                LineMark(x: .value("Fecha", r.date), y: .value("kg", r.kg)).foregroundStyle(Brand.accent)
+                                PointMark(x: .value("Fecha", r.date), y: .value("kg", r.kg)).foregroundStyle(Brand.accent).symbolSize(20)
                             }
                         }
                         .chartYScale(domain: .automatic(includesZero: false))
                         .frame(height: 220)
+                        .padding(.top, 14)   // las dosis se rotulan por encima de la gráfica: sin esto pisaban el título
                         .accessibilityLabel("Gráfica de peso con las dosis de \(store.medicacion.name) como bandas")
                     }
                 }

@@ -70,22 +70,8 @@ private func readEverything(_ t: String) {
     _ = (Parse.tables(t), Parse.people(t), Parse.listItems(t, section: "Fechas"), Parse.listItems(t, section: ""), Parse.medicationTables(t), Parse.casa(t), Measures.parse(t))
     let med = Parse.medicacion(t)
     _ = (med.main, med.active(), med.pending(), med.daysUntilNext, med.meds.map { (med.next(of: $0), med.daysUntil($0), med.taken($0, on: DayKey.today()), $0.frequencyText) })
-    let b = Parse.budget(t, month: "2026-10", path: "x.md")
-    _ = (BudgetStatus(b).leftToday, b.spent, b.lines.map { b.real($0) })
-    let car = Parse.vehiculo(t)
-    _ = (car.nextServices(), car.consumption, car.currentKm, car.spent(year: 2026), car.currentKm.map(Vehiculo.kmText))
-    let susc = Parse.suscripciones(t)
-    _ = (susc.upcoming(), susc.monthlyTotal, susc.items.map { $0.occurrences(from: DayKey.today(), to: DayKey.adding(days: 900, to: DayKey.today())) })
-    let loans = Parse.prestamos(t)
-    _ = loans.statuses().map { (loans.dueDates($0, upTo: DayKey.adding(days: 900, to: DayKey.today())), $0.progress, $0.estimatedEnd) }
-    let books = Parse.lecturas(t)
-    _ = (books.finished(in: 2026), books.pages(in: 2026), books.averageDays, books.projection(), books.goal)
-    let tr = Parse.tramites(t)
-    _ = (tr.pendingProcedures, tr.yearlyInsurance, tr.insurances.map { ($0.nextRenewal(), $0.renewals(from: DayKey.today(), to: DayKey.adding(days: 900, to: DayKey.today()))) })
-    let trips = Parse.viajes(t)
-    _ = (trips.upcoming(), trips.trips.map { (trips.spent($0), $0.days, trips.isOngoing($0)) }, trips.packing)
     _ = (Parse.tasks(t, file: "x.md").map(\.text), Shopping.parse(t), Links.extract(t), MDParser.blocks(t), MD.frontmatter(t), MD.frontmatterList(t, key: "aliases"))
-    _ = (NoteInfo.tags(t), NoteInfo.snippet(t), NoteInfo.wordCount(t), NoteInfo.aliases(t), Edit.tidyFooter(t), Edit.removeDataview(t))
+    _ = (NoteInfo.tags(t), NoteInfo.snippet(t), NoteInfo.wordCount(t), NoteInfo.aliases(t))
     let spec = NoteChart.spec(t)
     _ = (NoteChart.data(spec, tables: Parse.tables(t)), NoteChart.kind(t))
     let tasks = Parse.tasks(t, file: "x.md")
@@ -101,19 +87,13 @@ private func editEverything(_ t: String, _ r: inout Rng) {
     let task = Parse.tasks(t, file: "x.md").first
     _ = Edit.addWeight(t, date: day, kg: 80, note: "n")
     _ = (Edit.addDose(t, date: day, dose: 0.5, site: "Brazo", note: "", med: "X"), Edit.addMascotaVisit(t, date: day, tipo: "Vacuna", detalle: "", proxima: day, coste: "4"))
-    _ = (Edit.toggleHabit(t, habit: "Pasos", day: Int.random(in: -2...9, using: &r)), Edit.setValue(t, after: "**Logros:**", value: "x"), Edit.setObjective(t, index: Int.random(in: -1...5, using: &r), value: "x"))
+    _ = (Edit.toggleHabit(t, habit: "Pasos", day: Int.random(in: -2...9, using: &r)), Edit.setAllHabits(t, day: Int.random(in: -2...9, using: &r), done: Bool.random(using: &r)))
     _ = (Edit.addInboxTask(t, task: "t", due: day, recurrence: "every week", priority: 2), Edit.addRow(t, section: "Fechas", cells: ["a", "b"]), Edit.appendToSection(t, section: "Fechas", line: "- x"))
     _ = (Edit.setSectionCell(t, section: "Fechas", line: line, expectFirst: "ITV", column: "Vence", value: "2026-01-01"), Edit.updateRow(t, line: line, expectFirst: "a", cells: ["x"]))
     _ = (Edit.deleteRow(t, line: line, expectFirst: "a"), Edit.insertTableRow(t, afterLine: line, cells: ["x", "y"]), Edit.toggleCheckbox(t, line: line, expect: "- [ ] x"), Edit.toggleCheckbox(t, line: line))
     _ = (Edit.deleteLine(t, raw: "- [ ] x", hint: line), Edit.setFrontmatter(t, key: "k", value: "v"), Edit.setFrontmatterList(t, key: "aliases", items: ["a", "b"]))
     _ = (Edit.renameLinks(t, old: "A", new: "B"), Edit.unlink(t, name: "A"), Edit.addRelated(t, links: ["A"]), Edit.linkMention(t, name: "A"), Edit.appendToSectionCreating(t, section: "Fechas", lines: ["x"]))
-    _ = (Edit.addHabitRow(t, name: "H"), Edit.removeHabitRow(t, name: "H"), Edit.setHabitTable(t, defs: [HabitDef(name: "A", criterion: "b")]))
-    _ = (Edit.addBudgetIncome(t, name: "x"), Edit.addBudgetLine(t, name: "x", amount: 5, kind: .fijo, every: 1, start: nil), Edit.addBudgetMove(t, date: day, amount: 3, category: "A", note: "n"))
-    _ = (Edit.normalizeBudgetTable(t, section: "Partidas"), Edit.renameBudgetLine(t, line: line, from: "A", to: "B"))
-    _ = (Edit.addVehiculoRow(t, section: "Repostajes", cells: ["x"]), Edit.setRowValues(t, line: line, expectFirst: "a", values: ["estado": "x"]), Edit.uncheckSection(t, section: "Equipaje"))
-    _ = (Edit.addSuscripcion(t, name: "N", amount: 1, every: "Mensual", date: day, category: "", trial: false), Edit.addPrestamo(t, name: "P", initial: 5, installment: 1, day: 3, until: nil, category: ""))
-    _ = (Edit.addPrestamoPago(t, date: day, loan: "P", amount: 1, note: ""), Edit.addLibro(t, title: "L", author: "A", pages: 3), Edit.addViaje(t, name: "V", start: day, end: day, budget: 1), Edit.addViajeGasto(t, date: day, trip: "V", concept: "c", amount: 1))
-    _ = (Edit.addTramite(t, name: "T", due: day, every: "Anual", amount: 3), Edit.addSeguro(t, name: "S", company: "C", premium: 3, every: "Anual", renewal: day, phone: "", category: ""))
+    _ = (Edit.setHabitTable(t, defs: [HabitDef(name: "A", criterion: "b")]))
     _ = (Edit.addMedication(t, Medication(name: "X", dose: "1 mg", form: "Pastilla", every: 1), current: nil), Edit.upgradeMedicationNote(t, current: Medication(name: "X", dose: "", form: "", every: 7)))
     if let task {
         _ = (Edit.setTask(t, task: task, done: true), Edit.completeRecurring(t, task: task), Edit.updateTask(t, task: task, newText: "z", due: day, priority: 1))
@@ -132,8 +112,7 @@ private func editEverything(_ t: String, _ r: inout Rng) {
 
 @MainActor @Test func mutatedRealNotesNeverCrash() throws {
     var r = Rng(state: 7_777 &+ seed)
-    let notes = [pesoFixture, medicacionFixture, casaFixture, weekFixture, vehiculoFixture, suscripcionesFixture, prestamosFixture, lecturasFixture, viajesFixture,
-                 gastosFixture(Date(), full: true)] + SampleTemplates.names.compactMap { _ in nil as String? }
+    let notes = [pesoFixture, medicacionFixture, casaFixture, weekFixture, mascotaFixture] + SampleTemplates.names.compactMap { _ in nil as String? }
     for note in notes {
         readEverything(note)
         for _ in 0..<(120 * scale) {
@@ -151,9 +130,9 @@ private func editEverything(_ t: String, _ r: inout Rng) {
                  "esta semana", "la semana que viene", "este finde", "a fin de mes", "en 10 minutos", "dentro de 999 horas", "en 0 minutos", "en media hora"]
     for _ in 0..<(4000 * scale) {
         let s = (0..<Int.random(in: 1...7, using: &r)).map { _ in words.randomElement(using: &r)! }.joined(separator: Bool.random(using: &r) ? " " : "")
-        _ = (QuickCommand.parse(s), NaturalDate.extract(s), NaturalDate.extractTask(s), NaturalDate.extractTime(s), NaturalDate.extractDateTime(s), ExpenseParser.parse(s, categories: ["Alimentación", "Transporte"], people: ["Ana"], learned: ["cena": "Alimentación"]))
+        _ = (QuickCommand.parse(s), NaturalDate.extract(s), NaturalDate.extractTask(s), NaturalDate.extractTime(s), NaturalDate.extractDateTime(s))
         let q = SearchQuery.parse(s)
-        _ = (q, SearchEngine.matches(MD.fold(s), q), SearchEngine.bestLine(in: s, q), SearchEngine.highlight(s, q), SuscripcionesData.Period.parse(s), CalendarEventSpec.Recurrence.parse(s), CalendarEventSpec.seconds(s), Recurrence.describe(s), Money.parse(s), MD.number(s), Vehiculo.km(s))
+        _ = (q, SearchEngine.matches(MD.fold(s), q), SearchEngine.bestLine(in: s, q), SearchEngine.highlight(s, q), CalendarEventSpec.Recurrence.parse(s), CalendarEventSpec.seconds(s), Recurrence.describe(s), Money.parse(s), MD.number(s))
         _ = (MD.fold(s), MD.cells(s), MD.rawCells(s), MD.escapeCell(s), DayKey.date(s), DayKey.dmyDate(s), Medication.every(s), Medication.times(s))
     }
 }
@@ -171,16 +150,14 @@ private func editEverything(_ t: String, _ r: inout Rng) {
         #expect(r.date == tomorrow && r.text.hasPrefix(prefix.precomposedStringWithCanonicalMapping) && !r.text.contains("ñana"), "\(prefix)")
         #expect(NaturalDate.extract("llamar \(prefix) el 29/10", today: today).date == DayKey.date("2026-10-29"))
         #expect(NaturalDate.extractTask("regar \(prefix) cada semana", today: today).recurrence != nil)
-        #expect(ExpenseParser.parse("22 € cena \(prefix) ayer", categories: ["Alimentación"], today: today)?.amount == 22)
     }
     #expect(NaturalDate.aligned("a🇪🇸B").utf16.count == "a🇪🇸B".utf16.count && NaturalDate.aligned("Ñandú").utf16.count == 5 && NaturalDate.aligned("Ñandú") == "nandu")
 }
 
 @Test func editsWithStaleOrNegativeLinesDoNothingInsteadOfCrashing() {
     let note = "| Partida | Previsto |\n| --- | --- |\n| Comida | 100 |\n\n## Movimientos\n\n| Fecha | Importe | Partida | Nota |\n| --- | --- | --- | --- |\n"
-    #expect(Edit.renameBudgetLine(note, line: -1, from: "Comida", to: "X") == nil && Edit.renameBudgetLine(note, line: 999, from: "Comida", to: "X") == nil)
     #expect(Edit.toggleHabit("| Hábito | L | M |\n| --- | --- | --- |\n| Pasos | | |", habit: "Pasos", day: -1) == nil)
-    #expect(Edit.setRowValues(note, line: -5, expectFirst: "a", values: ["x": "y"]) == nil && Edit.updateRow(note, line: -2, expectFirst: "a", cells: ["b"]) == nil)
+    #expect(Edit.updateRow(note, line: -2, expectFirst: "a", cells: ["b"]) == nil)
     #expect(Edit.deleteRow(note, line: 500, expectFirst: "a") == nil && Edit.toggleCheckbox("- [ ] a", line: -9) == nil)
     // un registro que es solo la cabecera, al final del archivo, acepta la primera fila
     let header = "## Registro\n\n| Fecha | Medicamento | Dosis | Zona | Notas |"
@@ -260,6 +237,8 @@ private func snapshot(_ root: URL) throws -> [String: Data] {
         ("pinchazo", { $0.injectToday() }),
         ("dosis", { $0.addDose(date: day, dose: 0.5, site: "Brazo", note: "") }),
         ("mascota", { $0.addMascotaVisit(date: day, tipo: "Vacuna", detalle: "", proxima: nil, coste: "") }),
+        ("todos los hábitos", { $0.setAllHabits(on: day, done: true) }),
+        ("un hábito", { $0.toggleHabit(key: DayKey.weekKey(day), habit: "Pasos", day: 3) }),
         ("tarea", { $0.addTask("nueva", due: day, recurrence: "every week", priority: 2) }),
         ("completar", { s in if let t = s.tasks.first(where: { $0.text == "previa" }) { s.setTask(t, done: true) } }),
         ("poner hora", { s in if let t = s.tasks.first(where: { $0.text == "previa" }) { s.schedule(t, on: day, at: 10 * 60) } }),
@@ -269,29 +248,7 @@ private func snapshot(_ root: URL) throws -> [String: Data] {
         ("idea", { $0.addIdea("una idea") }),
         ("diario", { $0.appendToDiary(day, text: "hoy") }),
         ("sueño", { $0.setDiaryValue(day, "sueno_h", 7) }),
-        ("gasto", { $0.addExpense(12, category: "Alimentación", note: "pan", date: day) }),
         ("compra", { _ = $0.addShopping(["leche", "pan"]) }),
-        ("repostaje con gasto", { $0.addRepostaje(date: day, km: 115_000, liters: 30, amount: 45, expense: true) }),
-        ("taller con gasto", { $0.addMantenimiento(date: day, km: nil, what: "Ruedas", shop: "", cost: 200, everyKm: nil, everyMonths: nil, expense: true) }),
-        ("suscripción", { $0.addSuscripcion(name: "Nueva", amount: 5, every: "Mensual", date: day, category: "", trial: false) }),
-        ("estado suscripción", { s in if let i = s.suscripciones.items.first { s.setSuscripcionStatus(i, to: "Cancelada") } }),
-        ("cobro suscripción", { s in if let i = s.suscripciones.items.first { s.logSuscripcionCharge(i) } }),
-        ("préstamo", { $0.addPrestamo(name: "Nuevo", initial: 900, installment: 100, day: 3, until: nil, category: "") }),
-        ("cuota con gasto", { s in if let l = s.prestamos.loans.first { s.addPrestamoPago(l, amount: 500, expense: true) } }),
-        ("libro", { $0.addLibro(title: "Nuevo", author: "A", pages: 10) }),
-        ("empezar libro", { s in if let b = s.lecturas.pending.first { s.startBook(b) } }),
-        ("terminar libro", { s in if let b = s.lecturas.reading.first { s.finishBook(b, rating: 4) } }),
-        ("viaje", { $0.addViaje(name: "Roma", start: day, end: day, budget: 500) }),
-        ("gasto de viaje con gasto", { s in if let t = s.viajes.trips.first { s.addViajeGasto(t, concept: "Cena", amount: 30, expense: true) } }),
-        ("equipaje", { $0.addPacking("Paraguas") }),
-        ("marcar equipaje", { s in if let p = s.viajes.packing.first { s.togglePacking(p) } }),
-        ("orden libro", { $0.run(.book("Orden", "")) }),
-        ("orden cuota", { $0.run(.loanPayment("Coche")) }),
-        ("orden gasto", { $0.run(.expense(ExpenseParser.Result(amount: 9, category: "Alimentación", note: "x", person: nil, date: day))) }),
-        ("trámite hecho con gasto", { s in if let p = s.tramites.procedures.first(where: { $0.name == "Basuras" }) { s.markTramiteDone(p, expense: true) } }),
-        ("pago de seguro", { s in if let i = s.tramites.insurances.first { s.logSeguroPayment(i) } }),
-        ("trámite nuevo", { $0.addTramite(name: "Tasa", due: day, every: "Anual", amount: 30) }),
-        ("seguro nuevo", { $0.addSeguro(name: "Coche", company: "X", premium: 400, every: "Anual", renewal: day, phone: "1", category: "") }),
         ("nota nueva", { _ = $0.createNote(folder: "Casa", name: "Probando", template: "En blanco") }),
         ("propiedad", { $0.setProperty(VaultPath.peso, key: "objetivo_peso_kg", value: "70") }),
     ]
@@ -337,13 +294,12 @@ private func snapshot(_ root: URL) throws -> [String: Data] {
 
 @MainActor @Test func everyScreenRendersWithBrokenNotes() throws {
     let fixtures: [String: String] = [
-        VaultPath.peso: pesoFixture, VaultPath.medicacion: medicacionFixture, VaultPath.casa: casaFixture, VaultPath.vehiculo: vehiculoFixture,
-        VaultPath.suscripciones: suscripcionesFixture, VaultPath.prestamos: prestamosFixture, VaultPath.lecturas: lecturasFixture, VaultPath.viajes: viajesFixture,
-        "\(VaultPath.revisiones)/\(DayKey.weekKey(Date())).md": weekFixture, "Finanzas/Gastos/\(Budget.monthKey(Date())).md": gastosFixture(Date()),
+        VaultPath.peso: pesoFixture, VaultPath.medicacion: medicacionFixture, VaultPath.casa: casaFixture, VaultPath.mascota: mascotaFixture,
+        "\(VaultPath.revisiones)/Revisión semanal \(DayKey.weekKey(Date())).md": weekFixture,
         // Las calorías con unidad no cambian: así el % de cada macro sale absurdo (si todo fuera igual, saldría 100 %).
         VaultPath.plan: "---\nkcal_objetivo: 1800 kcal\nproteina_g: 175\ncarbohidratos_g: 130\ngrasas_g: 50\n---\n\n# Plan nutricional\n",
     ]
-    let others = [VaultPath.plan, VaultPath.medico, VaultPath.finanzas, VaultPath.compra, VaultPath.moda, VaultPath.mascota, VaultPath.personas, VaultPath.documentos, VaultPath.objetivos,
+    let others = [VaultPath.plan, VaultPath.medico, VaultPath.compra, VaultPath.moda, VaultPath.personas, VaultPath.documentos,
                   VaultPath.inbox, VaultPath.medidas, VaultPath.proyecto, "Diario/\(DayKey.string(DayKey.today())).md"]
     for round in 0..<6 {
         var r = Rng(state: 31_337 &+ UInt64(round) &+ seed)
@@ -367,15 +323,14 @@ private func snapshot(_ root: URL) throws -> [String: Data] {
 // MARK: Números absurdos en las tablas
 
 @MainActor @Test func absurdNumbersNeverCloseTheApp() throws {
-    // `Double` acepta «nan», «inf» y «1e999»: un importe así cerraba Gastos al pasarlo a `Int`, y uno de cientos de cifras, una gráfica.
+    // `Double` acepta «nan», «inf» y «1e999»: un importe así cerraba la app al pasarlo a `Int`, y uno de cientos de cifras, una gráfica.
     for s in ["nan", "inf", "-inf", "1e999", "infinity", String(repeating: "9", count: 400)] { #expect(Money.parse(s) == 0) }
     #expect(MD.number(String(repeating: "9", count: 400)) == nil)
     #expect(Money.parse("1.234,50 €") == 1234.5 && Money.parse("-12,5") == -12.5 && Money.parse("40") == 40)
 
     let fixtures: [String: String] = [
-        VaultPath.peso: pesoFixture, VaultPath.medicacion: medicacionFixture, VaultPath.casa: casaFixture, VaultPath.vehiculo: vehiculoFixture,
-        VaultPath.suscripciones: suscripcionesFixture, VaultPath.prestamos: prestamosFixture, VaultPath.lecturas: lecturasFixture, VaultPath.viajes: viajesFixture,
-        "\(VaultPath.revisiones)/\(DayKey.weekKey(Date())).md": weekFixture, "Finanzas/Gastos/\(Budget.monthKey(Date())).md": gastosFixture(Date()),
+        VaultPath.peso: pesoFixture, VaultPath.medicacion: medicacionFixture, VaultPath.casa: casaFixture, VaultPath.mascota: mascotaFixture,
+        "\(VaultPath.revisiones)/Revisión semanal \(DayKey.weekKey(Date())).md": weekFixture,
         // Las calorías con unidad no cambian: así el % de cada macro sale absurdo (si todo fuera igual, saldría 100 %).
         VaultPath.plan: "---\nkcal_objetivo: 1800 kcal\nproteina_g: 175\ncarbohidratos_g: 130\ngrasas_g: 50\n---\n\n# Plan nutricional\n",
     ]
@@ -453,7 +408,6 @@ private func referenceNumber(_ s: String) -> Double? {
             guard let g = Capture.interpret(s, defaultDay: Bool.random(using: &r) ? DayKey.today() : nil, tasksOnly: tasksOnly) else { continue }
             #expect(!g.chips.isEmpty && !g.destination.isEmpty)
             if tasksOnly, case .task = g.command {} else if tasksOnly { Issue.record("en un campo de tareas salió otra cosa: \(g.command)") }
-            if case .expense(let e) = g.command { #expect(e.amount.isFinite) }
         }
     }
 }

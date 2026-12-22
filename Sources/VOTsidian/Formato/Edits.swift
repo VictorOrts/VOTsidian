@@ -18,7 +18,9 @@ enum Edit {
         let row = rowString([key, MD.formatNumber(kg), note])
         var lines = MD.lines(text)
         if let same = MD.tableRows(lines).first(where: { DayKey.dmyDate($0.cells[0]).map(DayKey.dmy) == key }) {
-            lines[same.index] = row
+            // Corregir solo el peso (Inicio, ⌘K, Calendario) no borra la nota que ya tuviera ese día.
+            let kept = note.isEmpty && same.cells.count > 2 ? same.cells[2] : note
+            lines[same.index] = rowString([key, MD.formatNumber(kg), kept])
             return lines.joined(separator: "\n")
         }
         return insertRow(text, row: row) { DayKey.dmyDate($0[0]) != nil }
@@ -49,36 +51,21 @@ enum Edit {
         return nil
     }
 
-    static func setValue(_ text: String, after marker: String, value: String) -> String? {
+    /// Marca (o quita) todos los hábitos de un día de una vez.
+    static func setAllHabits(_ text: String, day: Int, done: Bool) -> String? {
         var lines = MD.lines(text)
-        guard let i = lines.firstIndex(where: { $0.contains(marker) }), let r = lines[i].range(of: marker) else { return nil }
-        lines[i] = String(lines[i][..<r.upperBound]) + (value.isEmpty ? " " : " \(value)")
-        return lines.joined(separator: "\n")
-    }
-
-    static func setObjective(_ text: String, index: Int, value: String) -> String? {
-        var lines = MD.lines(text)
-        guard let o = lines.firstIndex(where: { $0.contains("**Tres objetivos:**") }) else { return nil }
-        var n = 0
-        var j = o + 1
-        while j < lines.count, n < 3 {
-            if lines[j].firstMatch(of: /^\s*[0-9]\.\s?(.*)$/) != nil {
-                if n == index { lines[j] = "\(index + 1). \(value)"; return lines.joined(separator: "\n") }
-                n += 1
-            } else if !lines[j].trimmingCharacters(in: .whitespaces).isEmpty { break }
+        guard (0..<7).contains(day), let h = lines.firstIndex(where: { MD.fold($0).hasPrefix("| habito") }) else { return nil }
+        var changed = false
+        var j = h + 2
+        while j < lines.count, MD.isTable(lines[j]) {
+            let c = MD.cells(lines[j])
+            if !c[0].isEmpty, day + 1 < c.count, c[day + 1].contains("✅") != done {
+                lines[j] = MD.setCell(lines[j], col: day + 1, value: done ? "✅" : "")
+                changed = true
+            }
             j += 1
         }
-        return nil
-    }
-
-    static func setDates(_ text: String, items: [String]) -> String? {
-        var lines = MD.lines(text)
-        guard let f = lines.firstIndex(where: { $0.contains("**Fechas importantes:**") }) else { return nil }
-        var end = f + 1
-        while end < lines.count, lines[end].hasPrefix("- ") { end += 1 }
-        let new = items.map { $0.hasPrefix("- ") ? $0 : "- \($0)" }
-        lines.replaceSubrange((f + 1)..<end, with: new.isEmpty ? ["- [ ] "] : new)
-        return lines.joined(separator: "\n")
+        return changed ? lines.joined(separator: "\n") : nil
     }
 
     static func setTask(_ text: String, task: TaskItem, done: Bool, on day: Date = Date()) -> String? {
@@ -296,28 +283,6 @@ extension Edit {
         return out
     }
 
-    static func addHabitRow(_ text: String, name: String) -> String? {
-        var lines = MD.lines(text)
-        guard let h = lines.firstIndex(where: { MD.fold($0).hasPrefix("| habito") }) else { return nil }
-        var j = h + 2
-        while j < lines.count, MD.isTable(lines[j]) {
-            if MD.fold(MD.cells(lines[j])[0]) == MD.fold(name) { return text }
-            j += 1
-        }
-        lines.insertClamped("| \(name) |  |  |  |  |  |  |  |", at: j)
-        return lines.joined(separator: "\n")
-    }
-
-    static func removeHabitRow(_ text: String, name: String) -> String? {
-        var lines = MD.lines(text)
-        guard let h = lines.firstIndex(where: { MD.fold($0).hasPrefix("| habito") }) else { return nil }
-        var j = h + 2
-        while j < lines.count, MD.isTable(lines[j]) {
-            if MD.fold(MD.cells(lines[j])[0]) == MD.fold(name) { lines.remove(at: j); return lines.joined(separator: "\n") }
-            j += 1
-        }
-        return nil
-    }
 }
 
 extension Edit {
@@ -433,93 +398,6 @@ extension Edit {
             }
         }
         return nil
-    }
-}
-
-extension Edit {
-    /// Limpia pies de nota: quita líneas «Inicio» sueltas (restos de un enlace borrado) y junta separadores `---` repetidos.
-    static func tidyFooter(_ text: String) -> String {
-        var lines = MD.lines(text)
-        let tailStart = max(lines.count - 6, 0)
-        lines = lines.enumerated().filter { $0.offset < tailStart || $0.element.trimmingCharacters(in: .whitespaces) != "Inicio" }.map(\.element)
-        // «--- (vacíos) ---» → un solo «---»
-        var i = 0
-        while i < lines.count {
-            if lines[i] == "---", i > 0 {
-                var j = i + 1
-                while j < lines.count, lines[j].trimmingCharacters(in: .whitespaces).isEmpty { j += 1 }
-                if j < lines.count, lines[j] == "---", !(MD.fenced(lines).contains(i)) { lines.removeSubrange((i + 1)...j); continue }
-            }
-            i += 1
-        }
-        while let last = lines.last, last.trimmingCharacters(in: .whitespaces).isEmpty || last == "---" { lines.removeLast() }
-        // varias líneas vacías seguidas en el pie → una
-        var tidy: [String] = []
-        let from = max(lines.count - 8, 0)
-        for (i, l) in lines.enumerated() {
-            if i >= from, l.trimmingCharacters(in: .whitespaces).isEmpty, tidy.last?.trimmingCharacters(in: .whitespaces).isEmpty == true { continue }
-            tidy.append(l)
-        }
-        return tidy.joined(separator: "\n") + "\n"
-    }
-}
-
-extension Edit {
-    /// Quita los bloques ```dataview / ```dataviewjs (consultas de Obsidian), su etiqueta «Resumen (automático)» y los encabezados que se quedan vacíos.
-    static func removeDataview(_ text: String) -> String {
-        var lines = MD.lines(text)
-        func isStart(_ l: String) -> Bool { let t = l.trimmingCharacters(in: .whitespaces); return t.hasPrefix("```dataview") }
-        var changed = false
-        var i = 0
-        while i < lines.count {
-            guard isStart(lines[i]) else { i += 1; continue }
-            var end = i + 1
-            while end < lines.count, !lines[end].trimmingCharacters(in: .whitespaces).hasPrefix("```") { end += 1 }
-            let last = min(end, lines.count - 1)
-            var first = i
-            // etiqueta propia del bloque justo encima
-            var k = first - 1
-            while k >= 0, lines[k].trimmingCharacters(in: .whitespaces).isEmpty { k -= 1 }
-            if k >= 0, lines[k].contains("Resumen (automático)") { first = k }
-            lines.removeSubrange(first...last)
-            changed = true
-            i = first
-        }
-        guard changed else { return text }
-
-        // encabezados que quedaron sin contenido (solo líneas vacías o `---` hasta el siguiente encabezado o el final)
-        var j = 0
-        while j < lines.count {
-            if lines[j].hasPrefix("#"), !MD.fenced(lines).contains(j) {
-                var e = j + 1
-                while e < lines.count, !lines[e].hasPrefix("#") { e += 1 }
-                let body = lines[(j + 1)..<e].filter { let t = $0.trimmingCharacters(in: .whitespaces); return !t.isEmpty && t != "---" }
-                let isTitle = lines[j].hasPrefix("# ")
-                if body.isEmpty, !isTitle {
-                    lines.removeSubrange(j..<e)
-                    continue
-                }
-            }
-            j += 1
-        }
-        // varias líneas vacías o reglas repetidas → una
-        var out: [String] = []
-        for l in lines {
-            let blank = l.trimmingCharacters(in: .whitespaces).isEmpty
-            if blank, out.last?.trimmingCharacters(in: .whitespaces).isEmpty == true { continue }
-            out.append(l)
-        }
-        var k2 = 0
-        while k2 < out.count {
-            if out[k2] == "---" {
-                var n = k2 + 1
-                while n < out.count, out[n].trimmingCharacters(in: .whitespaces).isEmpty { n += 1 }
-                if n < out.count, out[n] == "---", k2 > 0 { out.removeSubrange((k2 + 1)...n); continue }
-            }
-            k2 += 1
-        }
-        while let last = out.last, last.trimmingCharacters(in: .whitespaces).isEmpty { out.removeLast() }
-        return out.joined(separator: "\n") + "\n"
     }
 }
 

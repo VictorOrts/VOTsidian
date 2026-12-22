@@ -78,7 +78,7 @@ struct MantenimientoCard: View {
         let suggestions = Maintenance.presets(appliances: store.appliances).filter { !activeTitles.contains(MD.fold($0.title)) }
         Card(title: "Mantenimiento del hogar", icon: "wrench.and.screwdriver") {
             if active.isEmpty { EmptyNote("Sin tareas de mantenimiento. Elige abajo las que quieras: se repiten solas y salen en el calendario y los avisos.") }
-            ForEach(active) { TaskRow(task: $0) }
+            ForEach(active) { TaskRow(task: $0, showNote: false) }
             if !suggestions.isEmpty {
                 Divider()
                 Text("Sugerencias para tu casa").font(.subheadline.weight(.semibold))

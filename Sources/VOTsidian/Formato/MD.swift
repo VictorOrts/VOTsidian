@@ -154,6 +154,12 @@ enum DayKey {
         return String(format: "%04d-W%02d", c.yearForWeekOfYear ?? 0, c.weekOfYear ?? 0)
     }
 
+    /// El lunes de una semana escrita «2026-W52».
+    static func monday(ofWeek key: String) -> Date? {
+        guard let m = key.firstMatch(of: /([0-9]{4})-W([0-9]{2})/), let y = Int(m.1), let w = Int(m.2) else { return nil }
+        return Calendar(identifier: .iso8601).date(from: DateComponents(weekday: 2, weekOfYear: w, yearForWeekOfYear: y))
+    }
+
     static func weekStart(_ date: Date) -> Date {
         var cal = Calendar(identifier: .iso8601)
         cal.firstWeekday = 2

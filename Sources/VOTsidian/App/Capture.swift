@@ -9,30 +9,19 @@ struct CaptureGuess: Equatable {
     var destination: String
 }
 
-/// Captura de cualquier cosa en una frase. Primero las órdenes de ⌘K («peso 101,2», «compra leche»), luego un importe en euros
-/// como gasto, y si no, una tarea con todo lo que se entienda de la frase (fecha, hora, duración, repetición, prioridad).
+/// Captura de cualquier cosa en una frase. Primero las órdenes de ⌘K («peso 101,2», «compra leche») y,
+/// si no es ninguna, una tarea con todo lo que se entienda de la frase (fecha, hora, duración, repetición, prioridad).
 enum Capture {
     /// `tasksOnly` es para los campos de tareas: ahí «comprar pan el viernes» es una tarea, no la lista de la compra.
     /// `defaultDay` es el día de la pantalla (Mi día, la semana): la tarea va a ese día si la frase no dice otro.
-    static func interpret(_ raw: String, defaultDay: Date? = nil, tasksOnly: Bool = false, today: Date = DayKey.today(),
-                          categories: [String] = Edit.defaultBudgetLines.map(\.0), people: [String] = [], learned: [String: String] = [:]) -> CaptureGuess? {
+    static func interpret(_ raw: String, defaultDay: Date? = nil, tasksOnly: Bool = false, today: Date = DayKey.today()) -> CaptureGuess? {
         let text = raw.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty else { return nil }
-        if !tasksOnly {
-            if let c = QuickCommand.parse(text, today: today, categories: categories, people: people, learned: learned) { return guess(c, today: today) }
-            if looksLikeMoney(text), let p = ExpenseParser.parse(text, categories: categories, people: people, learned: learned, today: today) {
-                return guess(.expense(p), today: today)
-            }
-        }
+        if !tasksOnly, let c = QuickCommand.parse(text, today: today) { return guess(c, today: today) }
         var p = NaturalDate.extractTask(text, today: today)
         guard !p.text.isEmpty else { return nil }
         if p.date == nil, let defaultDay { p.date = defaultDay }
         return guess(.task(p), today: today)
-    }
-
-    /// «22 €», «12,50 euros»: sin el símbolo o la palabra, un número suelto es más probable que sea parte de una tarea.
-    static func looksLikeMoney(_ text: String) -> Bool {
-        text.contains("€") || text.range(of: #"(^|\s)[0-9]+([.,][0-9]+)?\s*(euros?|eur)(\s|$)"#, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     private static func name(_ rel: String) -> String { ((rel as NSString).lastPathComponent as NSString).deletingPathExtension }
@@ -64,11 +53,6 @@ enum Capture {
             var chips = [kind("Cita"), when(d)]
             if let h { chips.append(Chip(label: "Hora", value: TimeOfDay.text(h), tone: .date)) }
             return CaptureGuess(command: c, chips: chips, destination: name(VaultPath.medico))
-        case .expense(let p):
-            var chips = [kind(p.amount < 0 ? "Devolución" : "Gasto"), Chip(label: "Importe", value: Money.exact(abs(p.amount)), tone: .amount),
-                         Chip(label: "Partida", value: p.category ?? "Imprevistos", tone: p.category == nil ? .warn : .place), when(p.date)]
-            if let who = p.person { chips.append(Chip(label: "Con", value: who, tone: .place)) }
-            return CaptureGuess(command: c, chips: chips, destination: "Gastos")
         case .weight(let kg, let d):
             return CaptureGuess(command: c, chips: [kind("Peso"), Chip(label: "", value: MD.formatNumber(kg, comma: true) + " kg", tone: .amount), when(d)], destination: name(VaultPath.peso))
         case .sleep(let h, let d):
@@ -83,12 +67,6 @@ enum Capture {
             return CaptureGuess(command: c, chips: [kind("Medida"), Chip(label: f, value: MD.formatNumber(v, comma: true), tone: .amount), when(d)], destination: name(VaultPath.medidas))
         case .shopping(let items):
             return CaptureGuess(command: c, chips: [kind("Compra")] + items.map { Chip(label: "", value: $0, tone: .place) }, destination: name(VaultPath.compra))
-        case .book(let t, let a):
-            return CaptureGuess(command: c, chips: [kind("Libro"), Chip(label: "", value: t, tone: .place)] + (a.isEmpty ? [] : [Chip(label: "de", value: a, tone: .place)]), destination: name(VaultPath.lecturas))
-        case .finishBook(let t):
-            return CaptureGuess(command: c, chips: [kind("Libro terminado"), Chip(label: "", value: t, tone: .place), when(today)], destination: name(VaultPath.lecturas))
-        case .loanPayment(let t):
-            return CaptureGuess(command: c, chips: [kind("Cuota"), Chip(label: "", value: t, tone: .place)], destination: name(VaultPath.prestamos))
         }
     }
 }

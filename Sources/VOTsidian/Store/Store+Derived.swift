@@ -20,14 +20,10 @@ extension Store {
             }
         }
         return ReminderSources(medicacion: isVisible(.medicacion) ? medicacion : MedicacionData(), tasks: tasks,
-                               mascota: isVisible(.mascota) ? mascota : MascotaData(), vehiculo: isVisible(.vehiculo) ? vehiculo : VehiculoData(),
-                               suscripciones: isVisible(.suscripciones) ? suscripciones : SuscripcionesData(),
-                               prestamos: isVisible(.prestamos) ? prestamos : PrestamosData(),
-                               viajes: isVisible(.viajes) ? viajes : ViajesData(),
-                               tramites: isVisible(.tramites) ? tramites : TramitesData(), people: isVisible(.personas) ? people : [],
+                               mascota: isVisible(.mascota) ? mascota : MascotaData(),
+                               people: isVisible(.personas) ? people : [],
                                documents: isVisible(.documentos) ? documents.map { ($0.name, $0.date) } : [],
-                               events: (isVisible(.finanzas) ? events.map { ($0.name, $0.date) } : []) + casaDates,
-                               payments: isVisible(.gastos) ? upcomingPayments() : [])
+                               events: events.map { ($0.name, $0.date) } + casaDates)
     }
 
     /// El plan de avisos sin lo de los módulos ocultos que no depende de sus notas (el pesaje mensual).
@@ -44,10 +40,8 @@ extension Store {
         if let p = fuzzyResolve(target) {
             // Las notas que tienen pantalla propia abren esa pantalla; el resto, el lector de notas.
             let screens: [String: Screen] = [VaultPath.peso: .peso, VaultPath.medicacion: .medicacion, VaultPath.plan: .nutricion, VaultPath.casa: .casa,
-                                             VaultPath.mascota: .mascota, VaultPath.vehiculo: .vehiculo, VaultPath.suscripciones: .suscripciones, VaultPath.prestamos: .prestamos,
-                                             VaultPath.lecturas: .lecturas, VaultPath.viajes: .viajes, VaultPath.tramites: .tramites, VaultPath.moda: .moda, VaultPath.medico: .salud, VaultPath.inbox: .tareas,
-                                             VaultPath.personas: .personas, VaultPath.documentos: .documentos,
-                                             VaultPath.objetivos: .objetivos, VaultPath.finanzas: .finanzas]
+                                             VaultPath.mascota: .mascota, VaultPath.moda: .moda, VaultPath.medico: .salud, VaultPath.inbox: .tareas,
+                                             VaultPath.personas: .personas, VaultPath.documentos: .documentos]
             if let sc = screens[p] { screen = sc } else if peek { peekNote = p } else { pendingNote = p }
         } else if let a = attachmentURL(target) { NSWorkspace.shared.open(a) }
         else if let sc = screenAlias(target) { screen = sc }
@@ -117,21 +111,6 @@ extension Store {
         let lines = MD.lines(read(file))
         let h = last < lines.count ? MD.tableHeaderLine(lines, containing: last) : last
         return .add(afterLine: last, headerLine: h)
-    }
-
-    /// Añade varias tareas al Inbox en un solo cambio; omite las que ya existen.
-    func addTasks(_ items: [(String, Date?)]) {
-        ensureInbox()
-        edit(VaultPath.inbox) { text in
-            var out: String? = text
-            // Se mira el texto que se va formando: así tampoco se repiten las que vienen dos veces en `items`. Se compara la tarea
-            // entera: con «contiene», «Correr» no se añadía si ya estaba «Correr 10 km».
-            for (t, due) in items {
-                guard let cur = out, !Parse.tasks(cur, file: VaultPath.inbox).contains(where: { !$0.done && MD.fold($0.text) == MD.fold(t) }) else { continue }
-                out = Edit.addInboxTask(cur, task: t, due: due)
-            }
-            return out
-        }
     }
 
     func addIdea(_ text: String) {

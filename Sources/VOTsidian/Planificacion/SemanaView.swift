@@ -3,11 +3,6 @@ import SwiftUI
 struct SemanaView: View {
     @Environment(Store.self) private var store
     @State private var offset = 0
-    @State private var draft = WeekReview(key: "")
-    @State private var fechasText = ""
-    @State private var base = WeekReview(key: "")
-    @State private var baseFechas = ""
-    @State private var saved = false
     @State private var showHabits = false
 
     private var monday: Date { DayKey.adding(days: offset * 7, to: DayKey.weekStart(Date())) }
@@ -20,103 +15,51 @@ struct SemanaView: View {
             VStack(alignment: .leading, spacing: 18) {
                 HStack {
                     Button { offset -= 1 } label: { Image(systemName: "chevron.left").accessibilityLabel("Anterior") }
-                    Text("Revisión semanal \(key)").font(.title3.weight(.semibold))
+                    Text(offset == 0 ? "Esta semana" : "Semana \(key.suffix(2))").font(.title3.weight(.semibold))
                     Button { offset += 1 } label: { Image(systemName: "chevron.right").accessibilityLabel("Siguiente / abrir") }.disabled(offset >= 0)
-                    if offset != 0 { Button("Esta semana") { offset = 0 } }
+                    if offset != 0 { Button("Volver a esta semana") { offset = 0 } }
                     Spacer()
                     Text("\(shortDate(monday)) – \(shortDate(DayKey.adding(days: 6, to: monday)))").foregroundStyle(.secondary)
-                    Button { showHabits = true } label: { Label("Hábitos", systemImage: "slider.horizontal.3") }.controlSize(.small)
+                    Button { showHabits = true } label: { Label("Cambiar hábitos", systemImage: "slider.horizontal.3") }.controlSize(.small)
                 }
 
                 if let review {
-                    weekTiles(review)
                     habitGrid(review)
+                    weekTiles(review)
                     doneCard
-                    Card(title: "Mirar atrás", icon: "arrow.uturn.backward") {
-                        TextField("Logros", text: $draft.logros, axis: .vertical).lineLimit(1...4)
-                        LinkPreview(text: draft.logros)
-                        Button { fillAchievements() } label: { Label("Rellenar logros con las tareas hechas", systemImage: "sparkles") }.controlSize(.small)
-                        TextField("Lo que no salió", text: $draft.noSalio, axis: .vertical).lineLimit(1...4)
-                        LinkPreview(text: draft.noSalio)
-                    }
-                    Card(title: "Semana siguiente", icon: "target") {
-                        ForEach(0..<3, id: \.self) { i in
-                            TextField("Objetivo \(i + 1)", text: $draft.objetivos[i])
-                            LinkPreview(text: draft.objetivos[i])
-                        }
-                        Button { objectivesToTasks() } label: { Label("Convertir objetivos en tareas", systemImage: "checklist") }
-                            .controlSize(.small).disabled(draft.objetivos.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty })
-                        Text("Fechas importantes").font(.subheadline.weight(.semibold))
-                        TextEditor(text: $fechasText).frame(minHeight: 70).font(.body)
-                            .scrollContentBackground(.hidden).padding(6)
-                            .background(.quaternary.opacity(0.3), in: RoundedRectangle(cornerRadius: Brand.radius))
-                        ForEach(fechasText.components(separatedBy: "\n").filter { $0.contains("[[") }, id: \.self) { LinkPreview(text: $0) }
-                    }
-                    HStack {
-                        Button("Guardar revisión") { saveWeek(quiet: false) }.keyboardShortcut("s", modifiers: .command).buttonStyle(.borderedProminent)
-                        if saved { Label("Guardado", systemImage: "checkmark.circle.fill").foregroundStyle(Brand.good) }
-                        Spacer()
-                        Button("Editar la nota completa") { store.pendingNote = store.reviewFile(key) }.buttonStyle(.accentLink)
-                    }
                 } else {
                     ContentUnavailableView {
-                        Label("Sin revisión para \(key)", systemImage: "calendar.badge.plus")
+                        Label("Sin hábitos en la semana \(key.suffix(2))", systemImage: "calendar.badge.plus")
                     } description: {
-                        Text("Se crea Revisiones/Revisión semanal \(key).md con el mismo formato que tus otras semanas.")
+                        Text("No se apuntó nada esa semana. Puedes crearla y marcarla ahora.")
                     } actions: {
-                        Button("Crear revisión") { store.createReview(key: key, monday: monday) }.buttonStyle(.borderedProminent)
+                        Button("Crear la semana") { store.createReview(key: key, monday: monday) }.buttonStyle(.borderedProminent)
                     }
                 }
                 trend
                 heatmap
+                if review != nil { Button("Abrir la nota de la semana") { store.pendingNote = store.reviewFile(key) }.buttonStyle(.accentLink) }
             }
             .padding(24)
             .readableWidth()
         }
-        .navigationTitle("Revisión semanal")
-        .onAppear { autoCreate(); load() }
-        .onChange(of: key) { autoCreate(); load() }
-        .onChange(of: store.reviews[key]) { if textsUnchanged { load() } }
-        .onChange(of: draft) { if !textsUnchanged { saved = false } }
-        .autosave(on: WeekSnapshot(draft: draft, fechas: fechasText)) { if !textsUnchanged, store.reviews[key] != nil { saveWeek(quiet: true) } }
+        .navigationTitle("Hábitos")
+        .onAppear { store.ensureThisWeek() }
         .sheet(isPresented: $showHabits) { HabitsSheet() }
     }
 
-    /// La revisión de la semana en curso se crea sola al entrar, con los hábitos de la anterior.
-    private func autoCreate() {
-        if offset == 0, store.reviews[key] == nil { store.createReview(key: key, monday: monday) }
-    }
-
-    private func saveWeek(quiet: Bool) {
-        draft.fechas = fechasText.components(separatedBy: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        store.saveReviewText(key: key, draft, quiet: quiet)
-        base = draft; baseFechas = fechasText
-        saved = true
-    }
-
-    /// Los campos de texto no tienen cambios sin guardar, así que se pueden recargar sin perder nada.
-    private var textsUnchanged: Bool {
-        draft.logros == base.logros && draft.noSalio == base.noSalio && draft.objetivos == base.objetivos && fechasText == baseFechas
-    }
-
-    private func load() {
-        draft = store.reviews[key] ?? WeekReview(key: key)
-        fechasText = draft.fechas.joined(separator: "\n")
-        base = draft
-        baseFechas = fechasText
-        saved = false
-    }
-
     private func weekTiles(_ r: WeekReview) -> some View {
-        let pct = r.totalPossible > 0 ? Double(r.totalDone) / Double(r.totalPossible) : 0
+        let today = DayKey.today()
+        let now = r.progress(today: today), rate = r.rate(today: today)
         let prevKey = DayKey.weekKey(DayKey.adding(days: -7, to: monday))
         let prev = store.reviews[prevKey]
-        let prevPct = prev.flatMap { $0.totalPossible > 0 ? Double($0.totalDone) / Double($0.totalPossible) : nil }
+        let prevPct = prev?.rate(today: today)
         let best = r.habits.max { $0.count < $1.count }
         return TileRow {
-            Tile(title: "Cumplimiento", value: "\(Int(pct * 100)) %", note: "\(r.totalDone) de \(r.totalPossible) hábitos", tint: pct >= 0.8 ? Brand.accent : nil)
-            Tile(title: "Semana anterior", value: prevPct.map { "\(Int($0 * 100)) %" } ?? "–", note: prevPct == nil ? "sin revisión previa" : prevKey)
-            Tile(title: "Racha", value: "\(streak) \(streak == 1 ? "semana" : "semanas")", note: "seguidas con 80 % o más", tint: streak >= 3 ? Brand.accent : nil)
+            Tile(title: "Cumplimiento", value: rate.map { "\(Int($0 * 100)) %" } ?? "–",
+                 note: rate == nil ? "aún sin marcar" : "\(now.done) de \(now.possible)" + (offset == 0 ? " hasta hoy" : " hábitos"), tint: (rate ?? 0) >= 0.8 ? Brand.accent : nil)
+            Tile(title: "Semana anterior", value: prevPct.map { "\(Int($0 * 100)) %" } ?? "–", note: prevPct == nil ? "sin apuntar" : "semana \(prevKey.suffix(2))")
+            Tile(title: "Racha", value: "\(streak) \(streak == 1 ? "semana" : "semanas")", note: "con el 80 % o más", tint: streak >= 3 ? Brand.accent : nil)
             Tile(title: "Mejor hábito", value: best.map { $0.count > 0 ? $0.name : "–" } ?? "–", note: best.flatMap { $0.count > 0 ? "\($0.count) / 7 días" : nil })
         }
     }
@@ -138,14 +81,14 @@ struct SemanaView: View {
                             let done = r?.habits.filter { $0.days[d] }.count ?? 0
                             RoundedRectangle(cornerRadius: 3)
                                 .fill(total == 0 ? Color.secondary.opacity(0.1) : Brand.accent.opacity(done == 0 ? 0.12 : 0.25 + 0.75 * Double(done) / Double(total)))
-                                .frame(width: 18, height: 18)
-                                .help(total == 0 ? "Sin revisión" : "\(done) de \(total) hábitos")
+                                .frame(maxWidth: .infinity).frame(height: 18)
+                                .help(total == 0 ? "Sin apuntar" : "\(done) de \(total) hábitos")
                         }
                         Text(k.suffix(2)).font(.system(size: 8)).foregroundStyle(.tertiary)
                     }
                 }
             }
-            Text("Cada cuadro es un día. Gris: semana sin revisión.").font(.caption).foregroundStyle(.secondary)
+            Text("Cada cuadro es un día. Gris: semana sin apuntar.").font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -171,32 +114,34 @@ struct SemanaView: View {
         }
     }
 
-    private func fillAchievements() {
-        let end = DayKey.adding(days: 6, to: monday)
-        let done = store.tasks.filter { t in t.done && (t.completed.map { $0 >= monday && $0 <= end } ?? false) }.map(\.text)
-        guard !done.isEmpty else { return }
-        draft.logros = draft.logros.isEmpty ? done.joined(separator: "; ") : draft.logros + "; " + done.joined(separator: "; ")
-    }
-
-    private func objectivesToTasks() {
-        let due = DayKey.adding(days: 13, to: monday)
-        store.addTasks(draft.objetivos.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.map { ($0, due) })
+    /// La letra del día marca o quita todos sus hábitos.
+    private func dayHeader(_ r: WeekReview, _ d: Int) -> some View {
+        let day = DayKey.adding(days: d, to: monday)
+        let all = !r.habits.isEmpty && r.habits.allSatisfy { $0.days[d] }
+        return Button { store.setAllHabits(on: day, done: !all) } label: {
+            Text(["L", "M", "X", "J", "V", "S", "D"][d]).font(.caption.weight(day == DayKey.today() ? .bold : .regular))
+                .foregroundStyle(day == DayKey.today() ? Brand.accent : .secondary)
+                .frame(maxWidth: .infinity).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(all ? "Quitar todos los de \(longDate(day))" : "Marcar todos los de \(longDate(day))")
+        .accessibilityLabel((all ? "Quitar todos, " : "Marcar todos, ") + longDate(day))
     }
 
     private func habitGrid(_ r: WeekReview) -> some View {
-        Card(title: "Hábitos de la semana", icon: "checkmark.square") {
+        Card(title: "Hábitos de la semana", icon: "checkmark.square", info: "Pulsa la letra de un día para marcar todos sus hábitos.") {
             Grid(horizontalSpacing: 6, verticalSpacing: 6) {
                 GridRow {
                     Text("")
-                    ForEach(["L", "M", "X", "J", "V", "S", "D"], id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
+                    ForEach(0..<7, id: \.self) { d in dayHeader(r, d) }
                     Text("Total").font(.caption).foregroundStyle(.secondary)
                 }
                 ForEach(r.habits, id: \.name) { h in
                     GridRow {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(h.name)
-                            if !h.criterion.isEmpty { Text(h.criterion).font(.caption2).foregroundStyle(.secondary).lineLimit(2) }
-                        }.frame(maxWidth: 190, alignment: .leading).gridColumnAlignment(.leading)
+                            if !h.criterion.isEmpty { Text(h.criterion).font(.caption2).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+                        }.frame(width: 180, alignment: .leading).gridColumnAlignment(.leading)
                         ForEach(0..<7, id: \.self) { d in
                             Button { store.toggleHabit(key: key, habit: h.name, day: d) } label: {
                                 RoundedRectangle(cornerRadius: Brand.radiusSmall)
@@ -221,7 +166,7 @@ struct SemanaView: View {
             Grid(horizontalSpacing: 6, verticalSpacing: 6) {
                 GridRow {
                     Text("")
-                    ForEach(Array(keys), id: \.self) { Text($0.suffix(3)).font(.caption2).foregroundStyle(.secondary) }
+                    ForEach(Array(keys), id: \.self) { Text("S" + $0.suffix(2)).font(.caption2).foregroundStyle(.secondary) }
                     Text("8 sem").font(.caption2).foregroundStyle(.secondary)
                 }
                 ForEach(habits, id: \.self) { h in
@@ -230,17 +175,19 @@ struct SemanaView: View {
                         ForEach(Array(keys), id: \.self) { k in
                             let c = store.reviews[k]?.habits.first { MD.fold($0.name) == MD.fold(h) }?.count
                             RoundedRectangle(cornerRadius: 4)
-                                .fill(c == nil ? Color.secondary.opacity(0.1) : Color.accentColor.opacity(0.15 + 0.85 * Double(c!) / 7))
-                                .frame(width: 34, height: 22)
+                                .fill(c == nil ? Color.secondary.opacity(0.1) : Brand.accent.opacity(0.15 + 0.85 * Double(c!) / 7))
+                                .frame(maxWidth: .infinity).frame(height: 22)
                                 .overlay { if let c { Text("\(c)").font(.caption2).foregroundStyle(c >= 5 ? .white : .primary) } }
                         }
-                        let counts = keys.compactMap { k in store.reviews[k]?.habits.first { MD.fold($0.name) == MD.fold(h) }?.count }
-                        Text(counts.isEmpty ? "–" : "\(Int(Double(counts.reduce(0, +)) / Double(counts.count * 7) * 100)) %")
+                        let weeks = keys.compactMap { k in store.reviews[k].flatMap { r in r.habits.first { MD.fold($0.name) == MD.fold(h) }.map { (r.elapsedDays(today: DayKey.today()), $0) } } }
+                        let possible = weeks.reduce(0) { $0 + $1.0 }
+                        let done = weeks.reduce(0) { $0 + $1.1.days.prefix($1.0).filter { $0 }.count }
+                        Text(possible == 0 ? "–" : "\(Int(Double(done) / Double(possible) * 100)) %")
                             .font(.caption).monospacedDigit().foregroundStyle(.secondary).frame(width: 44, alignment: .trailing)
                     }
                 }
             }
-            Text("Días cumplidos por semana. Gris: sin revisión.").font(.caption).foregroundStyle(.secondary)
+            Text("Días cumplidos por semana. Gris: sin apuntar.").font(.caption).foregroundStyle(.secondary)
         }
     }
 }
@@ -267,7 +214,7 @@ struct HabitsSheet: View {
                 TextField("Nuevo hábito", text: $newName).frame(width: 150).onSubmit(add)
                 Button("Añadir", action: add).buttonStyle(.borderedProminent).disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
             }
-            Text("Se aplica a la revisión de esta semana y a las que crees después. Las semanas pasadas no cambian.").font(.caption).foregroundStyle(.secondary)
+            Text("Se aplica a esta semana y a las siguientes. Las pasadas no cambian.").font(.caption).foregroundStyle(.secondary)
             HStack {
                 Spacer()
                 Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -287,5 +234,3 @@ struct HabitsSheet: View {
         defs.append(HabitDef(name: t)); newName = ""
     }
 }
-
-struct WeekSnapshot: Equatable { var draft: WeekReview; var fechas: String }

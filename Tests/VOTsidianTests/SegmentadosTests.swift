@@ -58,7 +58,7 @@ import Testing
         total += r.seen
         #expect(r.problems.isEmpty, "\(screen.rawValue) a 700 pt: \(r.problems.joined(separator: "; "))")
     }
-    #expect(total >= 9, "solo \(total) controles")   // si no encuentra controles, el test no prueba nada
+    #expect(total >= 7, "solo \(total) controles")   // si no encuentra controles, el test no prueba nada
     store.peekNote = store.notes.first?.path   // con una nota abierta al lado sale «Hoy | Nota»
     let panel = clippedSegments(HoyPanel().environment(store).frame(width: 300), width: 300)
     #expect(panel.seen == 1 && panel.problems.isEmpty, "Panel Hoy (\(panel.seen)): \(panel.problems.joined(separator: "; "))")
@@ -79,7 +79,7 @@ import Testing
 }
 
 /// Ninguna pantalla pide más ancho del que tiene: si no, en la app la ventana no deja estrecharse o la pantalla se corta por los
-/// dos lados (Medicación, Vehículo, Lecturas, Trámites e Inicio no cabían en los 600 pt que dejaba el panel Hoy).
+/// dos lados (Medicación e Inicio, por ejemplo, no cabían en los 600 pt que dejaba el panel Hoy).
 @Test @MainActor func screensFitBesideTheTodayPanel() throws {
     let store = Store(root: try syntheticVault())
     _ = NSApplication.shared

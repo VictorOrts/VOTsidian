@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Orden y visibilidad de las tarjetas de Inicio. Se guarda como «id:1,id:0,…» (1 visible, 0 oculta).
 enum HomeCard: String, CaseIterable, Identifiable {
-    case atencion, hoy, peso, medicacion, tareas, habitos, mascota, nutricion, gastos, vehiculo, suscripciones, prestamos, viajes, lecturas, tramites
+    case atencion, hoy, peso, medicacion, tareas, habitos, mascota, nutricion
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -15,13 +15,6 @@ enum HomeCard: String, CaseIterable, Identifiable {
         case .habitos: "Hábitos"
         case .mascota: "Mascota"
         case .nutricion: "Plan nutricional"
-        case .gastos: "Gastos"
-        case .vehiculo: "Vehículo"
-        case .suscripciones: "Suscripciones"
-        case .prestamos: "Préstamos y deudas"
-        case .viajes: "Viajes"
-        case .lecturas: "Lecturas"
-        case .tramites: "Trámites y seguros"
         }
     }
     var full: Bool { self == .atencion || self == .hoy }
@@ -32,13 +25,6 @@ enum HomeCard: String, CaseIterable, Identifiable {
         case .medicacion: .medicacion
         case .mascota: .mascota
         case .nutricion: .nutricion
-        case .gastos: .finanzas
-        case .vehiculo: .vehiculo
-        case .suscripciones: .suscripciones
-        case .prestamos: .prestamos
-        case .viajes: .viajes
-        case .lecturas: .lecturas
-        case .tramites: .tramites
         default: nil
         }
     }
@@ -174,10 +160,7 @@ struct InicioView: View {
             .readableWidth()
         }
         .navigationTitle("Inicio")
-        .onAppear {
-            let key = DayKey.weekKey(Date())
-            if store.reviews[key] == nil { store.createReview(key: key, monday: DayKey.weekStart(Date())) }
-        }
+        .onAppear { store.ensureThisWeek() }
     }
 
     // MARK: Hoy
@@ -223,13 +206,6 @@ struct InicioView: View {
             case .habitos: weekCard
             case .mascota: mascotaCard
             case .nutricion: nutritionCard
-            case .gastos: gastosCard
-            case .vehiculo: vehiculoCard
-            case .suscripciones: suscripcionesCard
-            case .prestamos: prestamosCard
-            case .viajes: viajesCard
-            case .lecturas: lecturasCard
-            case .tramites: tramitesCard
             }
         }
         .overlay(alignment: .bottomTrailing) {
@@ -251,7 +227,7 @@ struct InicioView: View {
             Text("Ocultas:").foregroundStyle(.secondary)
             if hidden.isEmpty { Text("ninguna").foregroundStyle(.secondary) }
             ForEach(hidden) { c in
-                Button { var l = layout; l.setVisible(c, true); layoutRaw = l.raw } label: { Label(c == .medicacion ? store.medicacion.name : c == .mascota ? store.mascota.name : c == .vehiculo ? store.vehiculo.name : c.title, systemImage: "eye") }.controlSize(.small)
+                Button { var l = layout; l.setVisible(c, true); layoutRaw = l.raw } label: { Label(c == .medicacion ? store.medicacion.name : c == .mascota ? store.mascota.name : c.title, systemImage: "eye") }.controlSize(.small)
             }
             Spacer()
             Button("Restablecer orden") { layoutRaw = "" }.controlSize(.small)
@@ -270,6 +246,7 @@ struct InicioView: View {
     private var pesoCard: some View {
         let w = store.weight
         return Card(title: "Peso", icon: "scalemass", actionTitle: "Abrir", action: { go(.peso) }) {
+            QuickWeightField()
             if let l = w.last {
                 HStack(spacing: 20) {
                     Ring(progress: w.progress, color: Brand.accent) {
@@ -363,7 +340,7 @@ struct InicioView: View {
     // MARK: Tareas, hábitos
 
     private var tasksCard: some View {
-        Card(title: "Tareas de hoy y próximos 7 días", icon: "checklist", actionTitle: "Todas", action: { go(.tareas) }) {
+        Card(title: "Tareas · próximos 7 días", icon: "checklist", actionTitle: "Todas", action: { go(.tareas) }) {
             let upcoming = upcomingTasks
             if upcoming.isEmpty {
                 EmptyNote("Nada pendiente en los próximos 7 días.", icon: "checkmark.circle")
@@ -379,11 +356,13 @@ struct InicioView: View {
         let key = DayKey.weekKey(Date())
         let r = store.reviews[key]
         let todayIdx = (Calendar(identifier: .iso8601).component(.weekday, from: Date()) + 5) % 7
-        return Card(title: "Hábitos · semana \(key.suffix(3))", icon: "checkmark.circle", actionTitle: r == nil ? "Crear revisión" : "Abrir", action: { go(.semana) }) {
+        return Card(title: "Hábitos · semana \(key.suffix(2))", icon: "checkmark.circle", actionTitle: "Abrir", action: { go(.semana) }) {
             if let r {
+                AllHabitsButton(day: DayKey.today())
                 ForEach(r.habits, id: \.name) { h in
+                    // El nombre cede: en la tarjeta estrecha (panel Hoy abierto) se aplastaba el «2/7» y la fila crecía.
                     HStack(spacing: 10) {
-                        Text(h.name).frame(width: 90, alignment: .leading)
+                        Text(h.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                         HStack(spacing: 6) {
                             ForEach(0..<7, id: \.self) { d in
                                 Button { store.toggleHabit(key: key, habit: h.name, day: d) } label: {
@@ -393,16 +372,18 @@ struct InicioView: View {
                                 }.buttonStyle(.plain).help("Marcar o desmarcar")
                             }
                         }
-                        Spacer()
-                        Text("\(h.count)/7").monospacedDigit().foregroundStyle(.secondary)
+                        Text("\(h.count)/7").monospacedDigit().foregroundStyle(.secondary).fixedSize()
                     }
                 }
-                HStack(spacing: 6) {
-                    Spacer().frame(width: 100)
-                    ForEach(["L", "M", "X", "J", "V", "S", "D"], id: \.self) { Text($0).font(.caption2).foregroundStyle(.secondary).frame(width: 16) }
+                HStack(spacing: 10) {
+                    Color.clear.frame(maxWidth: .infinity).frame(height: 1)   // el hueco del nombre: cada letra, bajo su círculo
+                    HStack(spacing: 6) {
+                        ForEach(["L", "M", "X", "J", "V", "S", "D"], id: \.self) { Text($0).font(.caption2).foregroundStyle(.secondary).frame(width: 16) }
+                    }
+                    Text("0/7").monospacedDigit().fixedSize().hidden()
                 }
             } else {
-                EmptyNote("Todavía no hay revisión para esta semana.")
+                EmptyNote("Todavía no hay hábitos para esta semana.")
             }
         }
     }
@@ -423,137 +404,11 @@ struct InicioView: View {
         }
     }
 
-    // MARK: Vehículo, dinero, viajes y lecturas
-
-    private var vehiculoCard: some View {
-        let v = store.vehiculo
-        let today = DayKey.today()
-        let alerts = store.vehiculoAlerts(today: today)
-        return Card(title: v.name, icon: "car", actionTitle: "Abrir", action: { go(.vehiculo) }) {
-            if let km = v.currentKm { Label(Vehiculo.kmText(km), systemImage: "gauge.with.dots.needle.50percent") }
-            ForEach(alerts.prefix(3)) { a in
-                Label(a.text.replacingOccurrences(of: "\(v.name): ", with: ""), systemImage: a.level == .urgent ? "exclamationmark.triangle.fill" : "calendar")
-                    .foregroundStyle(a.level == .urgent ? Brand.warn : .primary)
-            }
-            if alerts.isEmpty {
-                if let d = v.dues.first(where: { $0.date >= today }) {
-                    Label("\(d.name): \(DayKey.dmy(d.date)) (\(relativeDays(DayKey.days(from: today, to: d.date))))", systemImage: "calendar").foregroundStyle(.secondary)
-                } else { Label("Sin fechas ni mantenimiento pendientes", systemImage: "checkmark.seal").foregroundStyle(.secondary) }
-            }
-        }
-    }
-
-    private var suscripcionesCard: some View {
-        let s = store.suscripciones
-        let today = DayKey.today()
-        return Card(title: "Suscripciones", icon: "repeat", actionTitle: "Abrir", action: { go(.suscripciones) }) {
-            if s.items.isEmpty { Label("Aún no hay ninguna", systemImage: "tray").foregroundStyle(.secondary) } else {
-                HStack(spacing: 22) {
-                    macro("al mes", Money.format(s.monthlyTotal), Brand.violet)
-                    macro("al año", Money.format(s.yearlyTotal), Brand.info)
-                }
-                ForEach(s.upcoming(today: today).prefix(3), id: \.item.id) { entry in
-                    Label("\(entry.item.name): \(Money.exact(entry.item.amount)) \(relativeDays(DayKey.days(from: today, to: entry.date)))", systemImage: entry.item.status == .trial ? "hourglass" : "calendar")
-                        .foregroundStyle(entry.item.status == .trial ? Brand.warn : .primary)
-                }
-            }
-        }
-    }
-
-    private var prestamosCard: some View {
-        let p = store.prestamos
-        let today = DayKey.today()
-        let open = p.statuses(today: today).filter { !$0.isPaidOff }
-        return Card(title: "Préstamos y deudas", icon: "creditcard.and.123", actionTitle: "Abrir", action: { go(.prestamos) }) {
-            if open.isEmpty { Label(p.loans.isEmpty ? "Aún no hay ninguno" : "Todo pagado", systemImage: p.loans.isEmpty ? "tray" : "checkmark.seal").foregroundStyle(.secondary) } else {
-                HStack(spacing: 22) {
-                    macro("debes", Money.format(p.totalRemaining(today: today)), Brand.bad)
-                    macro("cuotas al mes", Money.format(p.monthlyInstallments(today: today)), Brand.amber)
-                }
-                ForEach(open.prefix(3)) { s in
-                    Label(s.loan.name + (s.nextDue.map { ": cuota \(relativeDays(DayKey.days(from: today, to: $0)))" } ?? ": quedan \(Money.exact(s.remaining))"), systemImage: s.missed ? "exclamationmark.triangle.fill" : "calendar")
-                        .foregroundStyle(s.missed ? Brand.warn : .primary)
-                }
-            }
-        }
-    }
-
-    private var viajesCard: some View {
-        let v = store.viajes
-        let today = DayKey.today()
-        let trips = v.upcoming(today: today)
-        return Card(title: "Viajes", icon: "airplane", actionTitle: "Abrir", action: { go(.viajes) }) {
-            if trips.isEmpty { Label("Ningún viaje por venir", systemImage: "tray").foregroundStyle(.secondary) }
-            ForEach(trips.prefix(3)) { t in
-                VStack(alignment: .leading, spacing: 2) {
-                    Label(t.name + (t.start.map { v.isOngoing(t, today: today) ? " · en curso" : " · \(relativeDays(DayKey.days(from: today, to: $0)))" } ?? ""), systemImage: "airplane.departure")
-                    if t.budget > 0 { Text("\(Money.exact(v.spent(t))) de \(Money.exact(t.budget))").font(.callout).foregroundStyle(v.spent(t) > t.budget ? Brand.bad : .secondary) }
-                }
-            }
-        }
-    }
-
-    private var lecturasCard: some View {
-        let l = store.lecturas
-        let year = DayKey.calendar().component(.year, from: DayKey.today())
-        let done = l.finished(in: year).count
-        return Card(title: "Lecturas", icon: "book", actionTitle: "Abrir", action: { go(.lecturas) }) {
-            if l.books.isEmpty { Label("Aún no hay libros", systemImage: "tray").foregroundStyle(.secondary) } else {
-                Label(l.goal > 0 ? "\(done) de \(l.goal) este año" : "\(plural(done, "libro", "libros")) este año", systemImage: "checkmark.seal")
-                if l.goal > 0 { ProgressView(value: Double(min(done, l.goal)), total: Double(l.goal)).tint(Brand.accent) }
-                ForEach(l.reading.prefix(2)) { b in Label(b.title, systemImage: "book").foregroundStyle(.secondary) }
-            }
-        }
-    }
-
-    private var tramitesCard: some View {
-        let d = store.tramites
-        let today = DayKey.today()
-        let soon = d.pendingProcedures.prefix(3)
-        let renewals = d.insurances.compactMap { i in i.nextRenewal(from: today).map { (i.name, $0) } }.sorted { $0.1 < $1.1 }.prefix(2)
-        return Card(title: "Trámites y seguros", icon: "building.columns", actionTitle: "Abrir", action: { go(.tramites) }) {
-            if soon.isEmpty && renewals.isEmpty { Label("Sin plazos ni renovaciones", systemImage: "checkmark.seal").foregroundStyle(.secondary) }
-            ForEach(Array(soon), id: \.procedure.id) { e in
-                let n = DayKey.days(from: today, to: e.due)
-                Label("\(e.procedure.name): \(n < 0 ? "venció " + relativeDays(n) : relativeDays(n))", systemImage: n < 0 ? "exclamationmark.triangle.fill" : "calendar")
-                    .foregroundStyle(n < 0 ? Brand.bad : n <= 30 ? Brand.warn : .primary)
-            }
-            ForEach(Array(renewals), id: \.0) { name, date in
-                Label("Seguro de \(name): renueva \(relativeDays(DayKey.days(from: today, to: date)))", systemImage: "shield.lefthalf.filled").foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    /// Cómo va el mes en Gastos y el próximo pago fijo sin marcar.
-    private var gastosCard: some View {
-        let month = Budget.monthKey(DayKey.today())
-        return Card(title: "Gastos", icon: "creditcard", actionTitle: "Abrir", action: { go(.gastos) }) {
-            if let b = store.budget(month) {
-                let s = BudgetStatus(b)
-                HStack(spacing: 22) {
-                    macro("hoy puedes", Money.format(s.leftToday), s.leftToday > 0 ? Brand.accent : Brand.bad)
-                    macro(s.endTitle.lowercased(), s.endValue, s.endLeft < 0 ? Brand.bad : Brand.info)
-                    macro("gastado", Money.format(b.spent), Brand.amber)
-                }
-                let day = DayKey.calendar().component(.day, from: DayKey.today())
-                if let next = b.lines.filter({ !$0.isDiscretionary && $0.isDue(month) && !$0.paid && b.real($0) == 0 && ($0.day ?? 0) >= day && $0.planned > 0 })
-                    .min(by: { ($0.day ?? 99) < ($1.day ?? 99) }), let d = next.day {
-                    Label("Próximo pago: \(next.name), \(Money.format(next.planned)) el día \(d)", systemImage: "calendar").font(.callout).foregroundStyle(.secondary)
-                }
-            } else if let near = store.nearestBudgetMonth(to: month) {
-                EmptyNote("Sin presupuesto de \(Budget.title(month).lowercased()).", icon: "creditcard")
-                Button("Ver \(Budget.title(near).lowercased())") { store.pendingGastosMonth = near; go(.gastos) }.buttonStyle(.accentLink)
-            } else {
-                EmptyNote("Sin presupuesto este mes.", icon: "creditcard")
-            }
-        }
-    }
-
     private var nutritionCard: some View {
         let p = store.plan
         return Card(title: "Plan nutricional", icon: "fork.knife", actionTitle: "Abrir", action: { go(.nutricion) }) {
             if p.kcal > 0 {
-                HStack(spacing: 22) {
+                HStack(spacing: 14) {
                     macro("kcal", fmt(p.kcal, 0), Brand.accent)
                     macro("proteína", fmt(p.protein, 0, unit: " g"), Brand.info)
                     macro("hidratos", fmt(p.carbs, 0, unit: " g"), Brand.amber)
@@ -568,8 +423,8 @@ struct InicioView: View {
 
     private func macro(_ label: String, _ value: String, _ color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit()
-            HStack(spacing: 5) { Circle().fill(color).frame(width: 8, height: 8); Text(label).font(.caption).foregroundStyle(.secondary) }
+            Text(value).font(.system(size: 24, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
+            HStack(spacing: 5) { Circle().fill(color).frame(width: 8, height: 8); Text(label).font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize() }
         }
     }
 }

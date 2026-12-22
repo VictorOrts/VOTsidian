@@ -1,10 +1,10 @@
 import SwiftUI
 
+/// El `rawValue` se guarda (última pantalla, fijadas): no se cambia aunque cambie el nombre, que da `store.title(_:)`.
 enum Screen: String, CaseIterable, Identifiable, Codable, Sendable {
-    case inicio = "Inicio", dia = "Mi día", tareas = "Tareas", calendario = "Calendario", planificar = "Planificar semana", semana = "Revisión semanal", mes = "Revisión mensual", proyectos = "Proyectos", objetivos = "Objetivos"
+    case inicio = "Inicio", dia = "Mi día", tareas = "Tareas", calendario = "Calendario", planificar = "Planificar semana", semana = "Revisión semanal", mes = "Revisión mensual", proyectos = "Proyectos"
     case peso = "Peso", nutricion = "Plan nutricional", medicacion = "Medicación", salud = "Salud y médicos", correlaciones = "Correlaciones"
-    case casa = "Casa", compra = "Compra", moda = "Moda", mascota = "Mascota", vehiculo = "Vehículo", personas = "Personas", documentos = "Documentos", finanzas = "Finanzas", gastos = "Gastos"
-    case suscripciones = "Suscripciones", prestamos = "Préstamos", lecturas = "Lecturas", viajes = "Viajes", tramites = "Trámites y seguros"
+    case casa = "Casa", compra = "Compra", moda = "Moda", mascota = "Mascota", personas = "Personas", documentos = "Documentos"
     case notas = "Notas", bases = "Bases", grafo = "Grafo", lienzo = "Lienzo", enlaces = "Enlaces rotos", avisos = "Avisos", ajustes = "Ajustes"
     var id: String { rawValue }
     var icon: String {
@@ -17,7 +17,6 @@ enum Screen: String, CaseIterable, Identifiable, Codable, Sendable {
         case .semana: "calendar.badge.checkmark"
         case .mes: "calendar.badge.clock"
         case .proyectos: "folder"
-        case .objetivos: "target"
         case .peso: "scalemass"
         case .nutricion: "fork.knife"
         case .medicacion: "syringe"
@@ -28,16 +27,8 @@ enum Screen: String, CaseIterable, Identifiable, Codable, Sendable {
         case .compra: "cart"
         case .moda: "tshirt"
         case .mascota: "pawprint"
-        case .vehiculo: "car"
-        case .suscripciones: "repeat"
-        case .prestamos: "creditcard.and.123"
-        case .lecturas: "book"
-        case .viajes: "airplane"
-        case .tramites: "building.columns"
         case .personas: "person.2"
         case .documentos: "doc.on.doc"
-        case .finanzas: "eurosign.circle"
-        case .gastos: "creditcard"
         case .notas: "doc.text"
         case .bases: "square.grid.3x3"
         case .grafo: "point.3.connected.trianglepath.dotted"
@@ -63,11 +54,9 @@ extension Screen {
     }
 
     static let sections = [
-        SidebarSection(title: "Día a día", color: Brand.accent, screens: [.dia, .calendario, .semana, .mes, .proyectos, .objetivos]),
+        SidebarSection(title: "Día a día", color: Brand.accent, screens: [.dia, .calendario, .semana, .mes, .proyectos]),
         SidebarSection(title: "Cuerpo", color: Brand.violet, screens: [.peso, .nutricion, .medicacion, .salud, .correlaciones]),
-        SidebarSection(title: "Dinero", color: Brand.sky, screens: [.finanzas, .gastos, .suscripciones, .prestamos]),
-        SidebarSection(title: "Hogar y vida", color: Brand.amber, screens: [.casa, .compra, .moda, .mascota, .vehiculo, .personas, .documentos, .tramites]),
-        SidebarSection(title: "Ocio", color: Brand.rose, screens: [.viajes, .lecturas]),
+        SidebarSection(title: "Hogar y vida", color: Brand.amber, screens: [.casa, .compra, .moda, .mascota, .personas, .documentos]),
         SidebarSection(title: "Conocimiento", color: Brand.info, screens: [.notas, .bases, .grafo, .lienzo, .enlaces]),
         SidebarSection(title: "Sistema", color: Brand.slate, screens: [.avisos, .ajustes]),
     ]
@@ -155,7 +144,7 @@ struct ContentView: View {
                         HoyPanel().frame(width: 300).transition(.move(edge: .trailing))
                     }
                 }
-                // Con el panel (300), la pantalla se queda en 700 pt o más: Medicación, Vehículo, Lecturas, Trámites o Inicio no caben en
+                // Con el panel (300), la pantalla se queda en 700 pt o más: Medicación o Inicio no caben en
                 // menos y se cortaban por los dos lados (lo comprueba `screensFitBesideTheTodayPanel`).
                 .onGeometryChange(for: Bool.self) { $0.size.width >= 1000 } action: { wide = $0 }
                 .navigationTitle(Screen.agendaModes.contains(current) ? "Agenda" : store.title(current))
@@ -293,7 +282,6 @@ struct ScreenView: View {
         case .semana: SemanaView()
         case .mes: MesView()
         case .proyectos: ProyectosView()
-        case .objetivos: ObjetivosView()
         case .peso: PesoView()
         case .nutricion: NutricionView()
         case .medicacion: MedicacionView()
@@ -304,16 +292,8 @@ struct ScreenView: View {
         case .compra: CompraView()
         case .moda: ModaView()
         case .mascota: MascotaView()
-        case .vehiculo: VehiculoView()
-        case .suscripciones: SuscripcionesView()
-        case .prestamos: PrestamosView()
-        case .lecturas: LecturasView()
-        case .viajes: ViajesView()
-        case .tramites: TramitesView()
         case .personas: PersonasView()
         case .documentos: DocumentosView()
-        case .finanzas: FinanzasView()
-        case .gastos: GastosView()
         case .notas: NotasView()
         case .bases: BasesView()
         case .grafo: GrafoView()

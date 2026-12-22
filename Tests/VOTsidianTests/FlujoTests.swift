@@ -23,14 +23,11 @@ import Testing
     #expect(g("peso 101,2")?.command == .weight(101.2, today))
     #expect(g("compra leche y pan")?.command == .shopping(["leche", "pan"]))
     #expect(g("cita dentista el 29/10 a las 17:30")?.command == .appointment("dentista", DayKey.date("2026-10-29")!, 1050))
-    // un importe en euros es un gasto; un número suelto, no
-    if case .expense(let e)? = g("22 € cena con Ana")?.command { #expect(e.amount == 22) } else { Issue.record("no es gasto") }
-    if case .expense? = g("gasolina 48 euros")?.command {} else { Issue.record("«48 euros» no es gasto") }
-    if case .task? = g("revisar 3 facturas")?.command {} else { Issue.record("un número suelto no es gasto") }
+    // el dinero ya no es cosa de la app: una frase con euros es una tarea
+    if case .task(let p)? = g("pagar 22 € a Ana")?.command { #expect(p.text == "pagar 22 € a Ana") } else { Issue.record("no es tarea") }
     // en los campos de tareas todo es tarea: «compra …» no va a la lista de la compra
     if case .task(let p)? = g("compra regalo para Ana el viernes", tasksOnly: true)?.command { #expect(p.text.hasPrefix("compra regalo")) } else { Issue.record("no es tarea") }
     #expect(g("   ") == nil && g("") == nil)
-    #expect(Capture.looksLikeMoney("12,50€") && Capture.looksLikeMoney("pagué 30 euros") && !Capture.looksLikeMoney("3 eurovisiones"))
 }
 
 @MainActor @Test func captureSavesWhatItShows() throws {
@@ -45,15 +42,15 @@ import Testing
     let store = Store(root: try syntheticVault())
     store.screen = .inicio
     store.backStack = []; store.forwardStack = []; store.syncHistoryFlags()
-    store.screen = .gastos
-    store.screen = .vehiculo
+    store.screen = .casa
+    store.screen = .mascota
     #expect(store.canGoBack && !store.canGoForward)
     store.goBack()
-    #expect(store.screen == .gastos && store.canGoForward)
+    #expect(store.screen == .casa && store.canGoForward)
     store.goBack()
     #expect(store.screen == .inicio && !store.canGoBack)
     store.goForward()
-    #expect(store.screen == .gastos)
+    #expect(store.screen == .casa)
     store.screen = .notas   // ir a otra pantalla borra lo de «adelante»
     #expect(!store.canGoForward)
     // cambiar de modo dentro de la Agenda no llena el historial
@@ -63,7 +60,7 @@ import Testing
     store.screen = .planificar
     #expect(store.backStack.count == depth)
     // la Agenda vuelve a su último modo
-    store.screen = .gastos
+    store.screen = .casa
     store.go(.dia)
     #expect(store.screen == .planificar)
 }
@@ -71,22 +68,22 @@ import Testing
 @Test func pinsAreStableAndUnique() {
     #expect(Pins.parse(Pins.standard) == [.dia, .calendario, .notas])
     // los modos de la Agenda son la Agenda; Inicio no se fija; sin repetidos ni nombres desconocidos
-    #expect(Pins.parse("Tareas|Mi día|Inicio|Gastos|Gastos|Nada") == [.dia, .gastos])
-    let added = Pins.toggled(Pins.standard, .vehiculo)
-    #expect(Pins.parse(added) == [.dia, .calendario, .notas, .vehiculo])
-    #expect(Pins.parse(Pins.toggled(added, .planificar)) == [.calendario, .notas, .vehiculo])
+    #expect(Pins.parse("Tareas|Mi día|Inicio|Casa|Casa|Nada") == [.dia, .casa])
+    let added = Pins.toggled(Pins.standard, .mascota)
+    #expect(Pins.parse(added) == [.dia, .calendario, .notas, .mascota])
+    #expect(Pins.parse(Pins.toggled(added, .planificar)) == [.calendario, .notas, .mascota])
 }
 
 @MainActor @Test func linksOpenBesideWhenThePanelIsShown() throws {
     let store = Store(root: try syntheticVault())
-    store.screen = .gastos
+    store.screen = .casa
     _ = store.open(link: URL(string: "votsidian://note/B")!, peek: true)
-    #expect(store.peekNote == "Notas/B.md" && store.screen == .gastos && store.pendingNote == nil)
+    #expect(store.peekNote == "Notas/B.md" && store.screen == .casa && store.pendingNote == nil)
     _ = store.open(link: URL(string: "votsidian://note/A")!)
     #expect(store.pendingNote == "Notas/A.md")
     // una nota con pantalla propia sigue abriendo su pantalla
-    _ = store.open(link: URL(string: "votsidian://note/Vehículo")!, peek: true)
-    #expect(store.screen == .vehiculo)
+    _ = store.open(link: URL(string: "votsidian://note/Mascota")!, peek: true)
+    #expect(store.screen == .mascota)
 }
 
 @MainActor @Test func focusSessionsEndAndCanBeStopped() async throws {
@@ -124,13 +121,13 @@ import Testing
     let store = Store(root: try syntheticVault())
     store.screen = .inicio
     store.backStack = []; store.forwardStack = []; store.syncHistoryFlags()
-    store.screen = .vehiculo
-    store.screen = .gastos
+    store.screen = .mascota
+    store.screen = .casa
     store.screen = .notas
-    store.hiddenModules.insert(.finanzas)   // Gastos ya no se ve: Atrás la salta
+    store.hiddenModules.insert(.casa)   // Casa ya no se ve: Atrás la salta
     store.goBack()
-    #expect(store.screen == .vehiculo)
-    store.hiddenModules.insert(.vehiculo)
+    #expect(store.screen == .mascota)
+    store.hiddenModules.insert(.mascota)
     store.goBack()
     #expect(store.screen == .inicio)
     store.goBack()   // sin nada detrás, no se mueve
@@ -150,7 +147,7 @@ import Testing
     #expect(!store.agendaCache.isEmpty && store.today == today)
     let tomorrow = DayKey.adding(days: 1, to: today)
     store.checkDayChange(now: tomorrow)
-    #expect(store.today == tomorrow && store.agendaCache.isEmpty && store.budgetCache.isEmpty)
+    #expect(store.today == tomorrow && store.agendaCache.isEmpty)
 }
 
 @Test func formDatesFollowTheNewDay() {

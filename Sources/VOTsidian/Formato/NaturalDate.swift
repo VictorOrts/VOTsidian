@@ -6,7 +6,7 @@ enum NaturalDate {
     private static let months = ["enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6, "julio": 7,
                                  "agosto": 8, "septiembre": 9, "setiembre": 9, "octubre": 10, "noviembre": 11, "diciembre": 12]
 
-    /// Qué se escribió, para saber cómo llevar la fecha al pasado (un gasto) cuando cae en el futuro.
+    /// Cómo se escribió la fecha: exacta, sin año, solo el día, día de la semana o relativa.
     enum Kind { case none, exact, dayMonth, dayOfMonth, weekday, relative }
 
     private static let numberWords = ["un": 1, "una": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6, "siete": 7, "ocho": 8, "nueve": 9, "diez": 10, "quince": 15]

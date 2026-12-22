@@ -19,7 +19,7 @@ struct EnlacesView: View {
                     if broken.isEmpty {
                         Label("Todos los enlaces funcionan.", systemImage: "checkmark.seal").foregroundStyle(Brand.accent)
                     } else {
-                        Text("\(broken.count) \(broken.count == 1 ? "enlace no lleva" : "enlaces no llevan") a ninguna nota. Elige la nota que querías, crea la que falta o abre la nota para corregirlo a mano.")
+                        Text("\(broken.count) \(broken.count == 1 ? "enlace no lleva" : "enlaces no llevan") a ninguna nota. Elige la nota que querías, crea la que falta o quita el enlace.")
                             .foregroundStyle(.secondary)
                         HStack {
                             Button("Reparar los que tienen sugerencia clara") { repairMessage = "Reparados: \(store.repairLinks())" }
@@ -64,6 +64,7 @@ struct EnlacesView: View {
                     .tint(c == b.suggestion ? Brand.accent : nil)
             }
             Spacer()
+            Button("Quitar enlace") { store.removeLink(b) }.help("Deja «\(b.target)» como texto. Se puede deshacer.")
             Button("Crear nota") { store.createMissingNote(b) }.help("Crea «\(b.target)» en la misma carpeta")
         }
     }

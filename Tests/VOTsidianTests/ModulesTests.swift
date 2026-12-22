@@ -15,7 +15,7 @@ private func starter(_ key: String, name: String? = nil) throws -> String { try 
     // cada pantalla está en un solo módulo; las de la base no tienen módulo
     let screens = Module.allCases.flatMap(\.screens)
     #expect(Set(screens).count == screens.count)
-    #expect(Module.of(.tareas) == nil && Module.of(.gastos) == .finanzas && Module.of(.mascota) == .mascota)
+    #expect(Module.of(.tareas) == nil && Module.of(.correlaciones) == .peso && Module.of(.mascota) == .mascota)
 }
 
 @Test func emptyTemplatesTakeTheFirstEntry() throws {
@@ -49,17 +49,12 @@ private func starter(_ key: String, name: String? = nil) throws -> String { try 
     // plan: tres comidas sin números todavía, y la cabecera que la pantalla salta
     let plan = Parse.plan(try starter("plan"))
     #expect(plan.meals.count == 4 && plan.meals[0][0] == "Comida" && plan.kcal == 0)
-    // personas, documentos, objetivos, ropa, medidas
+    // personas, documentos, ropa, medidas
     #expect(Parse.people(try starter("personas")).table != nil)
     #expect(Parse.tables(try starter("documentos")).filter { $0.col("caduca") != nil }.count == 2)
-    #expect(Parse.tables(try starter("objetivos")).contains { $0.col("objetivo") != nil })
-    #expect(try starter("objetivos").contains("**Trimestre:**"))
     let moda = Parse.tables(try starter("moda"))
     #expect(moda.contains { MD.fold($0.title).contains("por comprar") && $0.col("estado") != nil } && moda.contains { MD.fold($0.title) == "armario" })
     #expect(Measures.parse(try starter("medidas")).table != nil)
-    // finanzas: los objetivos de ahorro son tareas de su sección
-    let fin = try #require(Edit.appendToSection(try starter("finanzas"), section: "Objetivos de ahorro y pagos", line: "- [ ] Fondo de 3 meses"))
-    #expect(Parse.tasks(fin, file: "x").count == 1)
     // ninguna plantilla trae tareas ni enlaces rotos de ejemplo
     for m in Module.allCases {
         for k in m.files {
@@ -83,14 +78,14 @@ private func starter(_ key: String, name: String? = nil) throws -> String { try 
     let root = tmp.appendingPathComponent("Mis notas")   // aún no existe
     let store = Store(root: root, backups: tmp.appendingPathComponent("Copias"))
     #expect(!store.isValid && store.looksNew && !store.modulesConfigured)
-    store.setUp(modules: [.peso, .mascota, .finanzas], petName: "Luna")
+    store.setUp(modules: [.peso, .mascota, .compra], petName: "Luna")
     defer { UserDefaults.standard.removeObject(forKey: "starterPet") }
     #expect(store.isValid && store.modulesConfigured && !store.looksNew)
-    #expect(store.exists(VaultPath.peso) && store.exists(VaultPath.mascota) && store.exists(VaultPath.finanzas) && store.exists(VaultPath.inbox))
+    #expect(store.exists(VaultPath.peso) && store.exists(VaultPath.mascota) && store.exists(VaultPath.compra) && store.exists(VaultPath.inbox))
     #expect(!store.exists(VaultPath.casa) && !store.exists(VaultPath.medicacion))
-    #expect(store.hiddenModules == Set(Module.allCases).subtracting([.peso, .mascota, .finanzas]))
+    #expect(store.hiddenModules == Set(Module.allCases).subtracting([.peso, .mascota, .compra]))
     #expect(store.title(.mascota) == "Luna" && store.title(.medicacion) == "Medicación" && store.title(.tareas) == "Tareas")
-    #expect(store.isVisible(.peso) && store.isVisible(.gastos) && !store.isVisible(.casa) && store.isVisible(.notas))
+    #expect(store.isVisible(.peso) && store.isVisible(.compra) && !store.isVisible(.casa) && store.isVisible(.notas))
     #expect(store.undoStack.isEmpty)   // crear las notas del principio no es un cambio que deshacer
     // volver a pasar por el asistente no pisa lo que ya hay
     store.addWeight(date: DayKey.today(), kg: 80, note: "")
@@ -161,13 +156,3 @@ private func starter(_ key: String, name: String? = nil) throws -> String { try 
     #expect(layout.items.count == HomeCard.allCases.count)   // las que faltan se añaden al final, visibles
 }
 
-@MainActor @Test func monthlyReviewIsRemindedAtTheEndOfTheMonth() throws {
-    let store = Store(root: try syntheticVault())
-    let ev = ICS.events(ReminderSources(), plan: ReminderPlan(), today: try #require(DayKey.date("2026-10-12")))
-    #expect(ev.first { $0.uid == "revision-mensual" }.map { DayKey.string($0.start) } == "2026-10-31")
-    func says(_ d: String) throws -> Bool { store.alerts(today: try #require(DayKey.date(d))).contains { $0.text.hasPrefix("Revisión mensual de") } }
-    #expect(try !says("2026-10-20"))
-    #expect(try says("2026-10-30") && says("2026-11-02"))   // también los primeros días del mes siguiente
-    #expect(store.alerts(today: try #require(DayKey.date("2026-11-02"))).contains { $0.text == "Revisión mensual de octubre de 2026 sin hacer" })
-    #expect(try !says("2026-11-05"))
-}

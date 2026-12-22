@@ -7,8 +7,8 @@ import Testing
 // MARK: - Benchmark: una carpeta como la de alguien que lleva 3 años usando la app
 //
 // No corre en la suite normal: `VOT_BENCH=1 swift test -c release --filter heavyUserBenchmark` imprime cuánto tarda cargar,
-// recargar, editar, calcular avisos y pintar cada pantalla con 2.200 notas, miles de filas de peso y tomas, 36 meses de
-// gastos y los módulos llenos. Sirve para comparar antes y después de un cambio.
+// recargar, editar, calcular avisos y pintar cada pantalla con 2.200 notas, miles de filas de peso y tomas y 3 años de
+// hábitos. Sirve para comparar antes y después de un cambio.
 @MainActor @Test func heavyUserBenchmark() throws {
     guard ProcessInfo.processInfo.environment["VOT_BENCH"] != nil else { return }
     let fm = FileManager.default
@@ -24,16 +24,9 @@ import Testing
     try w(VaultPath.peso, "---\nobjetivo_peso_kg: 80\n---\n| Fecha | Peso (kg) | Notas |\n| :-- | :-: | :-- |\n" + days.enumerated().map { "| \(DayKey.dmy($1)) | \(110 - Double($0) / 40) | |" }.joined(separator: "\n") + "\n")
     try w(VaultPath.medicacion, "## Medicamentos\n\n| Medicamento | Dosis | Forma | Cada | Horas |\n| - | - | - | - | - |\n| A | 1 mg | Pastilla | 1 | 09:00, 21:00 |\n| B | 0,5 mg | Inyección | 7 | |\n| C | 400 mg | Pastilla | Si hace falta | |\n\n## Registro\n\n| Fecha | Medicamento | Dosis | Zona | Notas |\n| - | - | - | - | - |\n"
           + days.suffix(730).flatMap { d in ["| \(DayKey.string(d)) | A | 1 mg | | |", "| \(DayKey.string(d)) | A | 1 mg | | |"] }.joined(separator: "\n") + "\n")
-    for m in 0..<36 { let d = DayKey.calendar().date(byAdding: .month, value: -m, to: today)!; try w("Finanzas/Gastos/\(Budget.monthKey(d)).md", gastosFixture(d, full: m > 0)) }
-    for k in 0..<156 { let d = DayKey.adding(days: -7 * k, to: today); try w("\(VaultPath.revisiones)/\(DayKey.weekKey(d)).md", weekFixture) }
+    for k in 0..<156 { let d = DayKey.adding(days: -7 * k, to: today); try w("\(VaultPath.revisiones)/Revisión semanal \(DayKey.weekKey(d)).md", weekFixture) }
     for d in days.suffix(1000) { try w("Diario/\(DayKey.string(d)).md", "---\nsueno_h: 7\n---\n# Día\n\n- algo que pasó\n") }
     for f in 0..<20 { for n in 0..<50 { try w("Carpeta \(f)/Nota \(f)-\(n).md", "---\ntipo: nota\n---\n# Nota\n" + String(repeating: "lorem ipsum dolor ", count: 80) + "\n- [ ] Tarea \(f)-\(n) 📅 \(DayKey.string(DayKey.adding(days: n, to: today)))\n[[Nota \(f)-\((n + 1) % 50)]]\n") } }
-    try w(VaultPath.vehiculo, vehiculoFixture + "\n" + (0..<300).map { "| \(DayKey.string(DayKey.adding(days: -3 * $0, to: today))) | \(114_000 - 300 * $0) | 40 | 60 € |" }.joined(separator: "\n"))
-    try w(VaultPath.suscripciones, "## Servicios\n\n| Servicio | Importe | Cada | Próximo cobro | Partida | Estado |\n| - | - | - | - | - | - |\n" + (0..<30).map { "| S\($0) | 9,99 € | Mensual | 2025-0\($0 % 9 + 1)-1\($0 % 9) | | Activa |" }.joined(separator: "\n"))
-    try w(VaultPath.prestamos, prestamosFixture + (0..<100).map { "| \(DayKey.string(DayKey.adding(days: -30 * $0, to: today))) | Coche | 50 | |" }.joined(separator: "\n"))
-    try w(VaultPath.lecturas, "---\nobjetivo_anual: 20\n---\n## Libros\n\n| Título | Autor | Estado | Empezado | Terminado | Nota | Páginas |\n| - | - | - | - | - | - | - |\n" + (0..<300).map { "| Libro \($0) | A | Terminado | \(DayKey.string(DayKey.adding(days: -3 * $0 - 10, to: today))) | \(DayKey.string(DayKey.adding(days: -3 * $0, to: today))) | 4 | 300 |" }.joined(separator: "\n"))
-    try w(VaultPath.viajes, "## Destinos\n\n| Destino | Salida | Vuelta | Presupuesto | Estado |\n| - | - | - | - | - |\n" + (0..<40).map { "| V\($0) | \(DayKey.string(DayKey.adding(days: 30 * $0 - 600, to: today))) | \(DayKey.string(DayKey.adding(days: 30 * $0 - 595, to: today))) | 800 | Reservado |" }.joined(separator: "\n")
-          + "\n\n## Gastos del viaje\n\n| Fecha | Viaje | Concepto | Importe |\n| - | - | - | - |\n" + (0..<400).map { "| \(DayKey.string(today)) | V\($0 % 40) | c | 10 |" }.joined(separator: "\n"))
     try w(VaultPath.personas, "| Persona | Relación | Cumpleaños | Última vez |\n| - | - | - | - |\n" + (0..<200).map { "| P\($0) | amigo | 1990-\(String(format: "%02d", $0 % 12 + 1))-\(String(format: "%02d", $0 % 28 + 1)) | 2026-01-01 |" }.joined(separator: "\n"))
 
     let clock = ContinuousClock()
@@ -66,21 +59,15 @@ import Testing
     t("recarga de medicación") { store.reload(changed: [VaultPath.medicacion]) }
     t("recarga de una nota normal") { store.reload(changed: ["Carpeta 0/Nota 0-0.md"]) }
     t("alerts()") { _ = store.alerts() }
-    t("· budgetAlerts") { _ = store.budgetAlerts() }
-    t("· upcomingPayments") { _ = store.upcomingPayments() }
     t("· conflictCopies") { _ = store.conflictCopies }
     t("· daysSinceLastBackup") { _ = store.daysSinceLastBackup() }
-    t("· budgetMonths") { _ = store.budgetMonths }
     t("· medicación") { _ = (store.medicacion.active(on: today), store.medicacion.pending(today: today)) }
-    t("· módulos") { _ = (store.vehiculoAlerts(), store.suscripcionAlerts(), store.prestamoAlerts(), store.viajeAlerts(), store.tramiteAlerts()) }
-    t("· revisión mensual") { _ = store.monthReview(Budget.monthKey(today)) }
     t("refreshPublished") { store.refreshPublished() }
     t("alerts() x10") { for _ in 0..<10 { _ = store.alerts() } }
     t("sidebarCounts()") { _ = store.sidebarCounts() }
     t("agenda mes frío") { _ = store.agenda(from: today, to: DayKey.adding(days: 42, to: today)) }
     t("reminderSources+ICS") { _ = ICS.events(store.reminderSources(), plan: store.reminderPlan()) }
     t("ICS→EventKit specs") { _ = ICS.events(store.reminderSources(), plan: store.reminderPlan()).map(CalendarEventSpec.init) }
-    t("budgetYear") { _ = store.budgetYear(DayKey.calendar().component(.year, from: today)) }
     t("búsqueda ⌘K (todas las notas)") { let q = SearchQuery.parse("lorem tarea"); _ = store.notes.filter { SearchEngine.matches(MD.fold(store.read($0.path)), q) } }
     t("brokenLinks") { _ = store.brokenLinks() }
     t("exportar CSV") { _ = try? store.exportData(to: tmp.appendingPathComponent("E")) }
@@ -112,7 +99,7 @@ import Testing
         unsetenv("VOT_EDIT")
         return
     }
-    // `VOT_BENCH_SCREEN=viajes`: pinta esa pantalla una y otra vez durante 20 s, para perfilarla con `sample`.
+    // `VOT_BENCH_SCREEN=calendario`: pinta esa pantalla una y otra vez durante 20 s, para perfilarla con `sample`.
     if let only = ProcessInfo.processInfo.environment["VOT_BENCH_SCREEN"], let screen = Screen.allCases.first(where: { String(describing: $0) == only }) {
         store.screen = screen
         let end = Date().addingTimeInterval(20)
@@ -133,7 +120,7 @@ import Testing
             paint("panel Hoy tras marcar una tarea", HoyPanel())
         }
         t("captura: una pulsación") { _ = Capture.interpret("llamar al dentista el viernes a las 17:30 durante 1h cada mes urgente", tasksOnly: true) }
-        t("captura universal: una pulsación") { _ = Capture.interpret("22 € cena con Ana el viernes", categories: store.expenseCategories, people: store.people.map(\.name), learned: store.expenseLearned) }
+        t("captura universal: una pulsación") { _ = Capture.interpret("cita dentista el viernes a las 10") }
         let long = String(repeating: "revisar el viernes a las 10 y llamar mañana ", count: 120)
         t("captura: frase de \(long.count) letras") { _ = Capture.interpret(long, tasksOnly: true) }
         try w("Grande/Enorme.md", (0..<20_000).map { "- [ ] línea \($0) con [[Nota 1-\($0 % 50)]] y **negrita**" }.joined(separator: "\n"))
@@ -149,8 +136,7 @@ import Testing
     UserDefaults.standard.removeObject(forKey: "inicioLayout")
     paint("Avisos", RemindersView()); paint("Calendario", CalendarioView()); paint("Mi día", MiDiaView());
     UserDefaults.standard.set(true, forKey: "calendarWeek"); paint("Calendario semana", CalendarioView()); UserDefaults.standard.removeObject(forKey: "calendarWeek"); paint("Peso", PesoView()); paint("Correlaciones", CorrelacionesView())
-    paint("Medicación", MedicacionView()); paint("Gastos", GastosView()); paint("Finanzas", FinanzasView()); paint("Semana", SemanaView()); paint("Mes", MesView())
-    paint("Vehículo", VehiculoView()); paint("Suscripciones", SuscripcionesView()); paint("Préstamos", PrestamosView()); paint("Lecturas", LecturasView()); paint("Viajes", ViajesView())
+    paint("Medicación", MedicacionView()); paint("Semana", SemanaView()); paint("Mes", MesView())
     paint("Notas", NotasView()); paint("Bases", BasesView()); paint("Grafo", GrafoView()); paint("Personas", PersonasView()); paint("Tareas", TareasView()); paint("Planificar", PlanificarView())
     paint("Palette", CommandPalette()); paint("MenuBar", MenuBarPanel())
 }

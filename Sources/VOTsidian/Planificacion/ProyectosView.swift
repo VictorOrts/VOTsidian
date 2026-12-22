@@ -59,7 +59,7 @@ struct ProyectosView: View {
                             ProgressView(value: Double(r.done), total: Double(total)).tint(Brand.accent)
                             Text("\(r.done) de \(total) tareas hechas").font(.caption).foregroundStyle(.secondary)
                         }
-                        ForEach(store.tasks(in: r.path).filter { !$0.done }.prefix(4)) { TaskRow(task: $0) }
+                        ForEach(store.tasks(in: r.path).filter { !$0.done }.prefix(4)) { TaskRow(task: $0, showNote: false) }
                     }
                 }
                 Button { showNew = true } label: { Label("Nuevo proyecto", systemImage: "plus") }.buttonStyle(.borderedProminent)

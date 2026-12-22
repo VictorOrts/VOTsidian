@@ -42,7 +42,7 @@ enum Synonyms {
         ["medico", "doctor", "consulta", "cita", "endocrino"], ["peso", "bascula", "kilos", "kg"],
         ["pinchazo", "inyeccion", "medicacion", "pastilla", "dosis"], ["casa", "hogar", "vivienda", "piso"],
         ["reforma", "obra", "obras"], ["compra", "comprar", "adquirir"], ["tarea", "pendiente"],
-        ["habito", "rutina"], ["gato", "mascota", "mascota"], ["dinero", "finanzas", "ahorro", "gasto", "pago"],
+        ["habito", "rutina", "revision semanal"], ["gato", "mascota", "mascota"], ["dinero", "finanzas", "ahorro", "gasto", "pago"],
         ["analisis", "analitica", "pruebas", "resultados"], ["ropa", "armario", "moda", "vestuario"],
         ["revision", "repaso", "balance"], ["nutricion", "dieta", "comida", "alimentacion", "menu"],
         ["objetivo", "meta"], ["cumpleanos", "cumple", "aniversario"], ["documento", "papeles", "caducidad"],

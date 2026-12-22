@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AgendaItem: Identifiable {
     enum Kind: String {
-        case task, done, appointment, dose, doseNext, weight, birthday, document, mascota, vehiculo, suscripcion, prestamo, viaje, lectura, tramite, event, shopping, diary
+        case task, done, appointment, dose, doseNext, weight, birthday, document, mascota, event, shopping, diary
         var icon: String {
             switch self {
             case .task: "circle"
@@ -13,12 +13,6 @@ struct AgendaItem: Identifiable {
             case .birthday: "gift"
             case .document: "doc.on.doc"
             case .mascota: "pawprint"
-            case .vehiculo: "car"
-            case .suscripcion: "repeat"
-            case .prestamo: "creditcard.and.123"
-            case .viaje: "airplane"
-            case .lectura: "book"
-            case .tramite: "building.columns"
             case .event: "party.popper"
             case .shopping: "bag"
             case .diary: "note.text"
@@ -34,12 +28,6 @@ struct AgendaItem: Identifiable {
             case .birthday: Brand.sky
             case .document: Brand.slate
             case .mascota: Brand.clay
-            case .vehiculo: Brand.sky
-            case .suscripcion: Brand.violet
-            case .prestamo: Brand.slate
-            case .viaje: Brand.rose
-            case .lectura: Brand.lime
-            case .tramite: Brand.amber
             case .event: Brand.rose
             case .shopping: Brand.lime
             case .diary: Brand.info
@@ -67,7 +55,6 @@ extension Store {
     func agenda(from start: Date, to end: Date) -> [String: [AgendaItem]] {
         // Aunque la caché acierte, quien pinta la agenda depende de todo lo que sale en ella (cada uno solo avisa si cambia).
         _ = (tasks, weight, medicacion, mascota, people, documents, events, noteMeta, notes, casa, hiddenModules)
-        _ = (vehiculo, suscripciones, prestamos, lecturas, viajes, tramites)
         touch(VaultPath.moda)
         let cacheKey = "\(Int(start.timeIntervalSince1970))-\(Int(end.timeIntervalSince1970))"
         if let hit = agendaCache[cacheKey] { return hit }
@@ -132,37 +119,6 @@ extension Store {
             add(AgendaItem(id: "nv\(v.line)", kind: .mascota, title: "\(mascota.name): \(v.tipo)", detail: v.detalle, date: v.date, screen: .mascota))
             if let p = v.proxima { add(AgendaItem(id: "np\(v.line)", kind: .mascota, title: "\(mascota.name): \(v.tipo.isEmpty ? "revisión" : v.tipo)", detail: "próxima", date: p, screen: .mascota)) }
         }
-        for d in vehiculo.dues { add(AgendaItem(id: "vd\(d.line)", kind: .vehiculo, title: "\(vehiculo.name): vence \(d.name)", date: d.date, screen: .vehiculo)) }
-        for s in vehiculo.services { add(AgendaItem(id: "vs\(s.line)", kind: .vehiculo, title: "\(vehiculo.name): \(s.what)", detail: s.shop, date: s.date, screen: .vehiculo)) }
-        for s in vehiculo.nextServices() {
-            if let d = s.date { add(AgendaItem(id: "vn\(s.what)", kind: .vehiculo, title: "\(vehiculo.name): toca \(s.what)", detail: "próximo", date: d, screen: .vehiculo)) }
-        }
-        for i in suscripciones.items {
-            if i.status == .trial { add(AgendaItem(id: "sp\(i.line)", kind: .suscripcion, title: "Acaba la prueba de \(i.name)", detail: Money.exact(i.amount), date: i.anchor, screen: .suscripciones)) }
-            for d in i.occurrences(from: start, to: end) {
-                add(AgendaItem(id: "su\(i.line)|\(DayKey.string(d))", kind: .suscripcion, title: "Se renueva \(i.name)", detail: Money.exact(i.amount), date: d, screen: .suscripciones))
-            }
-        }
-        for p in prestamos.payments { add(AgendaItem(id: "pp\(p.line)", kind: .prestamo, title: "Cuota de \(p.loan)", detail: Money.exact(p.amount), date: p.date, screen: .prestamos)) }
-        for s in prestamos.statuses() {
-            for d in prestamos.dueDates(s, upTo: end) { add(AgendaItem(id: "pd\(s.loan.line)|\(DayKey.string(d))", kind: .prestamo, title: "Toca la cuota de \(s.loan.name)", detail: Money.exact(s.loan.installment), date: d, screen: .prestamos)) }
-        }
-        for t in viajes.trips where !t.isClosed {
-            if let s = t.start { add(AgendaItem(id: "vj\(t.line)", kind: .viaje, title: "Viaje a \(t.name)", detail: t.end.map { "hasta el \(DayKey.dmy($0))" } ?? "", date: s, screen: .viajes)) }
-            if let e = t.end, e != t.start { add(AgendaItem(id: "vv\(t.line)", kind: .viaje, title: "Vuelta de \(t.name)", date: e, screen: .viajes)) }
-        }
-        for b in lecturas.books where b.status == .finished {
-            if let f = b.finished { add(AgendaItem(id: "lb\(b.line)", kind: .lectura, title: "Terminado: \(b.title)", detail: b.author, date: f, screen: .lecturas)) }
-        }
-        for (p, due) in tramites.pendingProcedures {
-            add(AgendaItem(id: "tp\(p.line)", kind: .tramite, title: "Plazo: \(p.name)", detail: p.amount.map(Money.exact) ?? "", date: due, screen: .tramites))
-        }
-        for p in tramites.procedures { if let d = p.done { add(AgendaItem(id: "th\(p.line)", kind: .tramite, title: "Hecho: \(p.name)", date: d, screen: .tramites)) } }
-        for i in tramites.insurances {
-            for d in i.renewals(from: start, to: end) {
-                add(AgendaItem(id: "ts\(i.line)|\(DayKey.string(d))", kind: .tramite, title: "Renueva el seguro de \(i.name)", detail: i.premium > 0 ? Money.exact(i.premium) : "", date: d, screen: .tramites))
-            }
-        }
         for e in events { add(AgendaItem(id: "e\(e.path)", kind: .event, title: e.name, date: e.date, path: e.path)) }
         for (path, m) in noteMeta where m["tipo"] == "cita_medica" {
             if let d = m["fecha"].flatMap(DayKey.date) {
@@ -223,8 +179,7 @@ extension Store {
         "tareas": .tareas, "proyectos": .proyectos, "habitos": .semana, "revision semanal": .semana, "revision mensual": .mes, "revisiones": .semana,
         "calendario": .calendario, "mi dia": .dia, "agenda": .dia, "grafo": .grafo, "lienzo": .lienzo, "canvas": .lienzo, "ajustes": .ajustes, "avisos": .avisos, "salud": .salud,
         "medicos": .salud, "analiticas": .salud, "analisis": .salud, "medico": .salud, "doctor": .salud, "inicio": .inicio,
-        "enlaces rotos": .enlaces, "gastos": .gastos, "presupuesto": .gastos, "coche": .vehiculo, "vehiculo": .vehiculo, "suscripciones": .suscripciones, "prestamos": .prestamos, "deudas": .prestamos,
-        "lecturas": .lecturas, "libros": .lecturas, "viajes": .viajes, "tramites": .tramites, "seguros": .tramites, "impuestos": .tramites,
+        "enlaces rotos": .enlaces, "resumen del mes": .mes,
     ]
 
     func screenAlias(_ name: String) -> Screen? { Store.screenAliases[MD.fold((name as NSString).lastPathComponent)] }
@@ -235,7 +190,8 @@ extension Store {
         let stems = noteKeys.stems
         let key = Store.stem(MD.fold((name as NSString).lastPathComponent))
         if let i = stems.firstIndex(of: key) { return notes[i].path }
-        guard key.count >= 4 else { return nil }
+        // Una fecha solo vale entera: `[[2026-10]]` no es la nota del día 2026-10-21.
+        guard key.count >= 4, key.contains(where: \.isLetter) else { return nil }
         let candidates = stems.indices.filter { stems[$0].hasPrefix(key) || key.hasPrefix(stems[$0]) }
         return candidates.count == 1 ? notes[candidates[0]].path : nil
     }
@@ -298,7 +254,7 @@ extension Store {
     func similarNotes(_ name: String, limit: Int = 3) -> [String] {
         let folded = MD.fold(name)
         let key = Array(folded.unicodeScalars)
-        guard !key.isEmpty else { return [] }
+        guard folded.contains(where: \.isLetter) else { return [] }
         var scored: [(name: String, score: Double)] = []
         let keys = noteKeys
         for i in keys.unique {
@@ -353,6 +309,11 @@ extension Store {
     /// Cambia en su nota el enlace roto por uno a `name`.
     func fixLink(_ b: BrokenLink, to name: String) {
         edit(b.path) { Edit.renameLinks($0, old: b.target, new: name) }
+    }
+
+    /// Deja el enlace roto como texto (la nota que enlazaba ya no existe ni hace falta).
+    func removeLink(_ b: BrokenLink) {
+        edit(b.path) { Edit.unlink($0, name: (b.target as NSString).lastPathComponent) }
     }
 
     /// Crea la nota que falta, en la misma carpeta que la nota que la enlaza.

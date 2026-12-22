@@ -1,12 +1,10 @@
 import Charts
 import SwiftUI
 
+/// El mes en cifras, sacado de lo que ya se apunta en otras pantallas: aquí no se rellena nada.
 struct MesView: View {
     @Environment(Store.self) private var store
     @State private var offset = 0
-    @State private var draft = WeekReview(key: "")
-    @State private var base = WeekReview(key: "")
-    @State private var saved = false
 
     private var cal: Calendar { DayKey.calendar() }
     private var start: Date { cal.date(byAdding: .month, value: offset, to: cal.dateInterval(of: .month, for: DayKey.today())!.start)! }
@@ -22,17 +20,11 @@ struct MesView: View {
         let to = weights.last?.kg
         let doses = store.medicacion.doses.filter { inMonth($0.date) }
         let done = store.tasks.filter { $0.done && ($0.completed.map(inMonth) ?? false) }
-        let weekKeys = store.reviews.keys.sorted().filter { k in
-            guard let m = k.firstMatch(of: /([0-9]{4})-W([0-9]{2})/), let y = Int(m.1), let w = Int(m.2) else { return false }
-            var c = DateComponents(); c.yearForWeekOfYear = y; c.weekOfYear = w; c.weekday = 2
-            return Calendar(identifier: .iso8601).date(from: c).map(inMonth) ?? false
-        }
+        let weekKeys = store.reviews.keys.sorted().filter { DayKey.monday(ofWeek: $0).map(inMonth) ?? false }
         let weekPct: [(String, Double)] = weekKeys.compactMap { k in
-            guard let r = store.reviews[k], r.totalPossible > 0 else { return nil }
-            return (String(k.suffix(3)), Double(r.totalDone) / Double(r.totalPossible) * 100)
+            store.reviews[k]?.rate(today: DayKey.today()).map { ("S" + k.suffix(2), $0 * 100) }
         }
         let avg = weekPct.isEmpty ? nil : weekPct.reduce(0) { $0 + $1.1 } / Double(weekPct.count)
-        let exists = store.monthReview(key) != nil
 
         ScrollView {
             // Perezoso: lo de abajo no se construye hasta que se ve.
@@ -75,57 +67,10 @@ struct MesView: View {
                     }
                 }
 
-                if exists {
-                    Card(title: "Mirar atrás", icon: "arrow.uturn.backward") {
-                        TextField("Logros", text: $draft.logros, axis: .vertical).lineLimit(1...4)
-                        LinkPreview(text: draft.logros)
-                        if !done.isEmpty {
-                            Button { draft.logros = draft.logros.isEmpty ? done.prefix(8).map(\.text).joined(separator: "; ") : draft.logros + "; " + done.prefix(8).map(\.text).joined(separator: "; ") } label: {
-                                Label("Rellenar con las tareas hechas", systemImage: "sparkles")
-                            }.controlSize(.small)
-                        }
-                        TextField("Lo que no salió", text: $draft.noSalio, axis: .vertical).lineLimit(1...4)
-                        LinkPreview(text: draft.noSalio)
-                    }
-                    Card(title: "Mes siguiente", icon: "target") {
-                        ForEach(0..<3, id: \.self) { i in
-                            TextField("Objetivo \(i + 1)", text: $draft.objetivos[i])
-                            LinkPreview(text: draft.objetivos[i])
-                        }
-                        Button { store.addTasks(draft.objetivos.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.map { ($0, DayKey.adding(days: 30, to: end)) }) } label: {
-                            Label("Convertir objetivos en tareas", systemImage: "checklist")
-                        }.controlSize(.small).disabled(draft.objetivos.allSatisfy { $0.trimmingCharacters(in: .whitespaces).isEmpty })
-                    }
-                    HStack {
-                        Button("Guardar revisión") { saveMonth(quiet: false) }
-                            .keyboardShortcut("s", modifiers: .command).buttonStyle(.borderedProminent)
-                        if saved { Label("Guardado", systemImage: "checkmark.circle.fill").foregroundStyle(Brand.good) }
-                        Spacer()
-                        Button("Editar la nota completa") { store.pendingNote = store.monthReviewFile(key) }.buttonStyle(.accentLink)
-                    }
-                } else {
-                    ContentUnavailableView {
-                        Label("Sin revisión para \(key)", systemImage: "calendar.badge.plus")
-                    } description: { Text("Se crea Revisiones/Revisión mensual \(key).md.") } actions: {
-                        Button("Crear revisión") { store.createMonthReview(key: key, monthStart: start) }.buttonStyle(.borderedProminent)
-                    }
-                }
             }
             .padding(24)
             .readableWidth()
         }
-        .navigationTitle("Revisión mensual")
-        .onAppear { if offset == 0, store.monthReview(key) == nil { store.createMonthReview(key: key, monthStart: start) }; load() }
-        .onChange(of: key) { load() }
-        .onChange(of: store.read(store.monthReviewFile(key))) { if draft == base { load() } }
-        .onChange(of: draft) { if draft != base { saved = false } }
-        .autosave(on: draft) { if draft != base, store.monthReview(key) != nil { saveMonth(quiet: true) } }
+        .navigationTitle("Resumen del mes")
     }
-
-    private func saveMonth(quiet: Bool) {
-        store.saveMonthText(key: key, draft, quiet: quiet)
-        base = draft; saved = true
-    }
-
-    private func load() { let r = store.monthReview(key) ?? WeekReview(key: key); draft = r; base = r; saved = false }
 }

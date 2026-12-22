@@ -36,17 +36,6 @@ import Testing
     #expect(tags.map(\.title) == ["#salud", "#casa"] && tags[0].insert == "#salud ")
 }
 
-@Test func tidyFooters() {
-    let a = "# T\ntexto\n\nInicio\n\n---\nRelacionado: [[A]] · [[B]]\n"
-    #expect(Edit.tidyFooter(a) == "# T\ntexto\n\n---\nRelacionado: [[A]] · [[B]]\n")
-    let b = "# T\ntexto\n\n---\nInicio\n"
-    #expect(Edit.tidyFooter(b) == "# T\ntexto\n")
-    let c = "---\ntipo: x\n---\n# T\n\nInicio es una palabra\n\n---\n\n---\n[[X]]\n"
-    #expect(Edit.tidyFooter(c) == "---\ntipo: x\n---\n# T\n\nInicio es una palabra\n\n---\n[[X]]\n")
-    let d = "Inicio\n" + String(repeating: "línea\n", count: 8) + "---\nInicio\n"
-    #expect(Edit.tidyFooter(d).hasPrefix("Inicio\n"))   // solo se limpia el pie, no el principio
-}
-
 @MainActor @Test func aliasLinksAndSkipOnCopy() throws {
     guard let path = ProcessInfo.processInfo.environment["VAULT_COPY"] else { return }
     let store = Store(root: try tempVaultCopy(path))
@@ -56,50 +45,6 @@ import Testing
     // una nota cuyo nombre contiene «Plantillas» no se oculta
     _ = store.createNote(folder: "Casa", name: "Reglas de Plantillas", template: "En blanco")
     #expect(store.notes.contains { $0.name == "Reglas de Plantillas" })
-}
-
-@Test func removeDataviewBlocks() {
-    let text = """
-    ---
-    tipo: x
-    ---
-    # Nota
-
-    ## Progreso
-
-    ```dataviewjs
-    const a = 1;
-    // # no es un encabezado
-    ```
-
-    ---
-
-    ## Registro
-    | A | B |
-    | - | - |
-    | 1 | 2 |
-
-    **Resumen (automático):**
-    ```dataview
-    TABLE x
-    ```
-
-    ## Objetivo
-    ```dataview
-    LIST
-    ```
-    Texto que se queda.
-
-    ## Código normal
-    ```swift
-    let x = 1
-    ```
-    """
-    let out = Edit.removeDataview(text)
-    #expect(!out.contains("dataview") && !out.contains("const a") && !out.contains("Resumen (automático)") && !out.contains("## Progreso"))
-    #expect(out.contains("## Registro") && out.contains("| 1 | 2 |") && out.contains("## Objetivo\nTexto que se queda."))
-    #expect(out.contains("```swift\nlet x = 1\n```") && out.hasPrefix("---\ntipo: x\n---\n# Nota\n"))
-    #expect(Edit.removeDataview("# Sin bloques\n\ntexto\n") == "# Sin bloques\n\ntexto\n")   // no toca lo que no tiene bloques
 }
 
 
