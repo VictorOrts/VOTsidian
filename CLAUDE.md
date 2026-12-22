@@ -10,7 +10,7 @@ mensajes de commit y documentación, en español. Formato de cada nota para el u
 swift build                                    # compilar
 swift test                                     # ~250 tests, ~50 s (incluye fuzz)
 ./scripts/build-app.sh                         # release firmada, instalada en /Applications (INSTALL=0: se queda en build/)
-VOT_SHOTS=.claude/capturas VOT_SHOT_SCREEN=vehiculo VOT_SHOT_HEIGHT=1500 swift test --filter screenshots   # captura de una pantalla
+VOT_SHOTS=.claude/capturas VOT_SHOT_SCREEN=casa VOT_SHOT_HEIGHT=1500 swift test --filter screenshots   # captura de una pantalla
 VOT_SHOTS=/tmp/x VOT_SHOT_SCREEN=bases VOT_SHOT_WIDTH=1210 swift test --filter screenshots                  # la pantalla más estrecha (700 pt, con el panel Hoy)
 VOT_FUZZ=10 VOT_FUZZ_SEED=3 swift test --filter FuzzTests                                               # fuzz a fondo
 VOT_BENCH=1 swift test -c release --filter heavyUserBenchmark                                            # tiempos con 3 años de datos
@@ -18,7 +18,7 @@ VOT_BENCH=1 VOT_BENCH_SCREEN=calendario swift test -c release --filter heavyUser
 SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test --filter X                # traza si un test cierra el proceso
 ```
 
-- `VOT_SCREEN=vehiculo` abre la app en esa pantalla. `VAULT_COPY=/ruta` hace que los tests de humo usen una copia de notas reales.
+- `VOT_SCREEN=casa` abre la app en esa pantalla. `VAULT_COPY=/ruta` hace que los tests de humo usen una copia de notas reales.
 - Capturas de referencia de todas las pantallas (vault sintético, modo claro): `.claude/capturas/` (fuera de git).
   El modo oscuro sale con el texto invisible en la herramienta de capturas: es una limitación suya, también en `master`.
 
@@ -30,15 +30,21 @@ SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test -
   cambia nada del código. Sin tildes en los nombres de carpeta.
 
 - `Store` (`@MainActor @Observable`, en `Store.swift` y `Store+*.swift`): estado publicado y acciones. `VaultPath` da la ruta de
-  cada nota por clave (`"vehiculo"` → `Vehículo/Vehículo.md`), configurable en Ajustes.
+  cada nota por clave (`"casa"` → `Casa/Casa.md`), configurable en Ajustes.
 - `Parse` (leer) y `Edit` (transformar texto → `String?`) son enums de funciones puras: ahí va la lógica, y es lo que se testea.
 - Escribir: `store.edit(rel) { Edit.algo($0) }` lee del disco, aplica, escribe atómico, apunta el deshacer y recarga solo esa nota
   (`reload(changed:)`). Si la nota de un módulo no existe, parte de su plantilla (`Starter.text(forKey:)`).
-  `grouped { … }` junta varios cambios en un solo deshacer (p. ej. nota del módulo + gasto en Gastos).
+  `grouped { … }` junta varios cambios en un solo deshacer (p. ej. varias tareas a la vez).
 - `apply(scan)` publica todo; cada módulo se analiza con `derive(VaultPath.x) { x = Parse.x($0) }` solo si su texto cambió.
 - Avisos: `alerts()` (`Alerts.swift`), filtrados por módulo visible. Calendario: `buildAgenda` (`Agenda.swift`), también filtrado.
   Calendar/notificaciones: `ICS.events` (`Reminders.swift`) → `.ics`, `Notifier` o EventKit (`CalendarSync.swift`, opcional).
-- Gastos desde otros módulos: `addLinkedExpense(_:note:date:category:fallback:)` (`Store+Gastos.swift`).
+- Registro diario (`UI/RegistroRapido.swift`): `HabitChips(day:)`, `AllHabitsButton` y `QuickWeightField`, compartidos por Inicio, panel Hoy, barra de menús y
+  Cerrar el día. `ensureThisWeek()` crea la nota de la semana (las vistas que enseñan hábitos la piden). La pantalla «Hábitos» es `Screen.semana`
+  y «Resumen del mes», `.mes`: sus `rawValue` antiguos («Revisión semanal»…) no se cambian, se guardan en las preferencias.
+  Porcentajes de hábitos: siempre `WeekReview.rate(today:)`/`progress(today:)`, que solo cuentan los días transcurridos.
+- Retirados en diciembre de 2026 por ser pesados de rellenar: Gastos/Finanzas, Suscripciones, Préstamos, Vehículo, Viajes, Lecturas, Trámites, Objetivos y los
+  textos de las revisiones. Sus notas quedan como notas normales; los nombres guardados en preferencias se ignoran (`savedNamesOfRemovedScreensAreIgnored`).
+  Antes de añadir un módulo: ¿se rellena solo o en un clic?
 - Lienzo (`.canvas` de Obsidian): `JSONCanvas` (puro, con `JSONSerialization` para conservar campos desconocidos) y `LienzoView`.
   Los `.canvas` no son notas: no entran en el escaneo, `reload(changed:)` solo sube `canvasStamp` y la lista sale de `canvasFiles()`.
 - Módulos ocultos: `hiddenModules`; los nuevos se ocultan solos en carpetas ya configuradas (`registerNewModules`, `knownModules`).
@@ -52,7 +58,7 @@ SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test -
 
 ## Añadir un módulo (todos los puntos)
 
-1. `Sources/VOTsidian/Modulos/<sección>/X.swift` (Cuerpo, Dinero, Hogar u Ocio, como la barra lateral): modelo `XData`, `Parse.x`, `Edit.addX…` (con `Edit.addRow(text, section:)`), acciones en `extension Store`,
+1. `Sources/VOTsidian/Modulos/<sección>/X.swift` (Cuerpo u Hogar, como la barra lateral): modelo `XData`, `Parse.x`, `Edit.addX…` (con `Edit.addRow(text, section:)`), acciones en `extension Store`,
    y `xAlerts(today:)` si avisa. `XView.swift`: la pantalla (`MissingNoteBanner`, `Tile`, `Card`, `AlertList(alerts:emptyText:)`, `NoteTables`).
 2. `Store.swift`: `VaultPath.defaults` + `static var x`, comentario de claves, `private(set) var x = XData()`, `derive(VaultPath.x)`.
 3. `ContentView.swift`: `Screen` (case + icono + sección en `Screen.sections` + vista en `ScreenView`) y su nombre para Siri en `Screen.caseDisplayRepresentations` (`Siri.swift`).
@@ -68,8 +74,8 @@ SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test -
 
 ## Trampas conocidas
 
-- `MD.section(lines, containing:)` coge el **primer** encabezado que contenga la clave: el título de la nota (`# Suscripciones`) no
-  puede contener el nombre de la sección de la tabla (por eso `## Servicios`, `## Lo que debo`, `## Destinos`).
+- `MD.section(lines, containing:)` coge el **primer** encabezado que contenga la clave: el título de la nota (`# Casa`) no
+  puede contener el nombre de la sección de la tabla.
 - Números de notas: `MD.number` (cifras ASCII, nunca infinito) y `MD.int` (nunca `Int(Double)`: un número enorme cierra la app).
   Importes con `Money.parse`, nunca `Double(texto)` a pelo: acepta «nan», «inf» y «1e999». Un importe diminuto («0,000…01») sí
   pasa: todo cociente que vaya a `Int` (porcentajes, meses que faltan) con `MD.int` o `percentText`. Insertar líneas
@@ -111,6 +117,9 @@ SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test -
   Con macOS 27.2 la Siri nueva no reconoce las frases de `AppShortcutsProvider` de una app de desarrollo, tampoco de una hecha
   con Xcode (probado el 2026-10-26): usa su orden genérica de abrir apps. Las acciones sí van en Atajos, y Siri ejecuta un atajo
   por su nombre. «Failed to load a definition» de `WFInterchangeAppRegistry` sale también con apps de Xcode: no es la causa.
+- Notificaciones: `refreshSystemNotifications()` se llama en cada `apply` y `Notifier.schedule` compara con las pendientes (solo toca lo
+  que cambia). Los botones (`Avisos/NotificationActions.swift`) llevan un `ReminderTarget` en `userInfo` y pasan por `Store.perform`;
+  la tarea se busca por nota, texto y fecha, nunca por línea. «En 1 hora» es otra notificación (`Notifier.snoozePrefix`): no toca la nota.
 - EventKit y las notificaciones solo funcionan en el `.app` (necesitan el Info.plist de `build-app.sh`); con `swift test` no se puede
   probar contra Calendar real.
 
@@ -120,22 +129,22 @@ SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test -
   pantallas, el modo `VOT_BENCH_SCREEN` (pintados en 20 s) y `sample <pid> 9` para ver qué funciones pesan.
 - Nada de expresiones regulares línea a línea sin un filtro previo por bytes (ver `Parse.tasks`, `NoteInfo.tags`, `Links.extract`).
 - Lo que se pide en cada pintado y solo cambia con las notas se guarda: `alerts()` (`alertsCache`), `brokenLinkCount`,
-  índices al leer la nota (`intakeIndex`, `paymentIndex`, `spentIndex`, `trendCache`). La barra lateral calcula sus indicadores en
+  índices al leer la nota (`intakeIndex`, `trendCache`). La barra lateral calcula sus indicadores en
   `.task(id: store.revision)`, no en cada fila.
 - Fuera de Notas, una nota se pinta recortada (`NotePeek.head`, 250 líneas o 30 KB): `NoteBody` tarda ~0,5 ms por línea con formato.
 - Listas largas: recortar con `ShowAllButton` (tablas de notas 40 filas, Peso 60…). Gráficas: `thinned(_:to:)` (120–400 puntos).
 - `MDParser.inline` salta el analizador de Markdown si el texto no tiene ningún carácter con formato; no quitar ese atajo.
-- Las pantallas largas van en `ScrollView { LazyVStack }`: las tarjetas de abajo no se construyen hasta que se ven (Gastos
-  138 → 435 pintados en 20 s, Viajes 110 → 458, Peso 147 → 297). Por eso `renderAllScreens` pinta a 6000 pt de alto: con 800, el
+- Las pantallas largas van en `ScrollView { LazyVStack }`: las tarjetas de abajo no se construyen hasta que se ven (Peso
+  147 → 297 pintados en 20 s). Por eso `renderAllScreens` pinta a 6000 pt de alto: con 800, el
   humo y el fuzz no llegaban a esas tarjetas.
 - `ViewThatFits` construye y mide cada alternativa: nunca alrededor de algo pesado (rejillas, gráficas, paneles). Para elegir
-  columnas o pila, `ColumnsOrStack` (`Components.swift`, un `Layout` que construye una vez; Gastos); fuera de un `ScrollView`, un
+  columnas o pila, un `Layout` propio que las construya una vez; fuera de un `ScrollView`, un
   `GeometryReader` que decide con el ancho (Calendario: 104 → 243 pintados en 20 s).
 - **Qué repinta cada cambio** (lo mide `VOT_MATRIX=1 swift test --filter fluidezMatrix`; las comprobaciones de `FluidezTests` corren
   siempre). Reglas para no romperlo:
   - Las vistas leen notas con `store.read(rel)` (registra solo esa nota, `NoteSlot`), nunca `noteTexts`. Las tareas de una sola
     nota, con `store.tasks(in: rel)`, no `store.tasks.filter { $0.file == … }` (que registra todas las tareas). Una caché que se salta la
-    lectura (como `budget`, `budgetYear` o `agenda`) tiene que registrar sus dependencias (`touch(rel)`, leer las propiedades) antes
+    lectura (como `agenda`) tiene que registrar sus dependencias (`touch(rel)`, leer las propiedades) antes
     de devolver lo guardado.
   - `revision` no se observa: ninguna vista debe usarlo para refrescarse. Avisos y barra lateral están en `currentAlerts` y `sidebar`,
     publicados en `refreshPublished()` (aplazado con `refreshPublishedSoon()`); las copias, en `backupsStamp`; los enlaces, en `linksVersion`.

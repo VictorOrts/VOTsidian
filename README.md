@@ -1,6 +1,6 @@
 # VOTsidian
 
-**Agenda personal para macOS sobre notas Markdown.** Tareas, hábitos, revisiones, notas, salud, dinero, casa, vehículo, trámites, viajes y lecturas en una sola app nativa. Todo se guarda como archivos `.md` en una carpeta tuya.
+**Agenda personal para macOS sobre notas Markdown.** Tareas, calendario, hábitos, notas, salud y casa en una sola app nativa. Todo se guarda como archivos `.md` en una carpeta tuya.
 
 ![macOS 27+](https://img.shields.io/badge/macOS-27%2B-black)
 ![Swift 6.4](https://img.shields.io/badge/Swift-6.4-orange)
@@ -8,6 +8,7 @@
 - **Tus datos, en texto plano.** No hay base de datos ni formato propio. Cada pantalla lee y escribe notas Markdown que puedes abrir con cualquier editor.
 - **Compatible con Obsidian.** Usa los mismos enlaces (`[[Nota]]`), propiedades YAML y tareas del plugin Tasks. Puedes usar las dos apps a la vez sobre la misma carpeta.
 - **Privada.** No hay cuentas, servidores ni analítica, y la app no hace peticiones de red. La sincronización de las notas, si la quieres, la pone iCloud Drive o la carpeta que elijas. Solo pide acceso a Calendarios si activas la sincronización con Calendar, y entonces solo toca su propio calendario.
+- **Poco que rellenar.** Lo de cada día se apunta en un clic o con una frase; no hay cuestionarios ni presupuestos que mantener.
 - **Modular.** Activa solo lo que vas a usar. Cada módulo crea su nota con un formato documentado en la [guía](GUIA.md).
 
 ![Las 10 plantillas de ejemplo; las que llevan gráfica, con datos de ejemplo](docs/plantillas.jpg)
@@ -66,14 +67,16 @@ Todo se cambia después en **Ajustes → Módulos**. La [guía](GUIA.md) explica
 | **Planificar semana** (Semana) | Tablero de lunes a domingo para repartir las tareas arrastrándolas. |
 | **Tareas** (Lista) | Fecha, hora, duración, prioridad y repetición («cada mes», «cada 2 semanas»), escritas en lenguaje natural: «llamar al dentista el viernes a las 17:30», «reunión mañana de 10 a 11:30». Arrastra una tarea a «Hoy», «Mañana», «El lunes», «En una semana» o «Sin fecha» para cambiarle la fecha. |
 | **Enfoque** | Con el botón derecho en una tarea, «Empezar enfoque»: una cuenta atrás en la barra de arriba (lo que dura la tarea, o 25 minutos) que suena al acabar. Un clic la para. |
-| **Calendario** | Tareas, citas, pagos, cumpleaños, caducidades y vencimientos, por mes o por semana con horas, con la nota del día. Un clic en un evento abre su ficha en el panel para editarlo; el panel se pliega para ver la rejilla más ancha y, si la ventana es estrecha, va encima de la rejilla. |
-| **Revisiones** | Semanal (hábitos, cumplimiento y racha), mensual, y «Empezar el día» y «Cerrar el día» para planificar por la mañana y repasar lo pendiente por la noche. |
-| **Proyectos y Objetivos** | Lista o tablero, tareas por proyecto y revisión trimestral. |
-| **Captura rápida** (⇧⌘N) | «Libre»: escribe una frase («dentista el viernes a las 17:30», «22 € cena con Ana», «peso 101,2», «compra leche y pan») y, antes de guardar, enseña lo que ha entendido y en qué nota irá. Las pestañas Tarea, Gasto, Peso, Toma e Idea siguen para lo concreto. Todos los campos de añadir tareas enseñan igual lo que van a guardar. |
+| **Calendario** | Tareas, citas, eventos, cumpleaños, medicación y caducidades, por mes o por semana con horas, con la nota del día. Un clic en un evento abre su ficha en el panel para editarlo; el panel se pliega para ver la rejilla más ancha y, si la ventana es estrecha, va encima de la rejilla. |
+| **Hábitos** | La semana en una rejilla: un clic marca un día y la letra del día, todos los hábitos. También se marcan en el panel Hoy, Inicio, la barra de menús y «Cerrar el día», con «Todos hechos hoy». La nota de cada semana se crea sola. Cumplimiento, racha y las últimas semanas, sin nada que escribir. |
+| **Resumen del mes** | Peso, tomas, hábitos y tareas hechas del mes, calculado solo. |
+| **Empezar y Cerrar el día** | Planificar por la mañana y repasar lo pendiente por la noche. |
+| **Proyectos** | Lista o tablero y tareas por proyecto. |
+| **Captura rápida** (⇧⌘N) | «Libre»: escribe una frase («dentista el viernes a las 17:30», «peso 101,2», «compra leche y pan») y, antes de guardar, enseña lo que ha entendido y en qué nota irá. Las pestañas Tarea, Peso, Toma e Idea siguen para lo concreto. Todos los campos de añadir tareas enseñan igual lo que van a guardar. |
 | **Navegación** | Atrás y adelante (⌘[ y ⌘]), la sección de la pantalla bajo el título, y buscar, añadir y el panel Hoy en la barra de arriba. En la barra lateral, «Fijadas» (botón derecho → «Fijar arriba») y las tres últimas notas abiertas. «Abrir en otra ventana», con el botón derecho en una pantalla, y «Otra ventana» en una nota, para tener dos cosas a la vista. |
 | **Barra de menús** | Tareas, hábitos y tomas de hoy, y añadir tareas sin abrir la ventana. |
-| **Siri y Atajos** | «Añade una tarea en VOTsidian», «Apunta en VOTsidian» (lo mismo que la captura rápida), «Qué tengo el miércoles en VOTsidian», «Avisos de VOTsidian» y «Abre Gastos en VOTsidian». Las mismas acciones, en la app Atajos. |
-| **Avisos** | Lista por urgencia con botón para resolver cada aviso. También en un calendario propio «VOTsidian» de Calendar que la app mantiene al día sola (opcional y sin duplicados), como archivo `.ics` o como notificaciones de macOS. |
+| **Siri y Atajos** | «Añade una tarea en VOTsidian», «Apunta en VOTsidian» (lo mismo que la captura rápida), «Qué tengo el miércoles en VOTsidian», «Avisos de VOTsidian» y «Abre Peso en VOTsidian». Las mismas acciones, en la app Atajos. |
+| **Avisos** | Lista por urgencia con botón para resolver cada aviso. También en un calendario propio «VOTsidian» de Calendar que la app mantiene al día sola (opcional y sin duplicados), como archivo `.ics` o como notificaciones de macOS, con botones para marcar la tarea o la toma, o aplazarla, sin abrir la app. |
 
 ### Notas
 
@@ -84,9 +87,9 @@ Todo se cambia después en **Ajustes → Módulos**. La [guía](GUIA.md) explica
 | **Plantillas** | 10 de ejemplo (Reunión, Idea, Lectura, Viaje, Receta, Película o serie, Entrenamiento, Comparar opciones, Curso y Meta de ahorro). Pueden hacer preguntas al crear la nota y sugerir carpeta. |
 | **Gráficas** | Un bloque `grafica` dibuja una tabla de la nota en línea, barras, área, puntos o tarta. |
 | **Búsqueda** (⌘K) | Notas, tareas y pantallas, con sinónimos y filtros (`#etiqueta`, `carpeta:casa`, `tipo:evento`, «el viernes»). |
-| **Órdenes rápidas** (⌘K) | `peso 105,5`, `dormí 7,5`, `pinchazo hoy`, `tarea … el viernes`, `cita dentista el 29/10 a las 17:30`, `cintura 98`, `compra leche y pan`, `libro Dune - Frank Herbert`, `terminé Dune`, `cuota Coche`. |
+| **Órdenes rápidas** (⌘K) | `peso 105,5`, `dormí 7,5`, `pinchazo hoy`, `tarea … el viernes`, `cita dentista el 29/10 a las 17:30`, `cintura 98`, `compra leche y pan`. |
 | **Lienzo** | Pizarra libre con tarjetas de texto, notas, enlaces y grupos colocados a mano y unidos con flechas. Se guarda como `.canvas`, el formato abierto de Obsidian, y abre los lienzos que ya tengas. |
-| **Bases, Grafo y Enlaces rotos** | Las notas de un mismo tipo en tabla editable, calendario (por una propiedad de fecha) o tablero (por estado u otra propiedad), arrastrando para cambiar la fecha o la columna; con filtros y vistas guardadas, mapa de enlaces y sugerencias para arreglar enlaces que no llevan a nada. |
+| **Bases, Grafo y Enlaces rotos** | Las notas de un mismo tipo en tabla editable, calendario (por una propiedad de fecha) o tablero (por estado u otra propiedad), arrastrando para cambiar la fecha o la columna; con filtros y vistas guardadas, mapa de enlaces y sugerencias para arreglar, o quitar, los enlaces que no llevan a nada. |
 
 ## Módulos
 
@@ -94,24 +97,18 @@ Cada módulo es opcional y se activa o desactiva en **Ajustes → Módulos**. Lo
 
 | Módulo | Lo principal |
 |---|---|
-| **Peso y medidas** | Tendencia suavizada, ritmo de 4 y 2 meses, fecha estimada de llegada al objetivo (para bajar o para subir), hitos, medidas corporales, fotos de progreso y correlaciones con la dosis y el sueño. |
+| **Peso y medidas** | El peso de hoy se apunta desde su tarjeta de Inicio. Tendencia suavizada, ritmo de 4 y 2 meses, fecha estimada de llegada al objetivo (para bajar o para subir), hitos, medidas corporales, fotos de progreso y correlaciones con la dosis y el sueño. |
 | **Plan nutricional** | Calorías y macros diarios y reparto por comidas. |
 | **Medicación** | Varios medicamentos a la vez: pastillas diarias con una casilla por toma, inyecciones cada N días con la zona alternada y tomas cuando hace falta. Avisos por medicamento y hora y cumplimiento de 30 días. |
 | **Salud y médicos** | Próximas citas con hora (aviso el día antes y una hora antes), tratamientos, análisis en PDF, notas de cada visita y un resumen para llevar a la consulta. |
-| **Finanzas y gastos** | Presupuesto mensual por partidas. Los gastos se apuntan como frase («22 € cena con Ana») y la app adivina la partida y aprende de tus correcciones. «Puedes gastar hoy», ritmo del mes, pagos fijos con aviso, cargos de cada varios meses (IBI, renta, seguro anual) repartidos entre los meses con lo apartado de cada uno, un botón «Apartar» y el calendario del año, fondo de emergencia, eventos y aportaciones, y resumen del año comparado con el anterior. |
-| **Suscripciones** | Qué se renueva y cuándo, avisos antes del cobro y de que acabe una prueba gratuita, coste al mes y al año. Cada cobro se puede apuntar en Gastos. |
-| **Préstamos y deudas** | Lo que debes, la cuota de cada mes, cuántas quedan y cuándo acabas. Apuntar una cuota baja lo que debes y, si quieres, la añade a Gastos. |
 | **Casa** | Reformas y compras en lista o tablero, electrodomésticos con garantía y mantenimiento sugerido según tus aparatos. |
 | **Lista de la compra** | Lista por secciones con casillas, también desde ⌘K. Se completa con el menú de la semana: los ingredientes de cada plato que no estén ya en la lista, con en cuántas comidas salen. |
 | **Ropa** | Lo que quieres comprar, con precio, prioridad y estado. |
 | **Mascota** | Ficha, visitas y vacunas con aviso de la próxima. |
-| **Vehículo** | ITV, seguro e impuesto con aviso 30 días antes, mantenimiento cada tantos km o meses, repostajes, consumo medio y gasto del año. El gasto se puede apuntar también en Gastos. |
-| **Viajes** | Fechas, presupuesto y gastos de cada viaje (también en Gastos si quieres), lista de equipaje que se reutiliza y aviso si el pasaporte de Documentos caduca poco después de salir. |
-| **Lecturas** | Libros pendientes, leyendo y terminados con nota de 1 a 5, objetivo anual y ritmo de lectura. |
 | **Personas** | Cumpleaños y última vez que hablasteis. |
 | **Documentos** | Caducidades de DNI, pasaporte, seguros… con aviso 30 días antes. Solo la referencia, nunca el documento. |
-| **Trámites y seguros** | Plazos de la renta, el IBI y otros trámites, que se repiten o son de una vez: al marcarlos hechos se calcula el siguiente y el importe puede ir a Gastos. Seguros con prima, renovación (aviso 30 días antes para comparar ofertas), teléfono de asistencia y coste al año. |
-| **Objetivos** | Objetivos por área y revisión trimestral. |
+
+Las versiones anteriores tenían además Finanzas y gastos, Suscripciones, Préstamos, Vehículo, Viajes, Lecturas, Trámites y Objetivos. Se quitaron porque daban más trabajo del que ahorraban. Sus notas no se borran: siguen en tu carpeta y se abren desde Notas, y lo que tenga fecha se puede llevar como tarea.
 
 ## Atajos de teclado
 
@@ -123,7 +120,7 @@ Cada módulo es opcional y se activa o desactiva en **Ajustes → Módulos**. Lo
 | ⌘2 … ⌘9 | Las pantallas fijadas, en su orden (menú «Ir a»): no cambian al ocultar módulos |
 | ⌘[ / ⌘] | Atrás / adelante |
 | ⌥⌘0 | Mostrar u ocultar el panel Hoy |
-| ⌘S | Guardar la nota o la revisión |
+| ⌘S | Guardar la nota |
 | ⌥⌘Z | Deshacer el último cambio de la app |
 | ⌘T / ⌘W | Nueva pestaña / cerrar pestaña en Notas |
 
@@ -134,7 +131,7 @@ Cada módulo es opcional y se activa o desactiva en **Ajustes → Módulos**. Lo
 - **Recuperar.** El historial de una nota restaura versiones anteriores. También se puede restaurar una copia entera; antes, la app guarda el estado actual.
 - **iCloud.** Avisa de notas duplicadas por conflicto y de archivos que aún no se han descargado.
 - **Diagnóstico.** Los errores al guardar, las copias, iCloud y la sincronización con Calendar quedan en el registro del sistema (Consola.app, subsistema `com.votsidian.app`), sin el contenido de las notas.
-- **Exportar.** Resumen del año en PDF, datos en CSV (un archivo por módulo, incluidos vehículo, suscripciones, préstamos, viajes, lecturas, trámites y seguros) y todas las notas en `.zip`.
+- **Exportar.** Resumen del año en PDF, datos en CSV (un archivo por módulo) y todas las notas en `.zip`.
 
 ## Desarrollo
 
@@ -146,10 +143,10 @@ Sources/VOTsidian/    la app, en carpetas:
   Store/              estado, lectura y escritura de la carpeta, deshacer, copias y módulos
   Formato/            leer y transformar notas (Parse, Edit, Markdown, fechas): lo puro, lo que se testea
   UI/                 componentes compartidos
-  Planificacion/      Inicio, Mi día, Tareas, Calendario, revisiones, proyectos y objetivos
+  Planificacion/      Inicio, Mi día, Tareas, Calendario, hábitos y proyectos
   Avisos/             avisos, notificaciones y Calendar
   Conocimiento/       Notas, Bases, Grafo, Enlaces y Lienzo
-  Modulos/            Cuerpo, Dinero, Hogar y Ocio: el modelo (X.swift) y la pantalla (XView.swift) de cada módulo
+  Modulos/            Cuerpo y Hogar: el modelo (X.swift) y la pantalla (XView.swift) de cada módulo
 Tests/VOTsidianTests/ tests con Swift Testing sobre carpetas temporales
 scripts/              build-app.sh (empaqueta y firma) y make-icon.swift (genera el icono)
 ```

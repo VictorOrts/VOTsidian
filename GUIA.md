@@ -11,10 +11,9 @@ Esta guía explica cómo empezar y qué formato tiene cada nota, por si prefiere
 - [Convenciones](#convenciones)
 - [Formato de cada nota](#formato-de-cada-nota)
   - [Peso](#peso) · [Medidas](#medidas) · [Plan nutricional](#plan-nutricional) · [Medicación](#medicación) · [Salud y médicos](#salud-y-médicos)
-  - [Finanzas y gastos](#finanzas-y-gastos) · [Suscripciones](#suscripciones) · [Préstamos y deudas](#préstamos-y-deudas)
-  - [Casa](#casa) · [Lista de la compra](#lista-de-la-compra) · [Ropa](#ropa) · [Mascota](#mascota) · [Vehículo](#vehículo) · [Viajes](#viajes) · [Lecturas](#lecturas)
-  - [Personas](#personas) · [Documentos](#documentos) · [Trámites y seguros](#trámites-y-seguros) · [Objetivos](#objetivos)
-- [Tareas](#tareas) · [Mi día](#mi-día) · [La ventana](#la-ventana) · [Órdenes rápidas](#órdenes-rápidas-k)
+  - [Casa](#casa) · [Lista de la compra](#lista-de-la-compra) · [Ropa](#ropa) · [Mascota](#mascota)
+  - [Personas](#personas) · [Documentos](#documentos)
+- [Tareas](#tareas) · [Mi día](#mi-día) · [Hábitos](#hábitos) · [La ventana](#la-ventana) · [Órdenes rápidas](#órdenes-rápidas-k)
 - [Notas que crea la app](#notas-que-crea-la-app)
 - [Gráficas en una nota](#gráficas-en-una-nota)
 - [Lienzos](#lienzos)
@@ -32,7 +31,7 @@ Esta guía explica cómo empezar y qué formato tiene cada nota, por si prefiere
 
 Si la carpeta ya tiene notas, no se cambia ninguna: solo se crean las que faltan.
 
-Siempre están **la Agenda (Mi día, Planificar semana y Tareas), Calendario, Revisión semanal y mensual, Proyectos, Notas, Bases, Grafo, Lienzo, Enlaces rotos y Avisos**. Todo lo demás se cambia en **Ajustes → Módulos**: mostrar u ocultar módulos, crear la nota que falte o cambiar dónde está cada nota. Los módulos que lleguen en una actualización quedan ocultos en una carpeta ya configurada (la app avisa), salvo que ya tengas su nota: los activas cuando quieras.
+Siempre están **la Agenda (Mi día, Planificar semana y Tareas), Calendario, Hábitos, Resumen del mes, Proyectos, Notas, Bases, Grafo, Lienzo, Enlaces rotos y Avisos**. Todo lo demás se cambia en **Ajustes → Módulos**: mostrar u ocultar módulos, crear la nota que falte o cambiar dónde está cada nota. Los módulos que lleguen en una actualización quedan ocultos en una carpeta ya configurada (la app avisa), salvo que ya tengas su nota: los activas cuando quieras.
 
 ## Módulos y sus notas
 
@@ -44,22 +43,16 @@ Si falta la nota de una pantalla, arriba sale un aviso con «Crear la nota». No
 | Plan nutricional | Plan nutricional | `Salud/Plan nutricional.md` |
 | Medicación | Medicación | `Salud/Medicación.md` |
 | Salud y médicos | Salud y médicos | `Salud/Médico.md` (las notas de visita y los PDF de análisis, en `Salud/`) |
-| Finanzas y gastos | Finanzas, Gastos | `Finanzas/Finanzas.md` y una nota por mes en `Finanzas/Gastos/` |
-| Suscripciones | Suscripciones | `Finanzas/Suscripciones.md` |
-| Préstamos y deudas | Préstamos | `Finanzas/Préstamos.md` |
 | Casa | Casa | `Casa/Casa.md` |
 | Lista de la compra | Compra | `Casa/Lista de la compra.md` |
 | Ropa | Moda | `Moda/Armario.md` |
 | Mascota | (nombre de la mascota) | `Mascota/Mascota.md` |
-| Vehículo | (nombre del vehículo) | `Vehículo/Vehículo.md` |
-| Viajes | Viajes | `Viajes/Viajes.md` |
-| Lecturas | Lecturas | `Lecturas/Lecturas.md` |
 | Personas | Personas | `Organización/Personas.md` |
 | Documentos | Documentos | `Organización/Documentos.md` |
-| Trámites y seguros | Trámites y seguros | `Organización/Trámites y seguros.md` |
-| Objetivos | Objetivos | `Organización/Objetivos.md` |
 
 Si tus notas tienen otros nombres o están en otras carpetas, ponlo en **Ajustes → Módulos → Rutas de las notas**. Cada ruta es relativa a la carpeta de notas, por ejemplo `Salud/Báscula.md`.
+
+**Módulos retirados.** Finanzas y gastos, Suscripciones, Préstamos, Vehículo, Viajes, Lecturas, Trámites y seguros y Objetivos ya no existen: pedían rellenar mucho para lo que daban. Si tenías sus notas, siguen en tu carpeta tal como estaban y se abren desde Notas; la app no las borra ni las cambia, pero ya no avisa de lo que dicen sus tablas. Para no perder un plazo (la ITV, la renta, un seguro), apúntalo como tarea que se repite: «pasar la ITV el 15 de marzo cada año».
 
 ## Convenciones
 
@@ -67,15 +60,15 @@ Lo más cómodo es apuntar desde la app. Si escribes a mano, ten en cuenta esto:
 
 - **Encabezado.** Va entre dos líneas `---` al principio de la nota (es YAML). Si un valor lleva `:`, ponlo entre comillas.
 - **Tablas.** Las columnas se reconocen por su nombre, sin importar tildes ni mayúsculas. En Peso y Mascota cuenta además el orden.
-- **Números.** Se acepta coma decimal y punto de millares: `105,5`, `1.234,50 €`. En los km del vehículo, el punto es siempre de millares.
+- **Números.** Se acepta coma decimal y punto de millares: `105,5`, `1.234,50 €`.
 - **Fechas.** Cada nota usa un formato. Donde pone «cualquiera», valen los dos.
 
 | Nota | Formato de fecha |
 |---|---|
 | Peso, Medidas | `DD/MM/AAAA` |
 | Mascota (`nacimiento`) | `DD/MM/AAAA` |
-| Mascota (tabla), Medicación, Personas, Salud, Gastos, Tareas | `AAAA-MM-DD` |
-| Documentos, Vehículo, Suscripciones, Préstamos, Viajes, Lecturas, Trámites y seguros | cualquiera |
+| Mascota (tabla), Medicación, Personas, Salud, Tareas | `AAAA-MM-DD` |
+| Documentos | cualquiera |
 
 ## Formato de cada nota
 
@@ -161,73 +154,6 @@ Tiene tres secciones:
 
 Las notas de cada visita se crean desde la pantalla, con «Nueva nota de visita»; en su encabezado, `fecha:` y `hora:` (`17:30`) las ponen en el Calendario. Los PDF o imágenes de análisis se copian a la carpeta `Análisis`; si ya hay un archivo con el mismo nombre que es otro distinto, el nuevo se numera («análisis 2.pdf») y nunca se pisa nada.
 
-### Finanzas y gastos
-
-Gastos crea sola una nota por mes en `Finanzas/Gastos/AAAA-MM.md`, con tres secciones:
-
-| Sección | Columnas |
-|---|---|
-| `## Ingresos` | Lo que entra en el mes. |
-| `## Partidas` | `Partida \| Previsto \| Tipo \| Pagado \| Día \| Cada \| Desde`. El tipo puede ser Fijo, Variable o Ahorro. |
-| `## Movimientos` | `Fecha \| Importe \| Partida \| Nota`. |
-
-El mes nuevo copia las partidas del anterior.
-
-**Cargos de cada varios meses (IBI, renta, seguro anual).** Con `Cada` (`12`, `6`, `3`…) y `Desde` (`AAAA-MM`), una partida solo cuenta el mes en que toca. Para no llevarte el susto ese mes, la pantalla enseña «Cargos que no son de cada mes»: lo que toca pagar en cada mes del año, lo apartado de cada cargo y lo que conviene apartar este mes (`lo que falta ÷ meses que quedan`).
-
-- «Apartar» añade un movimiento en la primera partida de `Ahorro` (si no hay ninguna, crea «Reservas») con la nota `reserva: IBI` (el nombre de la partida). Cuenta como ahorro, no como gasto, y se deshace con ⌥⌘Z. A mano sirve cualquier movimiento cuya nota empiece por `reserva:` y el nombre.
-- Lo apartado de un cargo es lo aportado menos lo pagado en esa partida desde la primera aportación; al pagar el IBI, el saldo baja y empieza el ciclo siguiente.
-- Avisa si un cargo que ya empezaste a apartar toca en 3 meses o menos (o este mes) y no está cubierto. Los cargos que nunca has apartado no avisan.
-
-`Finanzas/Finanzas.md` guarda los objetivos de ahorro y los pagos sueltos, como tareas en `## Objetivos de ahorro y pagos`.
-
-### Suscripciones
-
-```markdown
-## Servicios
-
-| Servicio | Importe | Cada | Próximo cobro | Partida | Estado | Notas |
-| :------- | ------: | :--- | :------------ | :------ | :----- | :---- |
-| Netflix | 12,99 € | Mensual | 2026-10-15 | Suscripciones | Activa | |
-| Cloud | 99 € | Anual | 2026-12-01 | | Activa | |
-| Curso | 29 € | Mensual | 2026-11-01 | | Prueba | |
-```
-
-| Columna | Qué poner |
-|---|---|
-| Cada | `Semanal`, `Quincenal`, `Mensual`, `Bimestral`, `Trimestral`, `Semestral`, `Anual`, «cada 2 semanas», «cada 2 años» o un número de meses. Vacío es mensual. |
-| Próximo cobro | Un cobro cualquiera de la serie, el último o el próximo: la app calcula los siguientes aunque la fecha sea antigua. En una prueba, el día que acaba y empieza a cobrar. |
-| Estado | `Activa`, `Prueba` o `Cancelada`. La cancelada no cuenta ni avisa, y la pantalla dice cuánto ahorras al año. |
-| Partida | La partida de Gastos a la que va el cobro. Opcional: sin ella, la app adivina la partida por el nombre. |
-
-- Avisa 7 días antes de cada renovación (14 si es anual) y cuando una prueba está a punto de acabar. En Calendar sale el día antes.
-- «Apuntar en Gastos» añade el cobro de hoy al mes, en la partida de la fila, y se deshace con ⌥⌘Z.
-- Los totales al mes y al año cuentan solo las activas.
-
-### Préstamos y deudas
-
-```markdown
-## Lo que debo
-
-| Préstamo | Pendiente | Cuota | Día | Hasta | Partida | Notas |
-| :------- | --------: | ----: | :-: | :---- | :------ | :---- |
-| Coche | 6.000 € | 500 € | 15 | | Préstamo personal | |
-| Ana | 200 € | | | | | |
-
-## Pagos
-
-| Fecha | Préstamo | Importe | Notas |
-| :---- | :------- | ------: | :---- |
-| 2026-09-15 | Coche | 500 | |
-```
-
-- **Pendiente** es lo que debías al empezar a apuntar aquí. Lo que queda es Pendiente menos los pagos que tengan el mismo nombre en `Préstamo`.
-- **Cuota** y **Día** (del mes) son opcionales. Sin ellos es una deuda que pagas cuando puedes, sin calendario ni avisos.
-- **Hasta** corta la serie de cuotas en esa fecha.
-- La app cuenta las cuotas que quedan y la fecha en que acabas. No calcula intereses: para ajustarlo a lo que dice el banco, cambia «Pendiente».
-- Avisa 3 días antes de la cuota si no se apuntó este mes, y avisa sin urgencia si el día ya pasó sin apuntar. En Calendar salen las cuotas de los próximos 12 meses, con aviso el día antes.
-- «Apuntar cuota» añade una fila a Pagos y, si quieres, el importe a Gastos (partida de la fila); se deshacen juntos.
-
 ### Casa
 
 Cuatro secciones, cada una con su tabla:
@@ -296,89 +222,6 @@ comida: Pienso senior
 
 Con «Próxima», la app avisa cuando se acerca y cuando vence.
 
-### Vehículo
-
-```markdown
----
-nombre: Coche
-matricula: 1234 ABC
-km: 114100
----
-
-## Fechas
-
-| Qué | Vence | Notas |
-| :-- | :---- | :---- |
-| ITV | 2027-03-15 | |
-| Seguro | 01/06/2027 | Póliza 99 |
-
-## Mantenimiento
-
-| Fecha | Km | Qué | Taller | Coste | Cada (km) | Cada (meses) |
-| :---- | -: | :-- | :----- | ----: | --------: | -----------: |
-| 2026-01-10 | 100.000 | Aceite y filtros | Taller Pepe | 180 € | 15.000 | 12 |
-
-## Repostajes
-
-| Fecha | Km | Litros | Importe |
-| :---- | -: | -----: | ------: |
-| 2026-09-20 | 114.100 | 30 | 47,40 € |
-```
-
-| Tabla | Cómo se lee |
-|---|---|
-| Fechas | Cualquier tabla con una columna `Vence`. Avisa 30 días antes. |
-| Mantenimiento | La tabla con columna `Taller` o bajo `## Mantenimiento`. Con `Cada (km)` o `Cada (meses)`, la app cuenta desde la última vez que se hizo lo mismo (misma columna `Qué`) y avisa cuando faltan menos de 1.000 km o 30 días. |
-| Repostajes | La tabla con columna `Litros`. El consumo sale de depósito lleno a depósito lleno, así que llena el depósito cada vez. |
-
-- Los km actuales son los más altos entre la ficha, el taller y los repostajes.
-- Al apuntar desde la pantalla, «Apuntar también en Gastos» añade el importe al mes, en la partida de transporte si la hay.
-
-### Viajes
-
-```markdown
-## Destinos
-
-| Destino | Salida | Vuelta | Presupuesto | Estado | Notas |
-| :------ | :----- | :----- | ----------: | :----- | :---- |
-| Lisboa | 2026-11-13 | 2026-11-18 | 800 € | Reservado | |
-
-## Gastos del viaje
-
-| Fecha | Viaje | Concepto | Importe |
-| :---- | :---- | :------- | ------: |
-| 2026-10-24 | Lisboa | Vuelo | 120 € |
-
-## Equipaje
-
-- [ ] Cargador
-- [x] DNI
-```
-
-- **Estado:** `Idea`, `Planeando`, `Reservado`, `Hecho` o `Cancelado`. Los dos últimos dejan de contar como viaje por venir.
-- **Gastos del viaje:** en `Viaje`, el nombre exacto del destino. Suman contra el presupuesto, y la pantalla puede apuntarlos también en Gastos.
-- **Equipaje:** una lista de siempre, que se reutiliza: marca al hacer la maleta y «Desmarcar todo» la deja lista para el próximo viaje. Estas casillas no cuentan como tareas.
-- Avisa cuando el viaje está a menos de 30 días, si te pasas del presupuesto y si el pasaporte de Documentos caduca menos de 6 meses después de salir (solo en viajes de los próximos 6 meses). En Calendar sale 7 días antes.
-
-### Lecturas
-
-```markdown
----
-objetivo_anual: 12
----
-
-## Libros
-
-| Título | Autor | Estado | Empezado | Terminado | Nota | Páginas |
-| :----- | :---- | :----- | :------- | :-------- | :--- | ------: |
-| Dune | Frank Herbert | Terminado | 2026-01-01 | 2026-01-20 | ⭐⭐⭐⭐ | 600 |
-```
-
-- **Estado:** `Pendiente`, `Leyendo`, `Terminado` o `Abandonado`. Si lo dejas vacío, manda la fecha: con `Terminado` es terminado, con solo `Empezado`, en marcha.
-- **Nota:** de 1 a 5, o con ⭐.
-- **objetivo_anual:** los libros que quieres terminar este año. Pasados 30 días del año, la pantalla dice cuántos saldrían a fin de año al ritmo de ahora.
-- En la pantalla, «Empezar», «Terminar» (con nota) y «Abandonar» cambian el estado y ponen la fecha de hoy. Los terminados salen en el Calendario.
-
 ### Personas
 
 Una tabla con una columna `Persona`, más `Relación`, `Cumpleaños` y `Última vez`. `Cumpleaños` admite `MM-DD` si no sabes el año. Quien nació un 29 de febrero sale el 28 los años que no son bisiestos; una fecha que no existe («02-30») no sale en el Calendario.
@@ -389,50 +232,9 @@ Una tabla con una columna `Persona`, más `Relación`, `Cumpleaños` y `Última 
 - La app avisa 30 días antes de cada caducidad.
 - Apunta solo la referencia, nunca el documento.
 
-### Trámites y seguros
-
-```markdown
-## Impuestos y plazos
-
-| Trámite | Plazo | Cada | Importe | Hecho | Notas |
-| :------ | :---- | :--- | ------: | :---- | :---- |
-| Declaración de la renta | 2027-06-30 | Anual | | 2026-05-10 | |
-| IBI | 2026-11-05 | Anual | 420 € | | |
-| Renovar el pasaporte | 2027-02-01 | | | | |
-
-## Pólizas
-
-| Seguro | Compañía | Póliza | Prima | Cada | Renovación | Teléfono | Partida | Notas |
-| :----- | :------- | :----- | ----: | :--- | :--------- | :------- | :------ | :---- |
-| Hogar | Mapfre | H-123 | 320 € | Anual | 2026-11-15 | 900 100 200 | | |
-```
-
-| Columna | Qué poner |
-|---|---|
-| Plazo | La próxima fecha límite. En los que se repiten, cualquier plazo de la serie. |
-| Cada | `Anual`, `Semestral`, `Trimestral`, `Mensual`… Vacío o «una vez» si no se repite. |
-| Hecho | La fecha en que lo hiciste; la pone «Hecho» en la pantalla. Cuenta para el plazo más cercano: la renta presentada en mayo cumple el plazo de junio, y un pago unos días tarde cumple el plazo que acaba de pasar. |
-| Prima, Cada (seguros) | Lo que pagas y cada cuánto; vacío es anual. |
-| Renovación | El día que se renueva y se cobra. |
-| Partida | La de Gastos a la que va la prima al pulsar «Apuntar pago». Sin ella, la de seguros. |
-
-- **Avisos:** 30 días antes de cada plazo (urgente si ya pasó sin marcarlo hecho) y 30 días antes de que se renueve un seguro, para comparar ofertas. En Calendar, 7 días antes de cada plazo y 30 antes de cada renovación, con el teléfono de asistencia.
-- **Documentos** guarda la referencia y la caducidad de pólizas y contratos; aquí van los pagos, las renovaciones y los plazos.
-
-### Objetivos
-
-- **Objetivos:** una tabla con una columna `Objetivo`.
-- **Revisión trimestral:** tres líneas que la pantalla rellena:
-
-```markdown
-- **Trimestre:** 
-- **Qué ha avanzado:** 
-- **Qué cambio o elimino:** 
-```
-
 ## Tareas
 
-Una tarea es cualquier línea `- [ ] …` de cualquier nota. Las que apuntas desde la app van a `Organización/Inbox.md`. Las casillas de la lista de la compra y del equipaje de Viajes no cuentan como tareas. Se escriben igual que en el plugin Tasks de Obsidian:
+Una tarea es cualquier línea `- [ ] …` de cualquier nota. Las que apuntas desde la app van a `Organización/Inbox.md`. Las casillas de la lista de la compra no cuentan como tareas. Se escriben igual que en el plugin Tasks de Obsidian:
 
 | Escribe | Significa |
 |---|---|
@@ -461,17 +263,29 @@ El día por horas, de 0 a 24 h. No guarda nada aparte: todo va en la línea de c
 - **Sin fecha.** Debajo del campo de añadir, las tareas sin fecha (las de más prioridad primero): se arrastran a una hora o, con «Este día», van a «Sin hora».
 - **Repartir.** Sale cuando hay tareas sin hora y las coloca en los huecos libres, por orden (primero las vencidas y las de más prioridad), entre las 9:00 y las 20:00, o desde ahora si es hoy. Las que no caben se quedan sin hora. ⌥⌘Z lo deshace de una vez.
 - **Empezar el día.** Desde el panel Hoy, Mi día, la barra de menús o ⌘K. Repasa en tres pasos lo que quedó pendiente (a hoy, a mañana o hecha), lo de hoy (con cuánto dura cada cosa) y lo de los próximos tres días (adelantar a hoy), y termina en Mi día para repartirlo.
-- **Leyenda.** Encima del mes salen solo los tipos que hay ese mes; los que comparten color van juntos («medicación / suscripción»).
+- **Leyenda.** Encima del mes salen solo los tipos que hay ese mes; los que comparten color van juntos.
 - **Semana por horas.** En Calendario, «Semana» enseña de lunes a domingo con las mismas columnas de horas. Soltar una tarea en una columna le pone ese día y esa hora; en la cabecera de un día, solo el día. «Por horas», en el panel de un día, lo abre en Mi día. Igual que en Mi día, un clic en un bloque, en una ficha de la cabecera o en una fila del panel (también en la vista de mes) abre su ficha arriba del panel derecho. El botón junto a «Mes / Semana» pliega ese panel para que la rejilla gane anchura (se recuerda); al abrir la ficha de un evento, vuelve a salir. Si la ventana es estrecha, el panel va encima de la rejilla, por la derecha. Pasar el ratón por un título cortado lo enseña entero.
+
+## Hábitos
+
+Los hábitos se marcan donde estés: en el panel Hoy, en la tarjeta de Inicio, en la barra de menús, en «Cerrar el día» o en la pantalla Hábitos.
+
+- **Todos de una vez.** «Todos hechos hoy» los marca todos; luego quita el que no. En la pantalla Hábitos, la letra de cada día hace lo mismo con ese día.
+- **Se te olvidó ayer.** Elige el día en el mes del panel Hoy y márcalo ahí, o en la rejilla de la pantalla.
+- **La nota se crea sola.** Cada semana, al abrir la app, sale una nota nueva con los hábitos de la anterior. «Cambiar hábitos» añade, quita o cambia el criterio.
+- **El porcentaje va hasta hoy.** El cumplimiento de la semana en curso cuenta los días pasados, y hoy en cuanto marcas algo. Los días que faltan no restan.
+- **Sin cuestionarios.** Las preguntas de la revisión semanal y mensual (logros, objetivos, fechas) ya no están. Lo que escribiste en notas antiguas se conserva: lo ves con «Abrir la nota de la semana».
+
+**Resumen del mes** calcula solo el peso, las tomas, los hábitos y las tareas hechas. No crea ninguna nota.
 
 ## La ventana
 
-- **Barra de arriba.** Atrás y adelante (⌘[ y ⌘]) recorren las pantallas que has visitado. Bajo el título sale la sección (Dinero, Cuerpo…). A la derecha: buscar (⌘K), añadir (⇧⌘N) y el panel Hoy (⌥⌘0). Con un enfoque en marcha, su cuenta atrás.
+- **Barra de arriba.** Atrás y adelante (⌘[ y ⌘]) recorren las pantallas que has visitado. Bajo el título sale la sección (Cuerpo, Hogar…). A la derecha: buscar (⌘K), añadir (⇧⌘N) y el panel Hoy (⌥⌘0). Con un enfoque en marcha, su cuenta atrás.
 - **Agenda.** Mi día, Planificar semana y Tareas son una sola entrada de la barra lateral, con «Día · Semana · Lista» arriba. Al volver a la Agenda sale el último modo que usaste. Cambiar de modo no llena el historial de Atrás.
-- **Panel Hoy.** A la derecha de todas las pantallas salvo Calendario, que tiene el suyo, Mi día, que ya es el día entero, y Lienzo, que necesita todo el ancho. Arriba, el mes con un punto por tipo de evento (los colores del Calendario); un clic en un día enseña lo de ese día y el campo de abajo añade a ese día. Si es hoy, también lo vencido. Debajo, «Próximos días»: lo de los tres días siguientes (un clic en la fecha lleva a ese día). Las tareas se marcan con un clic; con el botón derecho, enfoque, pasar a mañana o ver su nota. Abajo: la nota de hoy, Empezar el día y Cerrar el día. Si la ventana es estrecha se esconde solo; ⌥⌘0 lo oculta del todo, y entonces Inicio vuelve a enseñar su tarjeta «Hoy». Con la app abierta pasada la medianoche (o al despertar el Mac), el panel, Mi día y el Calendario pasan solos al día nuevo si enseñaban hoy. Lo mismo la fecha de los formularios (Peso, Medicación, Mascota, Vehículo, Suscripciones, Préstamos, medidas y fotos): lo que apuntes por la mañana va al día nuevo, no al de ayer.
-- **Notas al lado.** Con el panel visible, un enlace `[[nota]]` pulsado fuera de Notas abre la nota en la pestaña «Nota» del panel: se pueden marcar casillas y cambiar propiedades, y «Editar en Notas» la abre en el editor. «Otra ventana» la deja en una ventana aparte. De una nota muy larga se enseñan las primeras 250 líneas, con un enlace para seguir en Notas. Las notas con pantalla propia (Vehículo, Peso…) siguen abriendo su pantalla.
+- **Panel Hoy.** A la derecha de todas las pantallas salvo Calendario, que tiene el suyo, Mi día, que ya es el día entero, y Lienzo, que necesita todo el ancho. Arriba, el mes con un punto por tipo de evento (los colores del Calendario); un clic en un día enseña lo de ese día y el campo de abajo añade a ese día. Si es hoy, también lo vencido. Debajo, «Próximos días»: lo de los tres días siguientes (un clic en la fecha lleva a ese día). Las tareas y los hábitos se marcan con un clic; con el botón derecho en una tarea, enfoque, pasar a mañana o ver su nota. Abajo: la nota de hoy, Empezar el día y Cerrar el día. Si la ventana es estrecha se esconde solo; ⌥⌘0 lo oculta del todo, y entonces Inicio vuelve a enseñar su tarjeta «Hoy». Con la app abierta pasada la medianoche (o al despertar el Mac), el panel, Mi día y el Calendario pasan solos al día nuevo si enseñaban hoy. Lo mismo la fecha de los formularios (Peso, Medicación, Mascota, medidas y fotos): lo que apuntes por la mañana va al día nuevo, no al de ayer.
+- **Notas al lado.** Con el panel visible, un enlace `[[nota]]` pulsado fuera de Notas abre la nota en la pestaña «Nota» del panel: se pueden marcar casillas y cambiar propiedades, y «Editar en Notas» la abre en el editor. «Otra ventana» la deja en una ventana aparte. De una nota muy larga se enseñan las primeras 250 líneas, con un enlace para seguir en Notas. Las notas con pantalla propia (Peso, Casa…) siguen abriendo su pantalla.
 - **Fijadas y recientes.** Con el botón derecho en una pantalla de la barra lateral, «Fijar arriba». Las fijadas son también ⌘2…⌘9, en su orden (⌘1 es Inicio), así que no cambian al ocultar un módulo. Debajo, las tres últimas notas abiertas. Al principio están fijadas la Agenda, Calendario y Notas.
-- **Otra ventana.** Botón derecho en una pantalla → «Abrir en otra ventana», por ejemplo para tener Gastos y Notas a la vez.
+- **Otra ventana.** Botón derecho en una pantalla → «Abrir en otra ventana», por ejemplo para tener Calendario y Notas a la vez.
 - **Enfoque.** Botón derecho en una tarea (en Tareas, Mi día o el panel) → «Empezar enfoque»: dura lo que la tarea (`⏱`) o 25 minutos. Suena al acabar y lo dice arriba. Un clic en la cuenta atrás lo para. No se guarda nada en las notas.
 - **Campos de añadir.** Los de Inicio, Tareas, Mi día, el panel, Cerrar el día y la barra de menús entienden lo mismo que una tarea escrita a mano (fecha, hora, duración, repetición, prioridad, 🔕) y, mientras escribes, enseñan en etiquetas lo que van a guardar y en qué nota. En Mi día y en el panel, sin fecha en la frase, va al día que estás viendo.
 
@@ -486,23 +300,18 @@ En el buscador, una frase corta que empieza por una palabra clave hace una acci�
 | `pinchazo hoy` | Apunta la toma del medicamento principal. |
 | `tarea llamar al dentista el viernes` | Crea una tarea con fecha, prioridad o repetición. |
 | `cita dentista el 29/10 a las 17:30` | Añade una cita a Salud, con hora si la dices. |
-| `gasto 22 cena con Ana` | Apunta un gasto en la partida que adivina la app. |
 | `compra leche y pan` | Añade a la lista de la compra. |
 | `cintura 98` | Apunta una medida corporal. |
 | `idea …`, `nota …` | Guarda una idea o añade a la nota de hoy. |
-| `libro Dune - Frank Herbert` | Añade un libro pendiente a Lecturas (el autor es opcional). |
-| `terminé Dune` | Termina hoy un libro que lees o tienes pendiente (basta parte del título). |
-| `cuota Coche` | Apunta la cuota de un préstamo, en la nota y en Gastos. |
 
-La **captura rápida** (⇧⌘N), en «Libre», entiende estas mismas órdenes sin abrir el buscador, y además un importe en euros como gasto («22 € cena con Ana», «gasolina 48 euros») y cualquier otra frase como tarea. Antes de guardar enseña lo que ha entendido y la nota donde irá. Ojo: como en ⌘K, «compra …» va a la lista de la compra; para una tarea que empieza así, usa la pestaña «Tarea». «Comprar …» con una fecha («comprar regalo el 15 de noviembre») sí es una tarea.
+La **captura rápida** (⇧⌘N), en «Libre», entiende estas mismas órdenes sin abrir el buscador, y cualquier otra frase como tarea. Antes de guardar enseña lo que ha entendido y la nota donde irá. Ojo: como en ⌘K, «compra …» va a la lista de la compra; para una tarea que empieza así, usa la pestaña «Tarea». «Comprar …» con una fecha («comprar regalo el 15 de noviembre») sí es una tarea.
 
 ## Notas que crea la app
 
 | Nota | Dónde | Qué guarda |
 |---|---|---|
-| Revisión semanal | `Revisiones/AAAA-Wnn.md` | Los hábitos de la semana, logros y objetivos. |
+| Hábitos de la semana | `Revisiones/Revisión semanal AAAA-Wnn.md` | Una tabla con los hábitos y sus siete días. Se llama como siempre para seguir con tus notas anteriores. |
 | Nota del día | `Diario/AAAA-MM-DD.md` | Las horas de sueño (`sueno_h:`) y lo que escribas. |
-| Gastos del mes | `Finanzas/Gastos/AAAA-MM.md` | El presupuesto y los movimientos del mes. |
 | Plantillas | `Plantillas/` | Las 10 de ejemplo, si las pides en el asistente o en «Nueva nota». |
 | Lienzos | `Lienzos/Nombre.canvas` | Los lienzos nuevos (ver [Lienzos](#lienzos)). Los que ya tengas en otra carpeta también salen. |
 
@@ -549,11 +358,16 @@ Un lienzo es una pizarra libre: tarjetas de texto, notas, enlaces y grupos donde
 
 ## Calendar y avisos
 
-Los avisos (citas, pagos, caducidades, cuotas, renovaciones, viajes…) se pueden recibir de tres formas en **Avisos → Cómo recibirlos**, y se pueden combinar:
+Los avisos (tareas, citas, medicación, cumpleaños, caducidades…) se pueden recibir de tres formas en **Avisos → Cómo recibirlos**, y se pueden combinar:
 
 - **Calendario «VOTsidian» (opcional).** Al activarlo, macOS pide permiso para usar Calendarios y la app crea un calendario propio con ese nombre, en la cuenta de tu calendario por defecto (normalmente iCloud, así sale también en el iPhone) o, si esa cuenta no lo permite, en tu Mac. Lo mantiene al día sola: lo crea al abrir la app y cuando cambian tus notas, actualiza lo que cambia y quita lo que ya no toca, sin duplicados. Solo lee y cambia ese calendario, nunca los demás. Un evento que cambies a mano se queda como lo dejaste hasta que cambie el aviso en la app; uno que borres a mano, la app lo vuelve a crear. Si apagas el interruptor, deja de sincronizar pero los eventos se quedan; «Borrar el calendario…» los quita todos.
 - **Archivo `.ics`.** «Añadir a Calendar» importa los avisos una sola vez, sin permisos. Si vuelves a importar, Calendar actualiza en vez de duplicar.
-- **Notificaciones de macOS.** Para los próximos 30 días, hasta 60 avisos.
+- **Notificaciones de macOS.** Para los próximos 30 días, hasta 60 avisos. Se ponen al día solas en cuanto cambia una nota, y salen también con la app delante. Llevan botones:
+  - **Tareas:** «Hecha», «En 1 hora» (repite el aviso; la hora de la tarea no cambia) y «Mañana» (cambia la fecha en la nota).
+  - **Citas médicas:** «Hecha» y «En 1 hora».
+  - **Medicación:** «Tomada» o «Me pinché». Si ya marcaste la toma de hoy, su aviso no sale.
+
+  macOS enseña los botones al pasar el ratón por la notificación. Los cambios se deshacen con ⌥⌘Z, como los demás.
 
 La sincronización con Calendar y las notificaciones solo funcionan en la app empaquetada (`build-app.sh`), no con `swift run`. Lo que avisa cada módulo está en su sección de «Formato de cada nota».
 
@@ -566,10 +380,10 @@ Con la app empaquetada (`build-app.sh`) y copiada en Aplicaciones, Siri entiende
 | Di | Hace |
 |---|---|
 | «Añade una tarea en VOTsidian», «Nueva tarea en VOTsidian» | Pregunta la tarea y la guarda con lo que entienda: «llamar al taller el lunes a las 10». Siempre es una tarea, aunque empiece por «compra». |
-| «Apunta en VOTsidian», «Anota en VOTsidian» | Como la captura rápida: «peso 101,2», «22 € cena con Ana», «compra leche y huevos», «dentista el viernes a las 17:30». Dice lo que ha hecho. |
+| «Apunta en VOTsidian», «Anota en VOTsidian» | Como la captura rápida: «peso 101,2», «compra leche y huevos», «dentista el viernes a las 17:30». Dice lo que ha hecho. |
 | «Qué tengo hoy en VOTsidian», «Qué tengo el miércoles en VOTsidian» | Lee lo de ese día en la agenda (primero lo de todo el día, luego lo que tiene hora). Sin día, hoy, y entonces también cuántas tareas están vencidas. |
 | «Avisos de VOTsidian» | Lee los cinco avisos más urgentes. |
-| «Abre Gastos en VOTsidian» | Abre la app en esa pantalla (cualquiera de la barra lateral). |
+| «Abre Peso en VOTsidian» | Abre la app en esa pantalla (cualquiera de la barra lateral). |
 
 Las mismas acciones están en la app Atajos, en la sección de VOTsidian, para usarlas en tus propios atajos: «Qué tengo» y «Avisos pendientes» devuelven el texto, por ejemplo para mandarlo en un mensaje. Siri escribe en las mismas notas que la app y cada cambio se deshace igual, con ⌥⌘Z. Con `swift run` no hay Siri: macOS solo ve las acciones de la app empaquetada.
 
@@ -579,4 +393,4 @@ Las mismas acciones están en la app Atajos, en la sección de VOTsidian, para u
 - Cada cambio hecho desde la app se deshace con ⌥⌘Z.
 - Para recuperar una versión antigua de una nota: Notas → ⋯ → Historial.
 - Para volver a una copia entera: Ajustes → Copias de seguridad. Antes de restaurar, la app guarda el estado actual.
-- Para sacar tus datos: Ajustes → Exportar escribe un CSV por cada cosa que lleves (peso, medicación, gastos, vehículo, suscripciones, préstamos, viajes, lecturas…) y un resumen. Van en UTF-8 con BOM y separados por comas: Numbers los abre tal cual; en Excel en español, mejor con Datos → Desde texto/CSV (si no, todo sale en una columna).
+- Para sacar tus datos: Ajustes → Exportar escribe un CSV por cada cosa que lleves (peso, medicación, hábitos…) y un resumen. Van en UTF-8 con BOM y separados por comas: Numbers los abre tal cual; en Excel en español, mejor con Datos → Desde texto/CSV (si no, todo sale en una columna).
