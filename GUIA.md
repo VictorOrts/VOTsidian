@@ -258,6 +258,8 @@ Una nota por año con lo que puede servir para la declaración: lo de 2026 se pr
 
 - **Desde el diario.** Las líneas con céntimos o con «€» de tus notas del día salen en «Lo escribiste en tu diario». «Añadir» las apunta, «Revisar» las pasa arriba para corregirlas y la ✕ las descarta. El título de encima («Derramas») da la categoría.
 - **Facturas.** Arrastra el PDF o la foto a su línea, o pulsa «Factura»: se copia con la fecha y el concepto en el nombre.
+- **Cuotas.** Cada una (`Derrama (2/4)`) sale en su día en el Calendario, Inicio y el panel Hoy.
+- **Lo del año pasado.** Cuando llega la fecha de un gasto que apuntaste el año anterior y este no está, sale en «El año pasado sí lo apuntaste»: «Apuntar…» deja la frase escrita para cambiar el importe, y la ✕ lo descarta por este año. Una derrama terminada no sale.
 - **Papeles.** Los certificados y recibos que suelen hacer falta, para marcarlos según llegan.
 - **Resumen.** Todo por categorías, con lo que falta, para copiarlo o mandarlo a la gestoría. «Exportar» crea además `renta-AAAA.csv`.
 - **Aviso.** De abril a junio, si la renta del año anterior no está marcada como presentada (`presentada:` en el encabezado; se pone en el menú ⋯).
@@ -315,13 +317,14 @@ El día por horas, de 0 a 24 h. No guarda nada aparte: todo va en la línea de c
 - **Leyenda.** Encima del mes salen solo los tipos que hay ese mes; los que comparten color van juntos.
 - **Días con nota.** En el Calendario, un icono de nota junto al número marca los días en los que has escrito algo en la nota del día, por mes y por semana; al pasar el ratón sale la primera línea. Si la nota solo tiene las horas de sueño, no se marca.
 - **Nota del día en el panel.** En el Calendario, el panel enseña solo lo que escribes; el encabezado, el título y «Relacionado:» siguen en el archivo y no se tocan al guardar. «Abrir» lleva a la nota entera en Notas.
+- **Del diario a tareas.** Debajo de la nota, «Pasar una línea a tarea» convierte la que elijas, en la misma nota. Entiende la fecha, la hora y la repetición («llamar al banco mañana a las 10:00»); «mañana» cuenta desde el día de la nota. Sin fecha va a ese día, o a hoy si ya pasó. La hora que pone la app al apuntar («- 10:30 …») se quita.
 - **Semana por horas.** En Calendario, «Semana» enseña de lunes a domingo con las mismas columnas de horas. Soltar una tarea en una columna le pone ese día y esa hora; en la cabecera de un día, solo el día. «Por horas», en el panel de un día, lo abre en Mi día. Igual que en Mi día, un clic en un bloque, en una ficha de la cabecera o en una fila del panel (también en la vista de mes) abre su ficha arriba del panel derecho. El botón junto a «Mes / Semana» pliega ese panel para que la rejilla gane anchura (se recuerda); al abrir la ficha de un evento, vuelve a salir. Si la ventana es estrecha, el panel va encima de la rejilla, por la derecha. Pasar el ratón por un título cortado lo enseña entero.
 
 ## Hábitos
 
 Los hábitos se marcan donde estés: en el panel Hoy, en la tarjeta de Inicio, en la barra de menús, en «Cerrar el día» o en la pantalla Hábitos.
 
-- **Ayer.** Si ayer no marcaste ninguno, debajo de los de hoy sale «Todos hechos ayer».
+- **Días en blanco.** Debajo de los hábitos de hoy salen los días de la última semana sin ninguno marcado, con un botón para darlos todos por hechos. La ✕ los deja en blanco y no vuelve a preguntar por ellos.
 - **Todos de una vez.** «Todos hechos hoy» los marca todos; luego quita el que no. En la pantalla Hábitos, la letra de cada día hace lo mismo con ese día.
 - **Se te olvidó ayer.** Elige el día en el mes del panel Hoy y márcalo ahí, o en la rejilla de la pantalla.
 - **La nota se crea sola.** Cada semana, al abrir la app, sale una nota nueva con los hábitos de la anterior. «Cambiar hábitos» añade, quita o cambia el criterio.

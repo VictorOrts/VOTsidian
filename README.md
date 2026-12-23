@@ -107,7 +107,7 @@ Cada módulo es opcional y se activa o desactiva en **Ajustes → Módulos**. Lo
 | **Mascota** | Ficha, visitas y vacunas con aviso de la próxima. |
 | **Personas** | Cumpleaños y última vez que hablasteis. |
 | **Documentos** | Caducidades de DNI, pasaporte, seguros… con aviso 30 días antes. Solo la referencia, nunca el documento. |
-| **Renta** | Los gastos, facturas y papeles de cada año para la declaración. Se apuntan con una frase («derrama tejado 180,43 en 4 cuotas»), las cuotas se reparten solas y los importes que escribas en la nota del día se añaden con un clic. Resumen por categorías para copiar. No calcula impuestos. |
+| **Renta** | Los gastos, facturas y papeles de cada año para la declaración. Se apuntan con una frase («derrama tejado 180,43 en 4 cuotas»), las cuotas se reparten solas y los importes que escribas en la nota del día se añaden con un clic. Las cuotas salen en el Calendario y avisa de lo que apuntaste el año pasado y falta en este. Resumen por categorías para copiar. No calcula impuestos. |
 
 Las versiones anteriores tenían además Finanzas y gastos, Suscripciones, Préstamos, Vehículo, Viajes, Lecturas, Trámites y Objetivos. Se quitaron porque daban más trabajo del que ahorraban. Sus notas no se borran: siguen en tu carpeta y se abren desde Notas, y lo que tenga fecha se puede llevar como tarea.
 

@@ -48,7 +48,7 @@ SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test -
 - Renta (`Modulos/Hogar/Renta.swift`): una nota por año. `VaultPath.renta` no existe: la ruta es `Renta.file(año)`, y donde un módulo mire si su nota
   existe va `VaultPath.note(key)`, no `path`. `RentaDraft.parse` (puro) entiende la frase; `RentaSuggestion.find` lee el diario. No calcula impuestos. Es la
   excepción pedida por el usuario a «nada de dinero»: se rellena con una frase o un clic.
-- Nota del día: `DiaryParts` separa lo que pone la app de lo que escribe el usuario; el panel del Calendario edita solo `body`. `appendToDiary` escribe antes de «Relacionado:».
+- Nota del día: `DiaryParts` separa lo que pone la app de lo que escribe el usuario; el panel del Calendario edita solo `body`, y `DiaryTasks` (puro) convierte una de sus líneas en tarea. `appendToDiary` escribe antes de «Relacionado:».
 - «Pesarse» y «Medir…» (`UI/PedirDato.swift`): `setTask` deja en `askedDatum` el número que falta; `addWeight` y las medidas completan la tarea.
 - Lienzo (`.canvas` de Obsidian): `JSONCanvas` (puro, con `JSONSerialization` para conservar campos desconocidos) y `LienzoView`.
   Los `.canvas` no son notas: no entran en el escaneo, `reload(changed:)` solo sube `canvasStamp` y la lista sale de `canvasFiles()`.
