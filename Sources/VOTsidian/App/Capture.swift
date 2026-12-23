@@ -65,6 +65,9 @@ enum Capture {
             return CaptureGuess(command: c, chips: [kind("Apunte"), when(today)], destination: "Nota de hoy")
         case .measure(let f, let v, let d):
             return CaptureGuess(command: c, chips: [kind("Medida"), Chip(label: f, value: MD.formatNumber(v, comma: true), tone: .amount), when(d)], destination: name(VaultPath.medidas))
+        case .renta(let r):
+            return CaptureGuess(command: c, chips: [kind("Renta"), Chip(label: "", value: r.planText ?? Renta.text(r.amount), tone: .amount), when(r.date), Chip(label: "", value: r.category.rawValue, tone: .place)],
+                                destination: name(Renta.file(Renta.year(r.date))))
         case .shopping(let items):
             return CaptureGuess(command: c, chips: [kind("Compra")] + items.map { Chip(label: "", value: $0, tone: .place) }, destination: name(VaultPath.compra))
         }

@@ -76,6 +76,7 @@ extension Store {
             if n < 0 { out.append(Alert(level: .urgent, icon: "doc.on.doc", text: "\(d.name) caducó el \(DayKey.dmy(d.date))", screen: .documentos)) }
             else if n <= 30 { out.append(Alert(level: .soon, icon: "doc.on.doc", text: "\(d.name) caduca \(relativeDays(n))", screen: .documentos)) }
         }
+        out += rentaAlerts(today: today)
         for p in people {
             if let b = p.nextBirthday(from: today) {
                 let n = DayKey.days(from: today, to: b.date)

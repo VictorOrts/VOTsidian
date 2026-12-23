@@ -93,10 +93,10 @@ struct TimelineColumn: View {
                     // En la semana las columnas son estrechas: la hora encima del título si cabe; si no, solo el título.
                     VStack(alignment: .leading, spacing: 0) {
                         if tall { Text(TimeOfDay.text(b.start)).foregroundStyle(.secondary).lineLimit(1) }
-                        Text(b.title).lineLimit(tall && !narrow ? 2 : 1).strikethrough(b.done).foregroundStyle(b.done ? .secondary : .primary)
+                        Text(MDParser.plain(b.title)).lineLimit(tall && !narrow ? 2 : 1).strikethrough(b.done).foregroundStyle(b.done ? .secondary : .primary)
                     }.font(.caption2)
                 } else {
-                    Text((tall ? "" : TimeOfDay.text(b.start) + " ") + b.title)
+                    Text((tall ? "" : TimeOfDay.text(b.start) + " ") + MDParser.plain(b.title))
                         .font(.callout).lineLimit(1).strikethrough(b.done)
                         .foregroundStyle(b.done ? .secondary : .primary)
                 }
@@ -113,7 +113,7 @@ struct TimelineColumn: View {
         .overlay(alignment: .leading) { Rectangle().fill(b.kind.color).frame(width: 3).clipShape(shape) }
         .clipShape(shape)
         .overlay { if selected?.matches(b) == true { shape.stroke(Brand.accent, lineWidth: 2) } }
-        .help(b.title + (b.detail.isEmpty ? "" : " · \(b.detail)"))
+        .help(MDParser.plain(b.title) + (b.detail.isEmpty ? "" : " · \(b.detail)"))
         // El clic simple selecciona al momento (sin esperar a ver si es doble); el doble, además, lleva al texto.
         let tappable = content
             .onTapGesture(count: 2) { onSelect(b, true) }
@@ -396,7 +396,7 @@ private struct FlowChips: View {
                 Text("Todo el día").font(.caption).foregroundStyle(.secondary)
                 ForEach(items) { it in
                     Button { onSelect(it) } label: {
-                        Label(it.title, systemImage: it.kind.icon).font(.caption).lineLimit(1)
+                        Label(MDParser.plain(it.title), systemImage: it.kind.icon).font(.caption).lineLimit(1)
                             .padding(.horizontal, 8).padding(.vertical, 4)
                             .background(it.kind.color.opacity(0.15), in: Capsule())
                             .overlay { if selected?.id == it.id && selected?.title == it.title { Capsule().stroke(Brand.accent, lineWidth: 1.5) } }

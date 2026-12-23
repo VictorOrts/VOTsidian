@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Dónde está cada archivo en la carpeta. Si la tuya se organiza distinto, cambia la ruta en Ajustes → Módulos → Rutas de
 /// las notas, o desde la terminal: `defaults write <id de la app> vaultPathOverrides -dict peso "Mis notas/Báscula.md"`
-/// (claves: peso, medicacion, plan, proyecto, mascota, casa, moda, medico, inbox, documentos, personas, revisiones, compra, medidas).
+/// (claves: peso, medicacion, plan, proyecto, mascota, casa, moda, medico, inbox, documentos, personas, revisiones, compra, medidas, renta). La de `renta` lleva el año detrás: `Renta.md` es `Renta 2026.md`.
 enum VaultPath {
     static let defaults: [String: String] = [
         "peso": "Salud/Peso.md",
@@ -22,10 +22,14 @@ enum VaultPath {
         "documentos": "Organización/Documentos.md",
         "personas": "Organización/Personas.md",
         "revisiones": "Revisiones",
+        "renta": "Finanzas/Renta.md",
     ]
     static func path(_ key: String) -> String {
         overrides[key].flatMap { $0.isEmpty ? nil : $0 } ?? defaults[key] ?? key
     }
+
+    /// La nota de verdad de `key`: la de la renta es una por año, y cuenta la del actual.
+    static func note(_ key: String) -> String { key == "renta" ? Renta.file(Renta.year(DayKey.today())) : path(key) }
 
     /// Carpeta de la nota de `key` («Salud» para peso), o `""` si está en la raíz.
     static func folder(_ key: String) -> String { (path(key) as NSString).deletingLastPathComponent }
@@ -98,6 +102,8 @@ final class Store {
     private(set) var reviews: [String: WeekReview] = [:]
     private(set) var notes: [NoteFile] = []
     private(set) var casa = CasaData()
+    /// Una por año, de `Renta 2026.md`.
+    private(set) var rentas: [Int: RentaData] = [:]
     private(set) var outLinks: [String: [String]] = [:]
     private(set) var backLinks: [String: [String]] = [:]
     /// Sube con cada recarga. **No se observa**: una vista que lo leyera se repintaría con cualquier cambio en cualquier nota.
@@ -178,6 +184,8 @@ final class Store {
     /// para seguir a hoy, y la agenda y los avisos se rehacen aunque ninguna nota haya cambiado.
     private(set) var today = DayKey.today()
     var pendingNote: String?
+    /// Número que se pide tras completar «Pesarse» o «Medir…» (`PedirDato.swift`).
+    var askedDatum: BodyDatum?
     var message: String?
     /// Día (AAAA-MM-DD) de la última copia automática comprobada; así la copia es de verdad diaria aunque la app siga abierta.
     @ObservationIgnored var lastBackupDay: String?
@@ -519,6 +527,10 @@ final class Store {
         attachments = attach
         notes = files.sorted { ($0.folder, $0.name) < ($1.folder, $1.name) }
         derive(VaultPath.casa) { casa = Parse.casa($0) }
+        var rentaNow = rentas
+        for rel in texts.keys { if let y = Renta.year(of: rel) { derive(rel) { rentaNow[y] = Parse.renta($0, year: y) } } }
+        for y in rentaNow.keys where texts[Renta.file(y)] == nil { rentaNow[y] = nil; derivedInputs[Renta.file(y)] = nil }
+        rentas = rentaNow
         derive(VaultPath.personas) { people = Parse.people($0).people }
         derive(VaultPath.documentos) { docsText in documents = Parse.tables(docsText).flatMap { t -> [(name: String, date: Date, section: String)] in
             guard let c = t.col("caduca") else { return [] }

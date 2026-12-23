@@ -13,6 +13,7 @@ enum QuickCommand: Equatable {
     case appointment(String, Date, Int?)               // texto, fecha, hora
     case measure(String, Double, Date)
     case shopping([String])
+    case renta(RentaDraft)
 
     /// Lo que va a hacer, para enseñarlo antes de ejecutarlo.
     var summary: String {
@@ -31,6 +32,7 @@ enum QuickCommand: Equatable {
         case .diary(let t): return "Añadir a la nota de hoy: «\(t)»"
         case .appointment(let t, let d, let h): return "Cita «\(t)» el \(day(d))" + (h.map { " a las \(TimeOfDay.text($0))" } ?? "")
         case .measure(let f, let v, let d): return "Medida de \(f.lowercased()): \(MD.formatNumber(v, comma: true)) (\(day(d)))"
+        case .renta(let r): return "Renta: \(r.concept), \(r.planText ?? Renta.text(r.amount)) (\(day(r.date)))"
         case .shopping(let items): return "Añadir a la compra: \(items.joined(separator: ", "))"
         }
     }
@@ -74,6 +76,7 @@ enum QuickCommand: Equatable {
             let p = NaturalDate.extractTask(arg, today: today)
             guard !p.text.isEmpty else { return nil }
             return .task(p)
+        case "renta", "irpf", "desgravar": return RentaDraft.parse(arg, today: today).map { .renta($0) }
         case "idea": return .idea(arg)
         case "nota", "diario", "apunta", "apunte": return .diary(arg)
         case "cita", "medico":

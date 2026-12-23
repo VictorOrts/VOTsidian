@@ -98,7 +98,11 @@ extension Store {
             guard let t = table, let col = t.col(field) else { return fail("Activa primero las medidas en Peso.") }
             var cells = [String](repeating: "", count: t.header.count)
             cells[0] = DayKey.dmy(d); cells[col] = MD.formatNumber(v)
-            insertRow(file: Measures.file, afterLine: t.lastLine, cells: cells)
+            grouped {
+                insertRow(file: Measures.file, afterLine: t.lastLine, cells: cells)
+                completeTasks(asking: { $0 == .measure(field) }, on: d)
+            }
+        case .renta(let r): addRenta(r)
         case .shopping(let items):
             let n = addShoppingSorted(items).reduce(0) { $0 + $1.count }
             return n == 0 ? "Ya estaba en la lista de la compra." : "Añadido a la lista de la compra (\(n))."

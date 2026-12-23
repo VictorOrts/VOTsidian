@@ -65,7 +65,10 @@ struct CalendarioView: View {
         .onAppear { loadNote() }
         .onDisappear { saveNote() }
         .autosave(on: noteDraft) { saveNote(quiet: true) }
-        .onChange(of: store.read(Store.diaryPath(selected))) { if noteDraft == noteBase { loadNote() } }
+        .onChange(of: store.read(Store.diaryPath(selected))) { 
+            // Con el mismo texto (cambió el encabezado o los enlaces) no se toca el editor: movería el cursor al escribir.
+            if noteDraft == noteBase, !DiaryParts.same(noteDraft, diaryBody(selected)) { loadNote() }
+        }
         // Pasada la medianoche, si se miraba hoy, pasa al día nuevo (guardando antes la nota del día).
         .onChange(of: store.today) { old, new in if selected == old { select(new) } }
     }
@@ -93,6 +96,7 @@ struct CalendarioView: View {
         let gridEnd = DayKey.adding(days: rows * 7 - 1, to: gridStart)
         let agenda = store.agenda(from: gridStart, to: gridEnd)
         let kinds = Set(agenda.values.joined().map(\.kind))
+        let diary = agenda.compactMapValues { store.diaryLine(in: $0) }
         // Cabecera, días de la semana y márgenes: ~130 pt. Cada título ocupa ~17 pt, y el número del día y el margen, ~35.
         let cellHeight = (height - 130 - 6 * CGFloat(rows - 1)) / CGFloat(rows)
         let titles = max(1, min(8, Int((cellHeight - 35) / 17)))
@@ -100,8 +104,8 @@ struct CalendarioView: View {
         return VStack(alignment: .leading, spacing: 12) {
                 // Si no cabe la leyenda al lado del mes, va debajo.
                 ViewThatFits(in: .horizontal) {
-                    HStack { monthNavigation(first); Spacer(); legend(kinds); modePicker }
-                    VStack(alignment: .leading, spacing: 8) { HStack { monthNavigation(first); Spacer(); modePicker }; legend(kinds) }
+                    HStack { monthNavigation(first); Spacer(); legend(kinds, notes: !diary.isEmpty); modePicker }
+                    VStack(alignment: .leading, spacing: 8) { HStack { monthNavigation(first); Spacer(); modePicker }; legend(kinds, notes: !diary.isEmpty) }
                 }
                 HStack(spacing: 6) {
                     ForEach(["L", "M", "X", "J", "V", "S", "D"], id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity) }
@@ -111,7 +115,7 @@ struct CalendarioView: View {
                         HStack(spacing: 6) {
                             ForEach(0..<7, id: \.self) { c in
                                 let day = DayKey.adding(days: r * 7 + c, to: gridStart)
-                                cell(day, inMonth: cal.isDate(day, equalTo: first, toGranularity: .month), items: agenda[DayKey.string(day)] ?? [], titles: titles)
+                                cell(day, inMonth: cal.isDate(day, equalTo: first, toGranularity: .month), items: agenda[DayKey.string(day)] ?? [], note: diary[DayKey.string(day)], titles: titles)
                             }
                         }
                     }
@@ -139,7 +143,8 @@ struct CalendarioView: View {
             }
             HStack(alignment: .top, spacing: 4) {
                 Color.clear.frame(width: 42, height: 1)
-                ForEach(days, id: \.self) { d in weekHeader(d, items: (agenda[DayKey.string(d)] ?? []).filter { $0.minutes == nil && $0.kind != .done && $0.kind != .diary }) }
+                ForEach(days, id: \.self) { d in weekHeader(d, items: (agenda[DayKey.string(d)] ?? []).filter { $0.minutes == nil && $0.kind != .done && $0.kind != .diary },
+                                                               note: store.diaryLine(in: agenda[DayKey.string(d)] ?? [])) }
             }
             ScrollViewReader { proxy in
                 ScrollView {
@@ -164,7 +169,7 @@ struct CalendarioView: View {
         return "\(cal.component(.day, from: a))" + (sameMonth ? "" : " de " + DayKey.esLong(a, .dateTime.month(.wide))) + " – " + DayKey.esLong(b, .dateTime.day().month(.wide))
     }
 
-    private func weekHeader(_ day: Date, items: [AgendaItem]) -> some View {
+    private func weekHeader(_ day: Date, items: [AgendaItem], note: String?) -> some View {
         let isToday = day == DayKey.today(), isSel = day == selected
         return Button { select(day) } label: {
             VStack(alignment: .leading, spacing: 3) {
@@ -173,12 +178,12 @@ struct CalendarioView: View {
                     Text("\(cal.component(.day, from: day))").font(.system(size: 15, weight: isToday ? .bold : .medium, design: .rounded)).foregroundStyle(isToday ? Brand.accent : .primary)
                 }
                 ForEach(items.prefix(3)) { item in
-                    Text(item.title).font(.caption2).lineLimit(1).padding(.horizontal, 4).padding(.vertical, 1)
+                    Text(MDParser.plain(item.title)).font(.caption2).lineLimit(1).padding(.horizontal, 4).padding(.vertical, 1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .background(item.kind.color.opacity(0.16), in: RoundedRectangle(cornerRadius: 4))
                         .overlay { if selectedEvent == EventSelection(id: item.id, title: item.title) && day == selected { RoundedRectangle(cornerRadius: 4).stroke(Brand.accent, lineWidth: 1.5) } }
                         .contentShape(Rectangle())
-                        .help(item.title)
+                        .help(MDParser.plain(item.title))
                         .onTapGesture { selectEvent(item, on: day) }
                         .draggable(item.task.map(\.id) ?? "")
                 }
@@ -187,6 +192,8 @@ struct CalendarioView: View {
             .padding(5)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
             .background(isSel ? Brand.accent.opacity(0.15) : Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: Brand.radius))
+            // En la esquina y no en la fila del número: con la ventana estrecha la columna mide ~65 pt y partía el «23» en dos líneas.
+            .overlay(alignment: .topTrailing) { if let note { noteMark.padding(.top, 8).padding(.trailing, 3).help("Nota del día: \(note)") } }
             .contentShape(Rectangle())
         }.buttonStyle(.plain)
         .dropDestination(for: String.self) { ids, _ in
@@ -208,8 +215,13 @@ struct CalendarioView: View {
         }
     }
 
+    /// Marca de los días con algo escrito en su nota.
+    private var noteMark: some View {
+        Image(systemName: AgendaItem.Kind.diary.icon).font(.system(size: 10)).foregroundStyle(AgendaItem.Kind.diary.color).accessibilityLabel("Tiene nota del día")
+    }
+
     /// Los tipos que salen en el mes, no una lista fija. Los que comparten color van juntos.
-    private func legend(_ kinds: Set<AgendaItem.Kind>) -> some View {
+    private func legend(_ kinds: Set<AgendaItem.Kind>, notes: Bool) -> some View {
         let order: [AgendaItem.Kind] = [.task, .appointment, .doseNext, .dose, .weight, .birthday, .event, .document, .mascota, .shopping]
         var groups: [(color: Color, names: [String])] = []
         for k in order where kinds.contains(k) {
@@ -225,6 +237,9 @@ struct CalendarioView: View {
                     Circle().fill(groups[i].color).frame(width: 7, height: 7)
                     Text(groups[i].names.joined(separator: " / ")).font(.caption2).foregroundStyle(.secondary).lineLimit(1).fixedSize()
                 }
+            }
+            if notes {
+                HStack(spacing: 3) { noteMark.accessibilityHidden(true); Text("nota").font(.caption2).foregroundStyle(.secondary).fixedSize() }
             }
         }
     }
@@ -244,15 +259,20 @@ struct CalendarioView: View {
         }
     }
 
-    private func cell(_ day: Date, inMonth: Bool, items: [AgendaItem], titles: Int) -> some View {
+    private func cell(_ day: Date, inMonth: Bool, items: [AgendaItem], note: String?, titles: Int) -> some View {
         let isToday = day == DayKey.today()
         let isSel = day == selected
         // Los títulos que caben (`titles`), con el color de su tipo; el resto se resume en «+N».
         let shown = items.filter { $0.kind != .done && $0.kind != .diary }
+        var help = shown.map { ($0.timeText.map { $0 + " " } ?? "") + MDParser.plain($0.title) }.joined(separator: "\n")
+        if let note { help += (help.isEmpty ? "" : "\n") + "Nota del día: \(note)" }
         return Button { select(day) } label: {
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(cal.component(.day, from: day))").font(.system(size: 14, weight: isToday ? .bold : .regular, design: .rounded))
-                    .foregroundStyle(isToday ? Brand.accent : inMonth ? Color.primary : Color.secondary.opacity(0.5))
+                HStack(spacing: 4) {
+                    Text("\(cal.component(.day, from: day))").font(.system(size: 14, weight: isToday ? .bold : .regular, design: .rounded))
+                        .foregroundStyle(isToday ? Brand.accent : inMonth ? Color.primary : Color.secondary.opacity(0.5))
+                    if note != nil { Spacer(minLength: 0); noteMark.opacity(inMonth ? 1 : 0.5) }
+                }
                 // Si no caben todos, el último hueco es para el «+N más».
                 let fit = shown.count > titles ? max(1, titles - 1) : titles
                 // Si sobra alto, cada título en las líneas que le tocan (hasta 4) en vez de cortarlo: la celda es estrecha.
@@ -260,7 +280,7 @@ struct CalendarioView: View {
                 ForEach(shown.prefix(fit)) { item in
                     HStack(spacing: 4) {
                         Circle().fill(item.kind.color).frame(width: 6, height: 6)
-                        Text((item.timeText.map { $0 + " " } ?? "") + item.title).font(.caption2).lineLimit(lines).foregroundStyle(inMonth ? .primary : .secondary)
+                        Text((item.timeText.map { $0 + " " } ?? "") + MDParser.plain(item.title)).font(.caption2).lineLimit(lines).foregroundStyle(inMonth ? .primary : .secondary)
                     }
                 }
                 if shown.count > fit { Text("+\(shown.count - fit) más").font(.caption2).foregroundStyle(.secondary) }
@@ -273,7 +293,7 @@ struct CalendarioView: View {
             .contentShape(Rectangle())
         }.buttonStyle(.plain)
         // Una ayuda por celda con todo lo del día, no una por título: con 42 celdas, eso era buena parte del pintado.
-        .help(shown.map { ($0.timeText.map { $0 + " " } ?? "") + $0.title }.joined(separator: "\n"))
+        .help(help)
         .dropDestination(for: String.self) { ids, _ in
             guard let t = store.tasks.first(where: { ids.contains($0.id) && !$0.done }) else { return false }
             store.reschedule(t, to: day)
@@ -300,7 +320,7 @@ struct CalendarioView: View {
                 }
 
                 if let event { EventPanel(event: event, focusToken: focusToken) { selectedEvent = nil } }
-                if visible.isEmpty { EmptyNote("Nada este día.", icon: "checkmark.circle") }
+                if visible.isEmpty && store.diaryLine(in: agenda) == nil { EmptyNote("Nada este día.", icon: "checkmark.circle") }
                 ForEach(visible) { item in row(item) }
 
                 Divider()
@@ -323,6 +343,8 @@ struct CalendarioView: View {
                     Text("Nota del día").font(.headline)
                     Spacer()
                     if noteDraft != noteBase { Circle().fill(Brand.warn).frame(width: 8, height: 8) }
+                    Button("Abrir") { openNote() }.controlSize(.small).help("Abrir esta nota en Notas")
+                        .disabled(!agenda.contains { $0.kind == .diary } && noteDraft == noteBase)
                     Button("Guardar") { saveNote() }.controlSize(.small).buttonStyle(.borderedProminent).disabled(noteDraft == noteBase)
                 }
                 TextEditor(text: $noteDraft)
@@ -411,8 +433,19 @@ struct CalendarioView: View {
 
     private func loadNote() {
         noteDay = selected
-        let t = store.read(Store.diaryPath(selected))
+        let t = diaryBody(selected)
         noteDraft = t; noteBase = t
+    }
+
+    /// Solo lo escrito por el usuario: el encabezado, el título y «Relacionado:» los pone la app y se conservan al guardar.
+    private func diaryBody(_ day: Date) -> String { DiaryParts(store.read(Store.diaryPath(day)), day: day).body }
+
+    private func openNote() {
+        saveNote()
+        let rel = Store.diaryPath(selected)
+        // Sin guardar (error, o cambió fuera), se queda aquí con el aviso a la vista.
+        guard noteDraft == noteBase, FileManager.default.fileExists(atPath: store.url(rel).path) else { return }
+        store.pendingNote = rel
     }
 
     private func saveNote(quiet: Bool = false) {
@@ -420,12 +453,18 @@ struct CalendarioView: View {
         let rel = Store.diaryPath(noteDay)
         var body = noteDraft
         if body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !FileManager.default.fileExists(atPath: store.url(rel).path) { noteBase = noteDraft; return }
-        if !body.hasPrefix("---") { body = Store.diaryTemplate(noteDay) + body }
         let isNew = !FileManager.default.fileExists(atPath: store.url(rel).path)
-        if !isNew, store.readOptional(rel) != noteBase {
-            feedback = "La nota de ese día cambió fuera de la app. Se ha vuelto a cargar para no pisarla."
-            noteDraft = store.read(rel); noteBase = noteDraft
-            return
+        if isNew {
+            if !body.hasPrefix("---") { body = Store.diaryTemplate(noteDay) + body }
+        } else {
+            // El encabezado y los enlaces, los del disco: pudieron cambiar mientras se escribía (las horas de sueño).
+            guard let disk = store.readOptional(rel), case var parts = DiaryParts(disk, day: noteDay), DiaryParts.same(parts.body, noteBase) else {
+                feedback = "La nota de ese día cambió fuera de la app. Se ha vuelto a cargar para no pisarla."
+                noteDraft = diaryBody(noteDay); noteBase = noteDraft
+                return
+            }
+            parts.body = body
+            body = parts.text
         }
         if store.writeNote(rel, text: body, quiet: quiet) {
             noteBase = noteDraft

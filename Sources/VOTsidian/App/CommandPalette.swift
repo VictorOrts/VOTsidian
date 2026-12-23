@@ -78,7 +78,7 @@ struct CommandPalette: View {
         if let d = q.date, scope == .todo || scope == .tareas {
             let items = (store.agenda(from: d, to: d)[DayKey.string(d)] ?? []).filter { $0.kind != .diary }
             for it in items {
-                out.append(PaletteItem(icon: it.kind.icon, title: it.title, subtitle: "\(shortDate(d)) · \(it.detail)", tag: "Ese día") {
+                out.append(PaletteItem(icon: it.kind.icon, title: MDParser.plain(it.title), subtitle: "\(shortDate(d)) · \(it.detail)", tag: "Ese día") {
                     if let t = it.task { store.pendingNote = t.file } else if let sc = it.screen { store.screen = sc } else if let p = it.path { store.pendingNote = p }
                     dismiss()
                 })

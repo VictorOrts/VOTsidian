@@ -67,7 +67,7 @@ Todo se cambia después en **Ajustes → Módulos**. La [guía](GUIA.md) explica
 | **Planificar semana** (Semana) | Tablero de lunes a domingo para repartir las tareas arrastrándolas. |
 | **Tareas** (Lista) | Con subtareas, selección múltiple y búsqueda también en las completadas. Fecha, hora, duración, prioridad y repetición («cada mes», «cada 2 semanas»), escritas en lenguaje natural: «llamar al dentista el viernes a las 17:30», «reunión mañana de 10 a 11:30». Arrastra una tarea a «Hoy», «Mañana», «El lunes», «En una semana» o «Sin fecha» para cambiarle la fecha. |
 | **Enfoque** | Con el botón derecho en una tarea, «Empezar enfoque»: una cuenta atrás en la barra de arriba (lo que dura la tarea, o 25 minutos) que suena al acabar. Un clic la para. |
-| **Calendario** | Tareas, citas, eventos, cumpleaños, medicación y caducidades, por mes o por semana con horas, con la nota del día. Un clic en un evento abre su ficha en el panel para editarlo; el panel se pliega para ver la rejilla más ancha y, si la ventana es estrecha, va encima de la rejilla. |
+| **Calendario** | Tareas, citas, eventos, cumpleaños, medicación y caducidades, por mes o por semana con horas, con la nota del día (un icono marca los días que tienen algo escrito). Un clic en un evento abre su ficha en el panel para editarlo; el panel se pliega para ver la rejilla más ancha y, si la ventana es estrecha, va encima de la rejilla. |
 | **Hábitos** | La semana en una rejilla: un clic marca un día y la letra del día, todos los hábitos. También se marcan en el panel Hoy, Inicio, la barra de menús y «Cerrar el día», con «Todos hechos hoy». La nota de cada semana se crea sola. Cumplimiento, racha, las últimas semanas y el año entero, un cuadro por día, sin nada que escribir. |
 | **Resumen del mes** | Peso, tomas, hábitos y tareas hechas del mes, calculado solo y comparado con el mes anterior. |
 | **Empezar y Cerrar el día** | Planificar por la mañana y repasar lo pendiente por la noche. |
@@ -97,7 +97,7 @@ Cada módulo es opcional y se activa o desactiva en **Ajustes → Módulos**. Lo
 
 | Módulo | Lo principal |
 |---|---|
-| **Peso y medidas** | El peso de hoy se apunta desde su tarjeta de Inicio. Tendencia suavizada, ritmo de 4 y 2 meses, fecha estimada de llegada al objetivo (para bajar o para subir), hitos, medidas corporales, fotos de progreso y correlaciones con la dosis y el sueño. |
+| **Peso y medidas** | El peso de hoy se apunta desde su tarjeta de Inicio. Al completar «Pesarse» o «Medir cintura» se pide el número, y al apuntarlo antes la tarea se marca sola. Tendencia suavizada, ritmo de 4 y 2 meses, fecha estimada de llegada al objetivo (para bajar o para subir), hitos, medidas corporales, fotos de progreso y correlaciones con la dosis y el sueño. |
 | **Plan nutricional** | Calorías y macros diarios y reparto por comidas. |
 | **Medicación** | Varios medicamentos a la vez: pastillas diarias con una casilla por toma, inyecciones cada N días con la zona alternada y tomas cuando hace falta. Avisos por medicamento y hora y cumplimiento de 30 días. |
 | **Salud y médicos** | Próximas citas con hora (aviso el día antes y una hora antes), tratamientos, análisis en PDF, notas de cada visita y un resumen para llevar a la consulta. |
@@ -107,6 +107,7 @@ Cada módulo es opcional y se activa o desactiva en **Ajustes → Módulos**. Lo
 | **Mascota** | Ficha, visitas y vacunas con aviso de la próxima. |
 | **Personas** | Cumpleaños y última vez que hablasteis. |
 | **Documentos** | Caducidades de DNI, pasaporte, seguros… con aviso 30 días antes. Solo la referencia, nunca el documento. |
+| **Renta** | Los gastos, facturas y papeles de cada año para la declaración. Se apuntan con una frase («derrama tejado 180,43 en 4 cuotas»), las cuotas se reparten solas y los importes que escribas en la nota del día se añaden con un clic. Resumen por categorías para copiar. No calcula impuestos. |
 
 Las versiones anteriores tenían además Finanzas y gastos, Suscripciones, Préstamos, Vehículo, Viajes, Lecturas, Trámites y Objetivos. Se quitaron porque daban más trabajo del que ahorraban. Sus notas no se borran: siguen en tu carpeta y se abren desde Notas, y lo que tenga fecha se puede llevar como tarea.
 

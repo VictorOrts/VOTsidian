@@ -4,7 +4,7 @@ import SwiftUI
 enum Screen: String, CaseIterable, Identifiable, Codable, Sendable {
     case inicio = "Inicio", dia = "Mi día", tareas = "Tareas", calendario = "Calendario", planificar = "Planificar semana", semana = "Revisión semanal", mes = "Revisión mensual", proyectos = "Proyectos"
     case peso = "Peso", nutricion = "Plan nutricional", medicacion = "Medicación", salud = "Salud y médicos", correlaciones = "Correlaciones"
-    case casa = "Casa", compra = "Compra", moda = "Moda", mascota = "Mascota", personas = "Personas", documentos = "Documentos"
+    case casa = "Casa", compra = "Compra", moda = "Moda", mascota = "Mascota", personas = "Personas", documentos = "Documentos", renta = "Renta"
     case notas = "Notas", bases = "Bases", grafo = "Grafo", lienzo = "Lienzo", enlaces = "Enlaces rotos", avisos = "Avisos", ajustes = "Ajustes"
     var id: String { rawValue }
     var icon: String {
@@ -29,6 +29,7 @@ enum Screen: String, CaseIterable, Identifiable, Codable, Sendable {
         case .mascota: "pawprint"
         case .personas: "person.2"
         case .documentos: "doc.on.doc"
+        case .renta: "eurosign.bank.building"
         case .notas: "doc.text"
         case .bases: "square.grid.3x3"
         case .grafo: "point.3.connected.trianglepath.dotted"
@@ -56,7 +57,7 @@ extension Screen {
     static let sections = [
         SidebarSection(title: "Día a día", color: Brand.accent, screens: [.dia, .calendario, .semana, .mes, .proyectos]),
         SidebarSection(title: "Cuerpo", color: Brand.violet, screens: [.peso, .nutricion, .medicacion, .salud, .correlaciones]),
-        SidebarSection(title: "Hogar y vida", color: Brand.amber, screens: [.casa, .compra, .moda, .mascota, .personas, .documentos]),
+        SidebarSection(title: "Hogar y vida", color: Brand.amber, screens: [.casa, .compra, .moda, .mascota, .personas, .documentos, .renta]),
         SidebarSection(title: "Conocimiento", color: Brand.info, screens: [.notas, .bases, .grafo, .lienzo, .enlaces]),
         SidebarSection(title: "Sistema", color: Brand.slate, screens: [.avisos, .ajustes]),
     ]
@@ -121,7 +122,8 @@ struct ContentView: View {
                         Section("Fijadas") { ForEach(pins) { row($0, color: $0.color) } }
                     }
                     RecentNotesSection()
-                    ForEach(Screen.sections.map { SidebarSection(title: $0.title, color: $0.color, screens: $0.screens.filter(store.isVisible)) }.filter { !$0.screens.isEmpty }, id: \.title) { sec in
+                    // Lo fijado sale solo arriba: repetido abajo, la pantalla abierta quedaba marcada dos veces.
+                    ForEach(Screen.sections.map { SidebarSection(title: $0.title, color: $0.color, screens: $0.screens.filter { store.isVisible($0) && !pins.contains($0) }) }.filter { !$0.screens.isEmpty }, id: \.title) { sec in
                         Section(isExpanded: expanded(sec.title)) {
                             ForEach(sec.screens) { row($0, color: sec.color) }
                         } header: { header(sec) }
@@ -162,6 +164,7 @@ struct ContentView: View {
             .sheet(isPresented: $store.showQuickAdd) { QuickAddSheet() }
             .sheet(isPresented: $store.showCierre) { CierreSheet() }
             .sheet(isPresented: $store.showEmpezar) { EmpezarSheet() }
+            .sheet(item: $store.askedDatum) { DatumSheet(datum: $0) }
         }
     }
 
@@ -294,6 +297,7 @@ struct ScreenView: View {
         case .mascota: MascotaView()
         case .personas: PersonasView()
         case .documentos: DocumentosView()
+        case .renta: RentaView()
         case .notas: NotasView()
         case .bases: BasesView()
         case .grafo: GrafoView()

@@ -42,7 +42,7 @@ extension Store {
             let screens: [String: Screen] = [VaultPath.peso: .peso, VaultPath.medicacion: .medicacion, VaultPath.plan: .nutricion, VaultPath.casa: .casa,
                                              VaultPath.mascota: .mascota, VaultPath.moda: .moda, VaultPath.medico: .salud, VaultPath.inbox: .tareas,
                                              VaultPath.personas: .personas, VaultPath.documentos: .documentos]
-            if let sc = screens[p] { screen = sc } else if peek { peekNote = p } else { pendingNote = p }
+            if let sc = Renta.year(of: p) != nil ? .renta : screens[p] { screen = sc } else if peek { peekNote = p } else { pendingNote = p }
         } else if let a = attachmentURL(target) { NSWorkspace.shared.open(a) }
         else if let sc = screenAlias(target) { screen = sc }
         return .handled
@@ -53,7 +53,9 @@ extension Store {
     }
 
     func addWeight(date: Date, kg: Double, note: String) {
-        edit(VaultPath.peso) { Edit.addWeight($0, date: date, kg: kg, note: note) }
+        grouped {
+            if edit(VaultPath.peso, { Edit.addWeight($0, date: date, kg: kg, note: note) }) { completeTasks(asking: { $0 == .weight }, on: date) }
+        }
     }
 
     func addDose(date: Date, dose: Double, site: String, note: String) {
@@ -65,7 +67,8 @@ extension Store {
     }
 
     func setTask(_ task: TaskItem, done: Bool) {
-        edit(task.file) { Edit.complete($0, task: task, done: done) }
+        let ok = edit(task.file) { Edit.complete($0, task: task, done: done) }
+        if ok, done { askedDatum = missingDatum(for: task) }
     }
 
     /// El mismo cambio en varias tareas, en un solo deshacer. En cada nota, de abajo arriba: completar o borrar una no mueve las
