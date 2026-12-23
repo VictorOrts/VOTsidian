@@ -8,8 +8,8 @@ struct RentaView: View {
     @State private var spec: RowSpec?
     @State private var showSummary = false
     @State private var newPaper = ""
-    /// Frase que una sugerencia del diario pasa al campo para revisarla, con su día y su título.
-    @State private var review: RentaSuggestion?
+    /// Frase que una sugerencia pasa al campo para revisarla antes de guardar.
+    @State private var review: RentaReview?
     @State private var closed: Set<String> = []
 
     var body: some View {
@@ -23,6 +23,7 @@ struct RentaView: View {
                 tiles(data, today: today)
                 RentaAddCard(year: year, review: $review)
                 RentaDiaryCard(year: year, review: $review)
+                RentaMissingCard(year: year, review: $review)
                 groups(data, year: year, today: today)
                 papers(data, year: year)
                 Text("Las explicaciones son orientativas: compruébalo en Renta WEB o con tu gestoría antes de presentar.").font(.caption).foregroundStyle(.secondary)
@@ -139,11 +140,21 @@ struct RentaView: View {
 
 // MARK: - Apuntar
 
+private struct RentaReview: Equatable {
+    var text: String
+    /// Desde qué día se entiende la frase.
+    var day: Date
+    /// Título que tenía encima, para la categoría.
+    var context = ""
+    /// Lo que va en «Notas» al guardar.
+    var note = ""
+}
+
 /// La frase y, debajo, lo que se ha entendido: categoría, fecha y cuotas se corrigen ahí mismo antes de guardar.
 private struct RentaAddCard: View {
     @Environment(Store.self) private var store
     let year: Int
-    @Binding var review: RentaSuggestion?
+    @Binding var review: RentaReview?
     @State private var text = ""
     @State private var category: RentaCategory?
     @State private var date: Date?
@@ -160,7 +171,7 @@ private struct RentaAddCard: View {
         if let step { d.step = step }
         return d
     }
-    private var context: String { review?.draft.category.rawValue ?? "" }
+    private var context: String { review?.context ?? "" }
 
     var body: some View {
         let d = draft
@@ -193,7 +204,7 @@ private struct RentaAddCard: View {
         }
         // Otra frase es otro gasto: lo corregido a mano valía para la anterior.
         .onChange(of: text.isEmpty) { if text.isEmpty { reset(); review = nil } }
-        .onChange(of: review) { if let r = review { reset(); text = r.raw; focused = true } }
+        .onChange(of: review) { if let r = review { reset(); text = r.text; focused = true } }
     }
 
     private func explain(_ d: RentaDraft) -> String {
@@ -206,7 +217,7 @@ private struct RentaAddCard: View {
 
     private func save() {
         guard let d = draft else { return }
-        store.addRenta(d, note: review.map { "[[\(DayKey.string($0.day))]]" } ?? "")
+        store.addRenta(d, note: review?.note ?? "")
         feedback = "\(d.concept): \(d.planText ?? Renta.text(d.amount)), en \(d.category.rawValue)"
         text = ""; review = nil; reset()
         focused = true
@@ -219,7 +230,7 @@ private struct RentaAddCard: View {
 private struct RentaDiaryCard: View {
     @Environment(Store.self) private var store
     let year: Int
-    @Binding var review: RentaSuggestion?
+    @Binding var review: RentaReview?
     @AppStorage("rentaIgnored") private var ignoredRaw = ""
 
     var body: some View {
@@ -235,9 +246,41 @@ private struct RentaDiaryCard: View {
                         }
                         Spacer()
                         Button("Añadir") { store.addRenta(s.draft, note: "[[\(DayKey.string(s.day))]]") }
-                        Button("Revisar") { review = s }.help("Pasa la frase arriba para corregir la fecha, la categoría o las cuotas")
+                        Button("Revisar") { review = RentaReview(text: s.raw, day: s.day, context: s.draft.category.rawValue, note: "[[\(DayKey.string(s.day))]]") }.help("Pasa la frase arriba para corregir la fecha, la categoría o las cuotas")
                         Button { ignoredRaw = (ignored.union([s.id])).sorted().joined(separator: "\n") } label: { Image(systemName: "xmark").accessibilityLabel("No es para la renta") }
                             .buttonStyle(.borderless).foregroundStyle(.secondary).help("No es para la renta")
+                    }
+                    .controlSize(.small)
+                }
+                if list.count > 8 { Text("y \(list.count - 8) más").font(.caption).foregroundStyle(.secondary) }
+            }
+        }
+    }
+}
+
+// MARK: - Lo del año pasado
+
+private struct RentaMissingCard: View {
+    @Environment(Store.self) private var store
+    let year: Int
+    @Binding var review: RentaReview?
+    @AppStorage("rentaSkipped") private var skippedRaw = ""
+
+    var body: some View {
+        let skipped = Set(skippedRaw.split(separator: "\n").map(String.init))
+        let list = store.rentas[year - 1].map { RentaMissing.find(previous: $0, current: store.rentas[year] ?? RentaData(year: year)) }?.filter { !skipped.contains($0.id) } ?? []
+        if !list.isEmpty {
+            Card(title: "El año pasado sí lo apuntaste", icon: "clock.arrow.circlepath", info: "Gastos de \(String(year - 1)) que por estas fechas ya tenías y en \(String(year)) no están. Las derramas terminadas no salen.") {
+                ForEach(list.prefix(8)) { m in
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(MDParser.plain(m.concept)).fontWeight(.medium).lineLimit(1)
+                            Text("\(Renta.text(m.amount)) el \(DayKey.dmy(m.last))" + (m.category.isEmpty ? "" : " · \(m.category)")).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Apuntar…") { review = RentaReview(text: m.phrase, day: m.day) }.help("Pasa la frase arriba para poner el importe de este año")
+                        Button { skippedRaw = skipped.union([m.id]).sorted().joined(separator: "\n") } label: { Image(systemName: "xmark").accessibilityLabel("Este año no") }
+                            .buttonStyle(.borderless).foregroundStyle(.secondary).help("Este año no")
                     }
                     .controlSize(.small)
                 }

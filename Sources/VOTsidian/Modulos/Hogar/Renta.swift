@@ -89,6 +89,9 @@ struct RentaEntry: Identifiable, Equatable {
     var receiptName: String? { Links.extract(receipt).first }
     /// «Derrama tejado (2/4)» → «Derrama tejado».
     var baseConcept: String { concept.replacing(/\s*\([0-9]+\/[0-9]+\)$/, with: "") }
+    var isInstallment: Bool { concept.firstMatch(of: /\([0-9]+\/[0-9]+\)$/) != nil }
+    /// La última de una serie: «(4/4)».
+    var isLastInstallment: Bool { concept.firstMatch(of: /\(([0-9]+)\/([0-9]+)\)$/).map { $0.1 == $0.2 } ?? false }
 }
 
 struct RentaPaper: Identifiable, Equatable { var line: Int; var name: String; var done: Bool; var id: Int { line } }
@@ -364,6 +367,39 @@ struct RentaSuggestion: Identifiable, Equatable {
         if mine.contains(where: { MD.fold($0.baseConcept) == MD.fold(draft.concept) }) { return true }
         let total = draft.payments.reduce(0) { $0 + $1.amount }
         return Dictionary(grouping: mine, by: \.baseConcept).values.contains { abs($0.reduce(0) { $0 + $1.amount } - total) < 0.005 }
+    }
+}
+
+/// Un gasto del año anterior que en este ya tocaba y no está.
+struct RentaMissing: Identifiable, Equatable {
+    var concept: String
+    var category: String
+    /// Lo que se pagó la última vez y cuándo.
+    var amount: Double
+    var last: Date
+    /// El mismo día, en el año que se mira.
+    var day: Date
+    /// Cada cuántos meses, si era algo que se repetía hasta diciembre (la comunidad).
+    var step: Int?
+    var id: String { "\(Renta.year(day))|\(MD.fold(concept))" }
+
+    /// La frase que se deja escrita para revisarla: el importe suele cambiar de un año a otro.
+    var phrase: String {
+        "\(concept) \(Renta.cell(amount)) €" + (step.flatMap { [1: " cada mes", 3: " cada trimestre", 6: " cada semestre"][$0] } ?? "")
+    }
+
+    static func find(previous: RentaData, current: RentaData, today: Date = DayKey.today()) -> [RentaMissing] {
+        let cal = DayKey.calendar(), have = Set(current.entries.map { MD.fold($0.baseConcept) })
+        return Dictionary(grouping: previous.entries.filter { $0.date != nil }) { MD.fold($0.baseConcept) }.compactMap { key, list -> RentaMissing? in
+            let list = list.sorted { $0.date! < $1.date! }
+            guard !key.isEmpty, !have.contains(key), let first = list.first, let end = list.last,
+                  let day = cal.date(byAdding: .year, value: current.year - previous.year, to: first.date!), day <= today else { return nil }
+            // Una derrama que se terminó de pagar no vuelve; una cuota que llega a diciembre, sí.
+            if end.isLastInstallment, cal.component(.month, from: end.date!) < 12 { return nil }
+            var step: Int?
+            if first.isInstallment, list.count > 1 { step = cal.dateComponents([.month], from: first.date!, to: list[1].date!).month }
+            return RentaMissing(concept: first.baseConcept, category: end.category, amount: end.amount, last: end.date!, day: day, step: step)
+        }.sorted { ($0.day, $0.concept) < ($1.day, $1.concept) }
     }
 }
 

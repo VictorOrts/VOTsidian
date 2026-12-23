@@ -202,3 +202,43 @@ import Testing
     #expect(MDParser.plain("Pesarse en ayunas y apuntarlo en [[Peso]]") == "Pesarse en ayunas y apuntarlo en Peso")
     #expect(MDParser.plain("ver [[Casa#Obras|la obra]] **ya**") == "ver la obra ya" && MDParser.plain("sin marcas") == "sin marcas")
 }
+
+// MARK: - Diario a tareas y huecos de hábitos
+
+@Test func diaryLinesBecomeTasks() throws {
+    let day = DayKey.date("2026-12-21")!, today = DayKey.date("2026-12-23")!   // lunes y miércoles
+    let body = "# Título\n\nLlamar al banco mañana a las 10:00\n- 10:30 comprar bombillas\n  - regar\n- [ ] ya es tarea\n- [x] hecha\n| a | b |\n> cita\n```\ncódigo\n```\n---\n25\nel viernes 1 de enero revisar"
+    let lines = DiaryTasks.candidates(body)
+    #expect(lines.map(\.text) == ["Llamar al banco mañana a las 10:00", "comprar bombillas", "regar", "el viernes 1 de enero revisar"])
+    func line(_ i: Int) throws -> (String, Date) {
+        let out = try #require(DiaryTasks.convert(body, lines[i], day: day, today: today))
+        #expect(MD.lines(out.body).count == MD.lines(body).count)
+        return (MD.lines(out.body)[lines[i].index], out.due)
+    }
+    // «mañana», desde el día de la nota; sin fecha, hoy si el día ya pasó
+    #expect(try line(0).0 == "- [ ] Llamar al banco 📅 2026-12-22 ⏰ 10:00")
+    #expect(try line(1).0 == "- [ ] comprar bombillas 📅 2026-12-23")
+    #expect(try line(2).0 == "  - [ ] regar 📅 2026-12-23")
+    #expect(try line(3).0 == "- [ ] revisar 📅 2027-01-01")
+    let ahead = try #require(DiaryTasks.convert("regar", DiaryTasks.Line(index: 0, text: "regar"), day: today, today: day))
+    #expect(ahead.due == today)
+    #expect(DiaryTasks.convert("otra cosa", DiaryTasks.Line(index: 0, text: "regar"), day: day, today: today) == nil)
+}
+
+@Test func habitGapsAreTheEmptyDaysOfTheLastWeek() {
+    func week(_ key: String, _ marks: [Int]) -> WeekReview {
+        WeekReview(key: key, exists: true, habits: [HabitWeek(name: "Agua", days: (0..<7).map(marks.contains)), HabitWeek(name: "Pasos", days: Array(repeating: false, count: 7))])
+    }
+    func gaps(_ r: [WeekReview], _ today: String) -> [String] { WeekReview.gaps(Dictionary(uniqueKeysWithValues: r.map { ($0.key, $0) }), today: DayKey.date(today)!).map(DayKey.string) }
+    // domingo en blanco, visto el miércoles; el lunes y el martes, marcados
+    #expect(gaps([week("2026-W51", [0, 1, 2, 3, 4, 5]), week("2026-W52", [0, 1])], "2026-12-23") == ["2026-12-20"])
+    #expect(gaps([week("2026-W51", [0, 1, 2, 3, 4, 5]), week("2026-W52", [0, 1])], "2026-12-28") == ["2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"])
+    // recién empezado: los días de antes de la primera marca no son huecos, ni una semana sin nota
+    #expect(gaps([week("2026-W52", [2])], "2026-12-25") == ["2026-12-24"] && gaps([week("2026-W52", [])], "2026-12-25") == [] && gaps([], "2026-12-25") == [])
+}
+
+/// La nota de la semana solo trae los hábitos: los textos de las revisiones se quitaron porque quedaban siempre vacíos.
+@Test func weekTemplateHasOnlyHabits() {
+    let text = Template.week(key: "2026-W53", monday: DayKey.date("2026-12-28")!, habits: [HabitDef(name: "Agua")])
+    #expect(MD.lines(text).filter { $0.hasPrefix("## ") } == ["## Hábitos de la semana"] && !text.contains("- [ ]") && !text.contains("**"))
+}
