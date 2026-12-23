@@ -253,6 +253,18 @@ struct WeekReview: Equatable {
 
     /// Posición de un día en la semana, de lunes (0) a domingo (6).
     static func index(of day: Date) -> Int { (DayKey.calendar().component(.weekday, from: day) + 5) % 7 }
+
+    /// Días de los siete anteriores a `today` con nota de su semana y ningún hábito marcado, del más antiguo al más nuevo. Los de
+    /// antes de la primera marca no cuentan: aún no se usaban los hábitos.
+    static func gaps(_ reviews: [String: WeekReview], today: Date) -> [Date] {
+        guard let key = reviews.filter({ $0.value.totalDone > 0 }).keys.min(), let monday = DayKey.monday(ofWeek: key),
+              let i = (0..<7).first(where: { i in reviews[key]!.habits.contains { $0.days[i] } }) else { return [] }
+        let first = DayKey.adding(days: i, to: monday)
+        return (1...7).reversed().map { DayKey.adding(days: -$0, to: today) }.filter { d in
+            guard d > first, let r = reviews[DayKey.weekKey(d)], !r.habits.isEmpty else { return false }
+            return r.habits.allSatisfy { !$0.days[index(of: d)] }
+        }
+    }
 }
 
 // MARK: - Plan nutricional y proyecto

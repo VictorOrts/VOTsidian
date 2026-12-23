@@ -108,6 +108,36 @@ private func p(_ s: String, context: String = "", strict: Bool = false) -> Renta
     #expect(QuickCommand.parse("renta", today: day) == nil && QuickCommand.parse("renta mirar papeles", today: day) == nil)
 }
 
+@Test func rentaMissesWhatWasNotedLastYear() throws {
+    func data(_ year: Int, _ rows: [(String, String, String)]) -> RentaData {
+        Parse.renta(rows.reduce(Renta.template(year)) { Edit.addRow($0, section: "Gastos", cells: [$1.0, $1.1, "Otros", $1.2, "", ""])! }, year: year)
+    }
+    let before = data(2026, [("2026-01-10", "Comunidad (1/4)", "60"), ("2026-04-10", "Comunidad (2/4)", "60"), ("2026-07-10", "Comunidad (3/4)", "60"), ("2026-12-10", "Comunidad (4/4)", "62"),
+                             ("2026-02-01", "Tejado (3/4)", "45"), ("2026-03-01", "Tejado (4/4)", "45"), ("2026-10-05", "IBI", "310"), ("2026-03-05", "Seguro", "90"), ("", "Sin fecha", "5")])
+    func missing(_ now: RentaData, _ today: String) -> [String] { RentaMissing.find(previous: before, current: now, today: d(today)).map(\.concept) }
+    // cada cosa cuando llega su día; la derrama terminada, nunca
+    #expect(missing(data(2027, []), "2027-01-05") == [] && missing(data(2027, []), "2027-03-20") == ["Comunidad", "Seguro"])
+    #expect(missing(data(2027, [("2027-03-02", "seguro", "95")]), "2027-11-01") == ["Comunidad", "IBI"])
+    let m = try #require(RentaMissing.find(previous: before, current: data(2027, []), today: d("2027-01-10")).first)
+    #expect(m.phrase == "Comunidad 62,00 € cada trimestre" && m.day == d("2027-01-10"))
+    let again = try #require(RentaDraft.parse(m.phrase, today: m.day))
+    #expect(again.concept == "Comunidad" && again.payments.count == 4 && again.payments.last?.date == d("2027-10-10") && again.payments.allSatisfy { $0.amount == 62 })
+}
+
+@MainActor @Test func installmentsAppearInTheAgenda() throws {
+    let store = Store(root: try syntheticVault())
+    store.addRenta(try #require(RentaDraft.parse("derrama tejado 100 en 2 cuotas", today: d("2031-03-10"))))
+    store.addRenta(try #require(RentaDraft.parse("ibi 300", today: d("2031-03-11"))))
+    func payments() -> [AgendaItem] { store.agenda(from: d("2031-03-01"), to: d("2031-04-30")).values.flatMap { $0 }.filter { $0.kind == .payment }.sorted { $0.date < $1.date } }
+    #expect(payments().map(\.date) == [d("2031-03-10"), d("2031-04-10")])   // el gasto suelto, no
+    #expect(payments().first?.title.hasPrefix("Derrama tejado (1/2) · 50,00") == true)
+    store.undo(); store.undo()
+    #expect(payments().isEmpty)
+    store.addRenta(try #require(RentaDraft.parse("derrama tejado 100 en 2 cuotas", today: d("2031-03-10"))))
+    store.hiddenModules.insert(.renta)
+    #expect(payments().isEmpty)
+}
+
 // MARK: Pesarse y medirse
 
 @MainActor @Test func bodyTasksAskForTheNumber() throws {

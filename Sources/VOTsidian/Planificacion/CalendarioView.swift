@@ -65,7 +65,7 @@ struct CalendarioView: View {
         .onAppear { loadNote() }
         .onDisappear { saveNote() }
         .autosave(on: noteDraft) { saveNote(quiet: true) }
-        .onChange(of: store.read(Store.diaryPath(selected))) { 
+        .onChange(of: store.read(Store.diaryPath(selected))) {
             // Con el mismo texto (cambió el encabezado o los enlaces) no se toca el editor: movería el cursor al escribir.
             if noteDraft == noteBase, !DiaryParts.same(noteDraft, diaryBody(selected)) { loadNote() }
         }
@@ -222,7 +222,7 @@ struct CalendarioView: View {
 
     /// Los tipos que salen en el mes, no una lista fija. Los que comparten color van juntos.
     private func legend(_ kinds: Set<AgendaItem.Kind>, notes: Bool) -> some View {
-        let order: [AgendaItem.Kind] = [.task, .appointment, .doseNext, .dose, .weight, .birthday, .event, .document, .mascota, .shopping]
+        let order: [AgendaItem.Kind] = [.task, .appointment, .doseNext, .dose, .weight, .birthday, .event, .document, .mascota, .shopping, .payment]
         var groups: [(color: Color, names: [String])] = []
         for k in order where kinds.contains(k) {
             let name = label(k)
@@ -255,6 +255,7 @@ struct CalendarioView: View {
         case .document: "documento"
         case .mascota: "mascota"
         case .shopping: "compra"
+        case .payment: "cuota"
         case .done, .diary: ""
         }
     }
@@ -351,6 +352,14 @@ struct CalendarioView: View {
                     .font(.body).frame(minHeight: 140)
                     .scrollContentBackground(.hidden).padding(6)
                     .background(.quaternary.opacity(0.3), in: RoundedRectangle(cornerRadius: Brand.radius))
+                let lines = DiaryTasks.candidates(noteDraft)
+                if !lines.isEmpty {
+                    Menu {
+                        ForEach(lines.prefix(30)) { l in Button(l.text.count > 60 ? l.text.prefix(60) + "…" : l.text) { makeTask(l) } }
+                    } label: { Label("Pasar una línea a tarea", systemImage: "checklist") }
+                        .fixedSize().controlSize(.small)
+                        .help("La línea se convierte en tarea en esta misma nota, con la fecha que ponga o la de este día")
+                }
                 Text("Se guarda en Diario/\(DayKey.string(selected)).md al cambiar de día o pulsar Guardar.").font(.caption).foregroundStyle(.secondary)
             }
             .padding(20)
@@ -439,6 +448,15 @@ struct CalendarioView: View {
 
     /// Solo lo escrito por el usuario: el encabezado, el título y «Relacionado:» los pone la app y se conservan al guardar.
     private func diaryBody(_ day: Date) -> String { DiaryParts(store.read(Store.diaryPath(day)), day: day).body }
+
+    private func makeTask(_ line: DiaryTasks.Line) {
+        guard let new = DiaryTasks.convert(noteDraft, line, day: noteDay) else { return }
+        feedback = ""
+        noteDraft = new.body
+        saveNote()
+        // Si no se pudo guardar (cambió fuera), queda el aviso de `saveNote`.
+        if noteDraft == noteBase, noteDraft == new.body { feedback = "Tarea para \(longDate(new.due))" }
+    }
 
     private func openNote() {
         saveNote()

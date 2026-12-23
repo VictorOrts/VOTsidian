@@ -50,23 +50,36 @@ struct HabitChips: View {
                         .accessibilityValue(on ? "hecho" : "pendiente")
                     }
                 }
-                if day == DayKey.today() { YesterdayHabits() }
+                if day == DayKey.today() { HabitGaps() }
             }
         }
     }
 }
 
-/// «Ayer se quedó sin marcar», solo si no hay ninguno: con uno marcado, el resto se dejó a propósito.
-struct YesterdayHabits: View {
+/// Días de la última semana sin ningún hábito marcado, cada uno a un clic. Con uno marcado, el resto se dejó a propósito.
+struct HabitGaps: View {
     @Environment(Store.self) private var store
+    @AppStorage("habitGapsIgnored") private var ignoredRaw = ""
 
     var body: some View {
-        let day = DayKey.adding(days: -1, to: DayKey.today())
-        if let r = store.reviews[DayKey.weekKey(day)], !r.habits.isEmpty, r.habits.allSatisfy({ !$0.days[WeekReview.index(of: day)] }) {
-            HStack {
-                Label("Ayer se quedó sin marcar", systemImage: "clock.arrow.circlepath").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button("Todos hechos ayer") { store.setAllHabits(on: day, done: true) }.controlSize(.small)
+        let today = DayKey.today(), ignored = Set(ignoredRaw.split(separator: " ").map(String.init))
+        let days = WeekReview.gaps(store.reviews, today: today).filter { !ignored.contains(DayKey.string($0)) }
+        if !days.isEmpty {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Label(days.count == 1 ? "Un día sin marcar" : "\(days.count) días sin marcar", systemImage: "clock.arrow.circlepath").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    // Los descartados de hace más de una semana ya no salen: no hace falta recordarlos.
+                    Button { ignoredRaw = (days.map(DayKey.string) + ignored.filter { $0 >= DayKey.string(DayKey.adding(days: -7, to: today)) }).sorted().joined(separator: " ") }
+                        label: { Image(systemName: "xmark").font(.caption2).accessibilityLabel("Dejarlos en blanco") }
+                        .buttonStyle(.borderless).foregroundStyle(.secondary).help("Dejarlos en blanco y no volver a preguntar")
+                }
+                FlowLayout(spacing: 6) {
+                    ForEach(days, id: \.self) { d in
+                        Button(DayKey.days(from: d, to: today) == 1 ? "Todos hechos ayer" : "Todos el \(DayKey.esLong(d, .dateTime.weekday(.wide).day()))") { store.setAllHabits(on: d, done: true) }
+                            .controlSize(.small).help("Marca todos los hábitos del \(longDate(d))")
+                    }
+                }
             }
         }
     }
