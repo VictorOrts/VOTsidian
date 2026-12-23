@@ -12,7 +12,7 @@ Esta guía explica cómo empezar y qué formato tiene cada nota, por si prefiere
 - [Formato de cada nota](#formato-de-cada-nota)
   - [Peso](#peso) · [Medidas](#medidas) · [Plan nutricional](#plan-nutricional) · [Medicación](#medicación) · [Salud y médicos](#salud-y-médicos)
   - [Casa](#casa) · [Lista de la compra](#lista-de-la-compra) · [Ropa](#ropa) · [Mascota](#mascota)
-  - [Personas](#personas) · [Documentos](#documentos)
+  - [Personas](#personas) · [Documentos](#documentos) · [Renta](#renta)
 - [Tareas](#tareas) · [Mi día](#mi-día) · [Hábitos](#hábitos) · [La ventana](#la-ventana) · [Órdenes rápidas](#órdenes-rápidas-k)
 - [Notas que crea la app](#notas-que-crea-la-app)
 - [Gráficas en una nota](#gráficas-en-una-nota)
@@ -49,10 +49,13 @@ Si falta la nota de una pantalla, arriba sale un aviso con «Crear la nota». No
 | Mascota | (nombre de la mascota) | `Mascota/Mascota.md` |
 | Personas | Personas | `Organización/Personas.md` |
 | Documentos | Documentos | `Organización/Documentos.md` |
+| Renta | Renta | `Finanzas/Renta AAAA.md`, una por año (las facturas, en `Finanzas/Justificantes AAAA`) |
+
+La ruta de Renta se pone sin el año: `Finanzas/Renta.md` crea `Finanzas/Renta 2026.md`.
 
 Si tus notas tienen otros nombres o están en otras carpetas, ponlo en **Ajustes → Módulos → Rutas de las notas**. Cada ruta es relativa a la carpeta de notas, por ejemplo `Salud/Báscula.md`.
 
-**Módulos retirados.** Finanzas y gastos, Suscripciones, Préstamos, Vehículo, Viajes, Lecturas, Trámites y seguros y Objetivos ya no existen: pedían rellenar mucho para lo que daban. Si tenías sus notas, siguen en tu carpeta tal como estaban y se abren desde Notas; la app no las borra ni las cambia, pero ya no avisa de lo que dicen sus tablas. Para no perder un plazo (la ITV, la renta, un seguro), apúntalo como tarea que se repite: «pasar la ITV el 15 de marzo cada año».
+**Módulos retirados.** Finanzas y gastos, Suscripciones, Préstamos, Vehículo, Viajes, Lecturas, Trámites y seguros y Objetivos ya no existen: pedían rellenar mucho para lo que daban. Si tenías sus notas, siguen en tu carpeta tal como estaban y se abren desde Notas; la app no las borra ni las cambia, pero ya no avisa de lo que dicen sus tablas. Para no perder un plazo (la ITV, un seguro), apúntalo como tarea que se repite: «pasar la ITV el 15 de marzo cada año».
 
 ## Convenciones
 
@@ -69,6 +72,7 @@ Lo más cómodo es apuntar desde la app. Si escribes a mano, ten en cuenta esto:
 | Mascota (`nacimiento`) | `DD/MM/AAAA` |
 | Mascota (tabla), Medicación, Personas, Salud, Tareas | `AAAA-MM-DD` |
 | Documentos | cualquiera |
+| Renta | `AAAA-MM-DD` (al leer, cualquiera) |
 
 ## Formato de cada nota
 
@@ -88,6 +92,8 @@ fecha_inicio: 01/09/2026
 
 - Si no pones peso inicial, cuenta el primer pesaje.
 - Si el objetivo está por encima del peso de partida (ganar músculo, recuperar peso), la app cuenta los kilos ganados, y la fecha estimada sale si el peso va subiendo.
+
+Una tarea que empiece por «Pesarse…» y enlace `[[Peso]]`, o por «Medir…» y enlace `[[Medidas]]`, pide el número al completarla si no hay uno de los últimos tres días. Si apuntas antes el de hoy, la tarea se marca sola.
 
 ### Medidas
 
@@ -236,6 +242,27 @@ Una tabla con una columna `Persona`, más `Relación`, `Cumpleaños` y `Última 
 - La app avisa 30 días antes de cada caducidad.
 - Apunta solo la referencia, nunca el documento.
 
+### Renta
+
+Una nota por año con lo que puede servir para la declaración: lo de 2026 se presenta entre abril y junio de 2027. La app guarda y ordena; no calcula impuestos ni decide qué desgrava (el ⓘ de cada categoría dice para qué suele servir).
+
+- **Apuntar.** Una frase en la pantalla Renta, o en ⌘K con «renta» delante. Antes de guardar se ve lo que ha entendido, y ahí mismo se cambian la categoría, la fecha y las cuotas.
+
+| Escribe | Apunta |
+|---|---|
+| `ibi 312,40 el 5 de octubre` | Un gasto del último 5 de octubre |
+| `derrama tejado 180,43 en 4 cuotas` | El total repartido en 4 meses, cuadrado al céntimo |
+| `derrama fachada 200 en 4 cuotas cada trimestre` | Lo mismo, cada tres meses; las de otro año van a la nota de ese año |
+| `dentista 4 cuotas de 50 €` | Cuatro pagos de 50 € |
+| `comunidad 60 € cada mes` | 60 € cada mes hasta diciembre |
+
+- **Desde el diario.** Las líneas con céntimos o con «€» de tus notas del día salen en «Lo escribiste en tu diario». «Añadir» las apunta, «Revisar» las pasa arriba para corregirlas y la ✕ las descarta. El título de encima («Derramas») da la categoría.
+- **Facturas.** Arrastra el PDF o la foto a su línea, o pulsa «Factura»: se copia con la fecha y el concepto en el nombre.
+- **Papeles.** Los certificados y recibos que suelen hacer falta, para marcarlos según llegan.
+- **Resumen.** Todo por categorías, con lo que falta, para copiarlo o mandarlo a la gestoría. «Exportar» crea además `renta-AAAA.csv`.
+- **Aviso.** De abril a junio, si la renta del año anterior no está marcada como presentada (`presentada:` en el encabezado; se pone en el menú ⋯).
+- **Formato.** Tabla `Fecha | Concepto | Categoría | Importe | Justificante | Notas` en «Gastos» y `Papel | Lo tengo` en «Papeles». Puedes escribir una categoría tuya.
+
 ## Tareas
 
 Una tarea es cualquier línea `- [ ] …` de cualquier nota. Las que apuntas desde la app van a `Organización/Inbox.md`. Las casillas de la lista de la compra no cuentan como tareas. Se escriben igual que en el plugin Tasks de Obsidian:
@@ -286,12 +313,15 @@ El día por horas, de 0 a 24 h. No guarda nada aparte: todo va en la línea de c
 - **Repartir.** Sale cuando hay tareas sin hora y las coloca en los huecos libres, por orden (primero las vencidas y las de más prioridad), entre las 9:00 y las 20:00, o desde ahora si es hoy. Las que no caben se quedan sin hora. ⌥⌘Z lo deshace de una vez.
 - **Empezar el día.** Desde el panel Hoy, Mi día, la barra de menús o ⌘K. Repasa en tres pasos lo que quedó pendiente (a hoy, a mañana o hecha), lo de hoy (con cuánto dura cada cosa) y lo de los próximos tres días (adelantar a hoy), y termina en Mi día para repartirlo.
 - **Leyenda.** Encima del mes salen solo los tipos que hay ese mes; los que comparten color van juntos.
+- **Días con nota.** En el Calendario, un icono de nota junto al número marca los días en los que has escrito algo en la nota del día, por mes y por semana; al pasar el ratón sale la primera línea. Si la nota solo tiene las horas de sueño, no se marca.
+- **Nota del día en el panel.** En el Calendario, el panel enseña solo lo que escribes; el encabezado, el título y «Relacionado:» siguen en el archivo y no se tocan al guardar. «Abrir» lleva a la nota entera en Notas.
 - **Semana por horas.** En Calendario, «Semana» enseña de lunes a domingo con las mismas columnas de horas. Soltar una tarea en una columna le pone ese día y esa hora; en la cabecera de un día, solo el día. «Por horas», en el panel de un día, lo abre en Mi día. Igual que en Mi día, un clic en un bloque, en una ficha de la cabecera o en una fila del panel (también en la vista de mes) abre su ficha arriba del panel derecho. El botón junto a «Mes / Semana» pliega ese panel para que la rejilla gane anchura (se recuerda); al abrir la ficha de un evento, vuelve a salir. Si la ventana es estrecha, el panel va encima de la rejilla, por la derecha. Pasar el ratón por un título cortado lo enseña entero.
 
 ## Hábitos
 
 Los hábitos se marcan donde estés: en el panel Hoy, en la tarjeta de Inicio, en la barra de menús, en «Cerrar el día» o en la pantalla Hábitos.
 
+- **Ayer.** Si ayer no marcaste ninguno, debajo de los de hoy sale «Todos hechos ayer».
 - **Todos de una vez.** «Todos hechos hoy» los marca todos; luego quita el que no. En la pantalla Hábitos, la letra de cada día hace lo mismo con ese día.
 - **Se te olvidó ayer.** Elige el día en el mes del panel Hoy y márcalo ahí, o en la rejilla de la pantalla.
 - **La nota se crea sola.** Cada semana, al abrir la app, sale una nota nueva con los hábitos de la anterior. «Cambiar hábitos» añade, quita o cambia el criterio.
@@ -308,7 +338,7 @@ Los hábitos se marcan donde estés: en el panel Hoy, en la tarjeta de Inicio, e
 - **Panel Hoy.** A la derecha de todas las pantallas salvo Calendario, que tiene el suyo, Mi día, que ya es el día entero, y Lienzo, que necesita todo el ancho. Arriba, el mes con un punto por tipo de evento (los colores del Calendario); un clic en un día enseña lo de ese día y el campo de abajo añade a ese día. Si es hoy, también lo vencido. Debajo, «Próximos días»: lo de los tres días siguientes (un clic en la fecha lleva a ese día). Las tareas y los hábitos se marcan con un clic; con el botón derecho en una tarea, enfoque, pasar a mañana o ver su nota. Abajo: la nota de hoy, Empezar el día y Cerrar el día. Si la ventana es estrecha se esconde solo; ⌥⌘0 lo oculta del todo, y entonces Inicio vuelve a enseñar su tarjeta «Hoy». Con la app abierta pasada la medianoche (o al despertar el Mac), el panel, Mi día y el Calendario pasan solos al día nuevo si enseñaban hoy. Lo mismo la fecha de los formularios (Peso, Medicación, Mascota, medidas y fotos): lo que apuntes por la mañana va al día nuevo, no al de ayer.
 - **Notas al lado.** Con el panel visible, un enlace `[[nota]]` pulsado fuera de Notas abre la nota en la pestaña «Nota» del panel: se pueden marcar casillas y cambiar propiedades, y «Editar en Notas» la abre en el editor. «Otra ventana» la deja en una ventana aparte. De una nota muy larga se enseñan las primeras 250 líneas, con un enlace para seguir en Notas. Las notas con pantalla propia (Peso, Casa…) siguen abriendo su pantalla.
 - **Índice y tareas en Notas.** Con dos títulos o más, el botón de índice de la barra de la nota salta a cualquiera, al leer y al editar. Al editar, el botón del calendario con un «+» convierte en tareas las líneas seleccionadas (o la del cursor), con la fecha que elijas; los títulos, las tablas y las citas se quedan igual.
-- **Fijadas y recientes.** Con el botón derecho en una pantalla de la barra lateral, «Fijar arriba». Las fijadas son también ⌘2…⌘9, en su orden (⌘1 es Inicio), así que no cambian al ocultar un módulo. Debajo, las tres últimas notas abiertas. Al principio están fijadas la Agenda, Calendario y Notas.
+- **Fijadas y recientes.** Con el botón derecho en una pantalla de la barra lateral, «Fijar arriba». Las fijadas son también ⌘2…⌘9, en su orden (⌘1 es Inicio), así que no cambian al ocultar un módulo. Debajo, las tres últimas notas abiertas. Al principio están fijadas la Agenda, Calendario y Notas. Lo fijado no se repite en su sección.
 - **Otra ventana.** Botón derecho en una pantalla → «Abrir en otra ventana», por ejemplo para tener Calendario y Notas a la vez.
 - **Enfoque.** Botón derecho en una tarea (en Tareas, Mi día o el panel) → «Empezar enfoque»: dura lo que la tarea (`⏱`) o 25 minutos. Suena al acabar y lo dice arriba. Un clic en la cuenta atrás lo para. No se guarda nada en las notas.
 - **Campos de añadir.** Los de Inicio, Tareas, Mi día, el panel, Cerrar el día y la barra de menús entienden lo mismo que una tarea escrita a mano (fecha, hora, duración, repetición, prioridad, 🔕) y, mientras escribes, enseñan en etiquetas lo que van a guardar y en qué nota. En Mi día y en el panel, sin fecha en la frase, va al día que estás viendo.
