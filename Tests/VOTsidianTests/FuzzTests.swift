@@ -254,6 +254,7 @@ private func snapshot(_ root: URL) throws -> [String: Data] {
         ("sueño", { $0.setDiaryValue(day, "sueno_h", 7) }),
         ("compra", { _ = $0.addShoppingSorted(["leche", "pan"]) }),
         ("plato del menú", { s in s.createMenu(); if let r = WeeklyMenu.table(s.read(WeeklyMenu.file))?.table.rows.first { s.setDish(line: r.line, day: "Lunes", column: 1, dish: "Pollo") } }),
+        ("renta", { s in if let d = RentaDraft.parse("derrama 200 en 4 cuotas cada semestre", today: day) { s.addRenta(d) } }),
         ("nota nueva", { _ = $0.createNote(folder: "Casa", name: "Probando", template: "En blanco") }),
         ("propiedad", { $0.setProperty(VaultPath.peso, key: "objetivo_peso_kg", value: "70") }),
     ]
@@ -300,6 +301,7 @@ private func snapshot(_ root: URL) throws -> [String: Data] {
 @MainActor @Test func everyScreenRendersWithBrokenNotes() throws {
     let fixtures: [String: String] = [
         VaultPath.peso: pesoFixture, VaultPath.medicacion: medicacionFixture, VaultPath.casa: casaFixture, VaultPath.mascota: mascotaFixture,
+        Renta.file(Renta.year(DayKey.today())): rentaFixture,
         "\(VaultPath.revisiones)/Revisión semanal \(DayKey.weekKey(Date())).md": weekFixture,
         // Las calorías con unidad no cambian: así el % de cada macro sale absurdo (si todo fuera igual, saldría 100 %).
         VaultPath.plan: "---\nkcal_objetivo: 1800 kcal\nproteina_g: 175\ncarbohidratos_g: 130\ngrasas_g: 50\n---\n\n# Plan nutricional\n",
@@ -335,6 +337,7 @@ private func snapshot(_ root: URL) throws -> [String: Data] {
 
     let fixtures: [String: String] = [
         VaultPath.peso: pesoFixture, VaultPath.medicacion: medicacionFixture, VaultPath.casa: casaFixture, VaultPath.mascota: mascotaFixture,
+        Renta.file(Renta.year(DayKey.today())): rentaFixture,
         "\(VaultPath.revisiones)/Revisión semanal \(DayKey.weekKey(Date())).md": weekFixture,
         // Las calorías con unidad no cambian: así el % de cada macro sale absurdo (si todo fuera igual, saldría 100 %).
         VaultPath.plan: "---\nkcal_objetivo: 1800 kcal\nproteina_g: 175\ncarbohidratos_g: 130\ngrasas_g: 50\n---\n\n# Plan nutricional\n",

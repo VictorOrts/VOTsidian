@@ -116,7 +116,7 @@ extension Screen: AppEnum {
         .semana: "Hábitos", .mes: "Resumen del mes", .proyectos: "Proyectos",
         .peso: "Peso", .nutricion: "Plan nutricional", .medicacion: "Medicación", .salud: "Salud y médicos", .correlaciones: "Correlaciones",
         .casa: "Casa", .compra: "Compra", .moda: "Moda", .mascota: "Mascota", .personas: "Personas",
-        .documentos: "Documentos", .notas: "Notas", .bases: "Bases", .grafo: "Grafo",
+        .documentos: "Documentos", .renta: "Renta", .notas: "Notas", .bases: "Bases", .grafo: "Grafo",
         .lienzo: "Lienzo", .enlaces: "Enlaces rotos", .avisos: "Avisos", .ajustes: "Ajustes",
     ]
 }

@@ -7,7 +7,7 @@ import Foundation
 // que empieza de cero elige lo que quiere y la app le crea esas notas con el formato correcto.
 
 enum Module: String, CaseIterable, Identifiable {
-    case peso, nutricion, medicacion, salud, casa, compra, moda, mascota, personas, documentos
+    case peso, nutricion, medicacion, salud, casa, compra, moda, mascota, personas, documentos, renta
 
     var id: String { rawValue }
 
@@ -23,6 +23,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .mascota: "Mascota"
         case .personas: "Personas"
         case .documentos: "Documentos"
+        case .renta: "Renta"
         }
     }
 
@@ -38,6 +39,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .mascota: "Ficha, visitas al veterinario, vacunas y avisos de la próxima."
         case .personas: "Cumpleaños y cuándo hablaste por última vez con cada persona."
         case .documentos: "DNI, pasaporte, seguros… con avisos antes de que caduquen."
+        case .renta: "Gastos, facturas y papeles de cada año para la declaración, apuntados con una frase."
         }
     }
 
@@ -53,6 +55,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .mascota: "pawprint"
         case .personas: "person.2"
         case .documentos: "doc.on.doc"
+        case .renta: "eurosign.bank.building"
         }
     }
 
@@ -68,6 +71,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .mascota: [.mascota]
         case .personas: [.personas]
         case .documentos: [.documentos]
+        case .renta: [.renta]
         }
     }
 
@@ -84,6 +88,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .mascota: ["mascota"]
         case .personas: ["personas"]
         case .documentos: ["documentos"]
+        case .renta: ["renta"]
         }
     }
 
@@ -113,6 +118,7 @@ enum Starter {
         "medicacion": "Medicación", "medico": "Salud y médicos", "mascota": "Mascota", "casa": "Casa", "moda": "Ropa",
         "inbox": "Bandeja de tareas", "documentos": "Documentos", "personas": "Personas",
         "revisiones": "Carpeta de hábitos (una nota por semana)", "compra": "Lista de la compra",
+        "renta": "Renta (una nota por año)",
     ]
 
     /// Valor para el encabezado YAML: entre comillas si lleva algo que lo pueda romper.
@@ -315,6 +321,7 @@ enum Starter {
 
             """
         case "compra": return Shopping.template
+        case "renta": return Renta.template(Renta.year(DayKey.today()))
         case "inbox": return "# Inbox\n\n## Pendiente de clasificar\n\n## Ideas\n"
         default: return nil
         }
@@ -326,6 +333,7 @@ enum Starter {
 extension Store {
     /// Plantilla para una ruta que aún no existe, si es la de algún módulo.
     func starterText(for rel: String) -> String? {
+        if let y = Renta.year(of: rel) { return Renta.template(y) }
         guard let key = VaultPath.defaults.keys.sorted().first(where: { VaultPath.path($0) == rel }) else { return nil }
         let name = key == "mascota" ? UserDefaults.standard.string(forKey: "starterPet") : nil
         return Starter.text(forKey: key, name: name)
@@ -335,7 +343,7 @@ extension Store {
 
     /// Notas del módulo que todavía no existen (las que están en iCloud sin descargar no cuentan como que faltan).
     func missingFiles(_ m: Module) -> [String] {
-        m.files.map(VaultPath.path).filter { !exists($0) && !pendingDownloads.contains($0) }
+        m.files.map(VaultPath.note).filter { !exists($0) && !pendingDownloads.contains($0) }
     }
 
     /// Crea las notas que falten de los módulos, sin tocar las que ya existen. Devuelve las creadas.
@@ -373,7 +381,7 @@ extension Store {
         defer { defaults.set(Module.allCases.map(\.rawValue), forKey: "knownModules") }
         guard modulesConfigured || !looksNew else { return }
         let new = Module.arrivals(known: defaults.stringArray(forKey: "knownModules")) { m in
-            m.files.contains { exists(VaultPath.path($0)) || pendingDownloads.contains(VaultPath.path($0)) }
+            m.files.contains { exists(VaultPath.note($0)) || pendingDownloads.contains(VaultPath.note($0)) }
         }
         guard !new.isEmpty else { return }
         hiddenModules.formUnion(new)
@@ -384,7 +392,7 @@ extension Store {
 
     /// Ninguna nota de ningún módulo existe: es una carpeta nueva o de otra persona, y conviene el asistente.
     var looksNew: Bool {
-        Module.allCases.allSatisfy { m in m.files.allSatisfy { !exists(VaultPath.path($0)) } }
+        Module.allCases.allSatisfy { m in m.files.allSatisfy { !exists(VaultPath.note($0)) } }
     }
 
     /// Nombre de la pantalla. Medicación y mascota toman el de su nota («nombre:»).

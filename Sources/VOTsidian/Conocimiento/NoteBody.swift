@@ -97,6 +97,9 @@ enum MDParser {
         return value
     }
 
+    /// El texto sin marcas ni corchetes («apuntarlo en [[Peso]]» → «apuntarlo en Peso»), para títulos donde un enlace no se pulsa.
+    static func plain(_ raw: String) -> String { String(inline(raw).characters) }
+
     static func parseInline(_ raw: String) -> AttributedString {
         var s = raw.replacingOccurrences(of: "![[", with: "[[")
         let regex = /\[\[([^\]]+)\]\]/

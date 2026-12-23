@@ -50,6 +50,23 @@ struct HabitChips: View {
                         .accessibilityValue(on ? "hecho" : "pendiente")
                     }
                 }
+                if day == DayKey.today() { YesterdayHabits() }
+            }
+        }
+    }
+}
+
+/// «Ayer se quedó sin marcar», solo si no hay ninguno: con uno marcado, el resto se dejó a propósito.
+struct YesterdayHabits: View {
+    @Environment(Store.self) private var store
+
+    var body: some View {
+        let day = DayKey.adding(days: -1, to: DayKey.today())
+        if let r = store.reviews[DayKey.weekKey(day)], !r.habits.isEmpty, r.habits.allSatisfy({ !$0.days[WeekReview.index(of: day)] }) {
+            HStack {
+                Label("Ayer se quedó sin marcar", systemImage: "clock.arrow.circlepath").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button("Todos hechos ayer") { store.setAllHabits(on: day, done: true) }.controlSize(.small)
             }
         }
     }

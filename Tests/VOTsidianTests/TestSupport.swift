@@ -140,6 +140,32 @@ let personasFixture = """
 | Marta | hermana | 1988-11-03 | \(isoDay(-3)) |
 """
 
+/// Un apunte con justificante, otro sin él, una cuota futura y una categoría propia.
+let rentaFixture = """
+---
+tipo: renta
+presentada:
+---
+
+# Renta
+
+## Gastos
+
+| Fecha | Concepto | Categoría | Importe | Justificante | Notas |
+| :---- | :------- | :-------- | ------: | :----------- | :---- |
+| 2026-01-10 | IBI | IBI y tasas | 312,40 | [[ibi.pdf]] | |
+| 2026-02-01 | Comunidad | Comunidad y derramas | 60,00 | | |
+| 2099-02-01 | Derrama (2/4) | comunidad y derramas | 45,10 | | |
+| 2026-03-01 | Raro | Cosas mías | 5 € | | |
+
+## Papeles
+
+| Papel | Lo tengo |
+| :---- | :------: |
+| Recibo del IBI | ✅ |
+| Certificados | |
+"""
+
 let documentosFixture = """
 # Documentos
 
@@ -189,7 +215,7 @@ let canvasFixture = """
 func syntheticVault() throws -> URL {
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent("vault-\(UUID().uuidString)/V")
     let files = [VaultPath.peso: pesoFixture, VaultPath.medicacion: medicacionFixture, VaultPath.casa: casaFixture, VaultPath.mascota: mascotaFixture,
-                 VaultPath.personas: personasFixture, VaultPath.documentos: documentosFixture,
+                 VaultPath.personas: personasFixture, VaultPath.documentos: documentosFixture, Renta.file(Renta.year(DayKey.today())): rentaFixture,
                  "\(VaultPath.revisiones)/Revisión semanal \(DayKey.weekKey(Date())).md": weekFixture,
                  "Notas/A.md": "# A\nver [[B]]\n", "Notas/B.md": "# B\ntexto\n", "Lienzos/Mudanza.canvas": canvasFixture]
     for (rel, text) in files {

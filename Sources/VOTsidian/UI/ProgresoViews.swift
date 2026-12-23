@@ -95,7 +95,11 @@ struct MedidasCard: View {
         cells[0] = DayKey.dmy(DayKey.calendar().startOfDay(for: date))
         for f in Measures.fields { if let i = t.col(f), let v = MD.number(inputs[f] ?? "") { cells[i] = MD.formatNumber(v) } }
         if let i = t.col("notas") { cells[i] = note }
-        store.insertRow(file: Measures.file, afterLine: t.lastLine, cells: cells)
+        let filled = Set(Measures.fields.filter { MD.number(inputs[$0] ?? "") != nil })
+        store.grouped {
+            store.insertRow(file: Measures.file, afterLine: t.lastLine, cells: cells)
+            store.completeTasks(asking: { $0.field.map(filled.contains) ?? false }, on: DayKey.calendar().startOfDay(for: date))
+        }
         inputs = [:]; note = ""
     }
 }

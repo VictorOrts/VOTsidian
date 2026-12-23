@@ -157,7 +157,12 @@ extension Store {
         let rel = Store.diaryPath(day)
         let line = "- \(Store.stamp("HH:mm")) \(text)"
         if FileManager.default.fileExists(atPath: url(rel).path) {
-            edit(rel) { $0.hasSuffix("\n") ? $0 + line + "\n" : $0 + "\n" + line + "\n" }
+            // Antes de «Relacionado:», que va siempre al final: detrás, lo apuntado quedaba bajo la parte de la app.
+            edit(rel) {
+                var parts = DiaryParts($0, day: day)
+                parts.body += (parts.body.isEmpty || parts.body.last?.isNewline == true ? "" : "\n") + line
+                return parts.text
+            }
         } else {
             writeNote(rel, text: Store.diaryTemplate(day) + line + "\n")
             connectDiary(day)
@@ -165,8 +170,11 @@ extension Store {
     }
 
     static func diaryTemplate(_ day: Date) -> String {
-        let title = DayKey.esLong(day, .dateTime.weekday(.wide).day().month(.wide).year())
-        return "---\ntipo: diario\nfecha: \(DayKey.string(day))\n---\n\n# \(capitalizedFirst(title))\n\n"
+        "---\ntipo: diario\nfecha: \(DayKey.string(day))\n---\n\n# \(diaryTitle(day))\n\n"
+    }
+
+    nonisolated static func diaryTitle(_ day: Date) -> String {
+        capitalizedFirst(DayKey.esLong(day, .dateTime.weekday(.wide).day().month(.wide).year()))
     }
 
     func reschedule(_ t: TaskItem, to date: Date) {
@@ -324,6 +332,79 @@ extension Store {
     }
 }
 
+/// La nota del día partida en lo que pone la app (encabezado y título; «Relacionado:» al final) y lo que escribe el usuario. Sin
+/// cambios, `text` da el texto original letra por letra.
+struct DiaryParts: Equatable {
+    var head = "", body = "", tail = ""
+
+    init(_ text: String, day: Date) {
+        // Cada línea, con su salto.
+        var lines: [Substring] = []
+        var rest = text[...]
+        while !rest.isEmpty {
+            let end = rest.firstIndex(where: \.isNewline).map { rest.index(after: $0) } ?? rest.endIndex
+            lines.append(rest[..<end]); rest = rest[end...]
+        }
+        let trimmed = lines.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        var start = 0, end = lines.count
+        func skipBlank() { while start < end, trimmed[start].isEmpty { start += 1 } }
+        if trimmed.first == "---", let close = trimmed.dropFirst().firstIndex(of: "---") { start = close + 1 }
+        skipBlank()
+        // Solo el título de la plantilla: uno cambiado a mano es texto del usuario.
+        if start < end, trimmed[start] == "# " + Store.diaryTitle(day) { start += 1; skipBlank() }
+        while end > start, trimmed[end - 1].isEmpty { end -= 1 }
+        if end > start, trimmed[end - 1].hasPrefix("Relacionado:") {
+            var i = end - 1
+            while i > start, trimmed[i - 1].isEmpty { i -= 1 }
+            if i > start, trimmed[i - 1] == "---" {
+                end = i - 1
+                while end > start, trimmed[end - 1].isEmpty { end -= 1 }
+            }
+        }
+        head = lines[..<start].joined()
+        body = lines[start..<end].joined()
+        tail = lines[end...].joined()
+        // El salto de la última línea escrita va con lo de detrás: el editor no enseña una línea vacía de más.
+        if let c = body.last, c.isNewline { body.removeLast(); tail = String(c) + tail }
+    }
+
+    var text: String {
+        guard !body.isEmpty else { return head + tail }
+        let before = head.isEmpty || head.last?.isNewline == true ? "" : "\n\n"
+        // Una línea en blanco antes de «---»: pegado a un texto, Markdown lo toma por un título.
+        let after = tail.isEmpty ? "\n" : tail.first?.isNewline == true ? "" : "\n\n"
+        return head + before + body + (tail.isEmpty && body.last?.isNewline == true ? "" : after) + tail
+    }
+
+    /// Mismo texto escrito, sin contar los espacios de los extremos (la app los recorta al enlazar la nota).
+    static func same(_ a: String, _ b: String) -> Bool {
+        a.trimmingCharacters(in: .whitespacesAndNewlines) == b.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+extension Parse {
+    /// Primera línea escrita por el usuario en una nota del día, sin viñeta ni casilla. `nil` si solo tiene lo que pone la app
+    /// (encabezado, título, «Relacionado:»): apuntar las horas de sueño crea la nota, y ese día no lleva marca.
+    static func diaryLine(_ text: String) -> String? {
+        let lines = text.split(whereSeparator: \.isNewline).lazy.map { $0.trimmingCharacters(in: .whitespaces) }
+        var inHeader = false, sawTitle = false
+        for (i, line) in lines.enumerated() {
+            if i == 0, line == "---", lines.dropFirst().contains("---") { inHeader = true; continue }
+            if inHeader { if line == "---" { inHeader = false }; continue }
+            if line.isEmpty || line == "---" || line.hasPrefix("Relacionado:") { continue }
+            if !sawTitle, line.hasPrefix("# ") { sawTitle = true; continue }
+            var rest = Substring(line)
+            while rest.first == "#" { rest = rest.dropFirst() }
+            for mark in ["-", "*", "+"] where rest == mark || rest.hasPrefix(mark + " ") { rest = rest.dropFirst(); break }
+            rest = rest.drop(while: { $0 == " " })
+            for box in ["[ ]", "[x]", "[X]"] where rest.hasPrefix(box) { rest = rest.dropFirst(3); break }
+            let clean = rest.trimmingCharacters(in: .whitespaces)
+            if !clean.isEmpty { return clean }
+        }
+        return nil
+    }
+}
+
 // MARK: - Nota de hoy y valores del día (diario)
 
 extension Store {
@@ -336,6 +417,12 @@ extension Store {
             connectDiary(day)
         }
         pendingNote = rel
+    }
+
+    /// Lo primero escrito en la nota de ese día, si la hay. Solo lee la nota si sale en `items`: `read` de una nota que no
+    /// existe va al disco, y el calendario lo pide para cada celda.
+    func diaryLine(in items: [AgendaItem]) -> String? {
+        items.first { $0.kind == .diary }?.path.flatMap { Parse.diaryLine(read($0)) }
     }
 
     /// Un valor numérico del encabezado de la nota del día (horas de sueño…).

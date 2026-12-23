@@ -60,7 +60,7 @@ import Testing
     store.appendToDiary(day, text: "Primera")
     store.appendToDiary(day, text: "Segunda")
     let diary = store.read(Store.diaryPath(day))
-    #expect(diary.hasPrefix("---\ntipo: diario\nfecha: 2026-11-05\n---") && diary.contains("Primera") && diary.hasSuffix("Segunda\n"))
+    #expect(diary.hasPrefix("---\ntipo: diario\nfecha: 2026-11-05\n---") && DiaryParts(diary, day: day).body.hasSuffix("Segunda"))
     #expect(store.notes.contains { $0.path == "Diario/2026-11-05.md" })
     #expect(store.agenda(from: day, to: day)[DayKey.string(day)]?.contains { $0.kind == .diary } == true)
 
@@ -142,4 +142,63 @@ import Testing
     #expect(NaturalDate.extractTask("meditar durante 10 minutos", today: monday, now: now).duration == 10)
     let c = NaturalDate.extractDateTime("cita en 2 horas", today: monday, now: now)
     #expect(c.text == "cita" && c.time == 47 && c.date.map(DayKey.string) == "2026-10-27")
+}
+
+@MainActor @Test func diaryLineIgnoresWhatTheAppWrites() {
+    let day = DayKey.date("2026-12-23")!
+    let template = Store.diaryTemplate(day), related = "\n---\nRelacionado: [[Revisión semanal 2026-W52]]\n"
+    #expect(Parse.diaryLine("") == nil && Parse.diaryLine(template) == nil && Parse.diaryLine(template + "- ") == nil)
+    #expect(Parse.diaryLine(template + related) == nil)
+    #expect(Parse.diaryLine(template + "Llamar al banco\n\nDerramas\n" + related) == "Llamar al banco")
+    #expect(Parse.diaryLine(template + "- 10:30 Primera\n") == "10:30 Primera")
+    #expect(Parse.diaryLine(template + "- [ ] Llamar\n") == "Llamar" && Parse.diaryLine(template + "## Compras\n") == "Compras")
+    #expect(Parse.diaryLine("---\r\ntipo: diario\r\n---\r\n\r\nHola\r\n") == "Hola")
+    #expect(Parse.diaryLine("---\nsin cerrar\n") == "sin cerrar")
+}
+
+@MainActor @Test func calendarMarksOnlyDaysWithSomethingWritten() throws {
+    let store = Store(root: try syntheticVault())
+    let day = DayKey.date("2026-12-23")!, sleepOnly = DayKey.date("2026-12-22")!
+    func line(_ d: Date) -> String? { store.diaryLine(in: store.agenda(from: d, to: d)[DayKey.string(d)] ?? []) }
+    #expect(line(day) == nil)
+    store.setDiaryValue(sleepOnly, "sueno_h", 7)
+    store.setDiaryValue(day, "sueno_h", 7)
+    #expect(line(sleepOnly) == nil && line(day) == nil)
+    store.edit(Store.diaryPath(day)) { $0.replacingOccurrences(of: "\n---\nRelacionado", with: "\nLlamar al banco\n\n---\nRelacionado") }
+    #expect(line(day) == "Llamar al banco" && line(sleepOnly) == nil)
+}
+
+@Test func diaryPartsKeepEveryCharacter() {
+    let day = DayKey.date("2026-12-23")!
+    let title = "# " + Store.diaryTitle(day), front = "---\ntipo: diario\nsueno_h: 7\n---\n", related = "---\nRelacionado: [[Inbox]]\n"
+    let texts = ["", "\n", "Hola", "Hola\n\n", front, "---\ntipo: diario\n---", front + "\n" + title + "\n\n", front + "\n" + title + "\n\n" + related,
+                 front + "\n" + title + "\n\nHola\n\nAdiós\n\n" + related, front + "\n# Otro título\n\nHola\n" + related, related,
+                 "---\nsin cerrar\n", front + "a\n---\nb\n\n---\n\nRelacionado: [[A]]", (front + "\nHola\n\n" + related).replacingOccurrences(of: "\n", with: "\r\n")]
+    for t in texts {
+        let p = DiaryParts(t, day: day)
+        #expect(p.head + p.body + p.tail == t, "se perdió algo de \(t.debugDescription)")
+        // Escribir y releer da lo escrito, sin tocar lo de la app.
+        var q = p; q.body = "Nuevo\n\nmás"
+        let again = DiaryParts(q.text, day: day)
+        #expect(again.body == q.body && q.text.hasPrefix(p.head) && q.text.hasSuffix(p.tail), "\(t.debugDescription) → \(q.text.debugDescription)")
+    }
+    func body(_ t: String) -> String { DiaryParts(t, day: day).body }
+    #expect(body(front + "\n" + title + "\n\nHola\n\nAdiós\n\n" + related) == "Hola\n\nAdiós")
+    #expect(body(front + "\n" + title + "\n\n" + related) == "" && body(front + "\n# Otro título\n\nHola\n") == "# Otro título\n\nHola")
+    #expect(body("Hola\nRelacionado: con lo de ayer\n") == "Hola\nRelacionado: con lo de ayer")
+    var empty = DiaryParts(front + "\n" + title + "\n\n" + related, day: day); empty.body = "Hola"
+    #expect(empty.text == front + "\n" + title + "\n\nHola\n\n" + related)
+}
+
+@MainActor @Test func diaryEntriesGoBeforeRelated() throws {
+    let store = Store(root: try syntheticVault())
+    let day = DayKey.date("2026-12-23")!
+    store.appendToDiary(day, text: "Primera"); store.appendToDiary(day, text: "Segunda")
+    let parts = DiaryParts(store.read(Store.diaryPath(day)), day: day)
+    #expect(parts.body.split(separator: "\n").count == 2 && parts.body.hasSuffix("Segunda") && parts.tail.contains("Relacionado:"))
+}
+
+@Test func plainTitlesDropLinkBrackets() {
+    #expect(MDParser.plain("Pesarse en ayunas y apuntarlo en [[Peso]]") == "Pesarse en ayunas y apuntarlo en Peso")
+    #expect(MDParser.plain("ver [[Casa#Obras|la obra]] **ya**") == "ver la obra ya" && MDParser.plain("sin marcas") == "sin marcas")
 }

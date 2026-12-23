@@ -86,7 +86,7 @@ struct WelcomeView: View {
         }
         .task(id: store.root) {
             // Si la carpeta ya tiene notas de algún módulo, ese módulo sale marcado.
-            chosen = Module.suggested.union(Module.allCases.filter { $0.files.contains { store.exists(VaultPath.path($0)) } })
+            chosen = Module.suggested.union(Module.allCases.filter { $0.files.contains { store.exists(VaultPath.note($0)) } })
         }
     }
 
@@ -134,7 +134,7 @@ struct ModulesCard: View {
                         let missing = store.missingFiles(m)
                         // Un módulo oculto no necesita su nota: no se avisa de que falta.
                         if missing.isEmpty || store.hiddenModules.contains(m) {
-                            Text(m.files.map(VaultPath.path).joined(separator: ", ")).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1)
+                            Text(m.files.map(VaultPath.note).joined(separator: ", ")).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1)
                         } else {
                             HStack(spacing: 8) {
                                 Text("falta \(missing.joined(separator: ", "))").font(.caption).foregroundStyle(Brand.warn).lineLimit(1)
@@ -155,9 +155,9 @@ struct ModulesCard: View {
                                 TextField(VaultPath.defaults[key] ?? "", text: Binding(get: { paths[key] ?? "" }, set: { paths[key] = $0 }))
                                     .font(.callout.monospaced()).frame(minWidth: 280)
                                     .onSubmit { save(key) }
-                                Image(systemName: store.exists(VaultPath.path(key)) ? "checkmark.circle" : "questionmark.circle")
-                                    .foregroundStyle(store.exists(VaultPath.path(key)) ? Brand.accent : .secondary)
-                                    .help(store.exists(VaultPath.path(key)) ? "Existe" : "No existe todavía")
+                                Image(systemName: store.exists(VaultPath.note(key)) ? "checkmark.circle" : "questionmark.circle")
+                                    .foregroundStyle(store.exists(VaultPath.note(key)) ? Brand.accent : .secondary)
+                                    .help(store.exists(VaultPath.note(key)) ? "Existe" : "No existe todavía")
                             }
                         }
                     }

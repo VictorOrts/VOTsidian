@@ -38,6 +38,7 @@ import Testing
         case .mascota: try render("Mascota", MascotaView())
         case .personas: try render("Personas", PersonasView())
         case .documentos: try render("Documentos", DocumentosView())
+        case .renta: try render("Renta", RentaView())
         case .notas: try render("Notas", NotasView())
         case .bases: try render("Bases", BasesView())
         case .grafo: try render("Grafo", GrafoView())

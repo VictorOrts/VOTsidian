@@ -6,8 +6,8 @@ import Testing
 
 @Test func newModulesAreHiddenOnlyWhenNothingExistsYet() {
     let everything = Module.allCases.map(\.rawValue)
-    // antes de que la app recordara cuáles conocía, se parte de los de siempre: hoy no hay ninguno más
-    #expect(Module.original == Set(Module.allCases) && Module.arrivals(known: nil, hasNotes: { _ in false }).isEmpty)
+    // antes de que la app recordara cuáles conocía, se parte de los de siempre: el único más nuevo es Renta
+    #expect(Module.original == Set(Module.allCases).subtracting([.renta]) && Module.arrivals(known: nil, hasNotes: { _ in false }) == [.renta])
     #expect(Module.arrivals(known: everything, hasNotes: { _ in false }).isEmpty)
     #expect(Module.arrivals(known: ["peso", "casa"], hasNotes: { _ in false }).count == Module.allCases.count - 2)
     #expect(!Module.arrivals(known: ["peso"], hasNotes: { $0 == .casa }).contains(.casa))   // si ya hay nota, se queda

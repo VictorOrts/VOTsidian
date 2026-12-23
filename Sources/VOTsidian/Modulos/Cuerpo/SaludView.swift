@@ -159,11 +159,12 @@ struct SaludView: View {
 struct SummarySheet: View {
     @Environment(\.dismiss) private var dismiss
     let text: String
+    var title = "Resumen para la consulta"
     @State private var copied = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Resumen para la consulta").font(.title3.weight(.semibold))
+            Text(title).font(.title3.weight(.semibold))
             ScrollView {
                 Text(text).font(.system(size: 12, design: .monospaced)).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
             }

@@ -92,6 +92,10 @@ extension Store {
             if let s = diaryValue(d, "sueno_h") { diary.append([n.name, CSV.num(s)]) }
         }
         try write("sueno.csv", CSV.file(["fecha", "sueno_h"], diary.sorted { $0[0] < $1[0] }))
+        for (year, r) in rentas.sorted(by: { $0.key < $1.key }) where !r.entries.isEmpty {
+            try write("renta-\(year).csv", CSV.file(["fecha", "concepto", "categoria", "importe", "justificante", "notas"],
+                                                    r.entries.map { [$0.date.map(DayKey.string) ?? "", $0.concept, $0.category, CSV.num($0.amount), $0.receiptName ?? "", $0.note] }))
+        }
         try write("resumen.md", doctorSummary())
         return made
     }
