@@ -220,8 +220,7 @@ struct NotasView: View {
                         .onChange(of: jump?.id) { if let j = jump { withAnimation(.snappy) { proxy.scrollTo(NoteOutline.anchor(j.heading), anchor: .top) } } }
                     }
                     .environment(\.openURL, OpenURLAction { url in
-                        guard url.scheme == "votsidian", let target = url.lastPathComponent.removingPercentEncoding else { return .systemAction }
-                        if let p = store.fuzzyResolve(target) { go(p, newTab: NSEvent.modifierFlags.contains(.command)); return .handled }
+                        if url.scheme == "votsidian", let target = url.lastPathComponent.removingPercentEncoding, let p = store.fuzzyResolve(target) { go(p, newTab: NSEvent.modifierFlags.contains(.command)); return .handled }
                         return store.open(link: url)
                     })
                 }

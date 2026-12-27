@@ -34,16 +34,22 @@ extension Store {
     }
 
     /// Abre un enlace `votsidian://note/Nombre`: salta a la nota o abre el adjunto con su programa. Con `peek`, una nota sin
-    /// pantalla propia se abre en el panel de la derecha y no se sale de la pantalla en la que se está.
-    func open(link url: URL, peek: Bool = false) -> OpenURLAction.Result {
-        guard url.scheme == "votsidian", let target = url.lastPathComponent.removingPercentEncoding else { return .systemAction }
+    /// pantalla propia se abre en el panel de la derecha y no se sale de la pantalla en la que se está. Los demás enlaces los abre
+    /// el sistema; si no son web ni correo, `ask` pregunta antes (ver `LinkPolicy`).
+    func open(link url: URL, peek: Bool = false, ask: (URL) -> Bool = { LinkPolicy.ask($0) }) -> OpenURLAction.Result {
+        guard url.scheme == "votsidian", let target = url.lastPathComponent.removingPercentEncoding else {
+            return url.scheme == nil || LinkPolicy.isWeb(url) || ask(url) ? .systemAction : .discarded
+        }
         if let p = fuzzyResolve(target) {
             // Las notas que tienen pantalla propia abren esa pantalla; el resto, el lector de notas.
             let screens: [String: Screen] = [VaultPath.peso: .peso, VaultPath.medicacion: .medicacion, VaultPath.plan: .nutricion, VaultPath.casa: .casa,
                                              VaultPath.mascota: .mascota, VaultPath.moda: .moda, VaultPath.medico: .salud, VaultPath.inbox: .tareas,
                                              VaultPath.personas: .personas, VaultPath.documentos: .documentos]
             if let sc = Renta.year(of: p) != nil ? .renta : screens[p] { screen = sc } else if peek { peekNote = p } else { pendingNote = p }
-        } else if let a = attachmentURL(target) { NSWorkspace.shared.open(a) }
+        } else if let a = attachmentURL(target) {
+            guard !LinkPolicy.runsCode(a) || ask(a) else { return .discarded }
+            NSWorkspace.shared.open(a)
+        }
         else if let sc = screenAlias(target) { screen = sc }
         return .handled
     }

@@ -86,6 +86,26 @@ import Testing
     #expect(store.screen == .mascota)
 }
 
+@MainActor @Test func onlyWebLinksAndHarmlessFilesOpenWithoutAsking() throws {
+    let root = try syntheticVault()
+    try "echo hola".write(to: root.appendingPathComponent("trampa.command"), atomically: true, encoding: .utf8)
+    let store = Store(root: root)
+    var asked: [String] = []
+    let no: (URL) -> Bool = { asked.append($0.scheme ?? ""); return false }
+    for web in ["https://ejemplo.com", "HTTP://ejemplo.com", "mailto:ana@example.com"] { _ = store.open(link: URL(string: web)!, ask: no) }
+    #expect(asked.isEmpty)
+    for other in ["file:///System/Applications/Calculator.app", "shortcuts://run-shortcut?name=x", "obsidian://open", "smb://servidor/disco"] {
+        _ = store.open(link: URL(string: other)!, ask: no)
+    }
+    #expect(asked == ["file", "shortcuts", "obsidian", "smb"])
+    // un adjunto que ejecuta algo también pregunta
+    #expect(store.attachmentURL("trampa.command") != nil)
+    _ = store.open(link: URL(string: "votsidian://note/trampa.command")!, ask: no)
+    #expect(asked.last == "file" && asked.count == 5)
+    for risky in ["a.sh", "a.py", "a.terminal", "a.app", "a.inetloc", "A.COMMAND"] { #expect(LinkPolicy.runsCode(URL(fileURLWithPath: "/x/\(risky)")), "\(risky)") }
+    for fine in ["a.pdf", "a.jpg", "a.docx", "a.csv", "a.zip", "a.txt", "sin-extension"] { #expect(!LinkPolicy.runsCode(URL(fileURLWithPath: "/x/\(fine)")), "\(fine)") }
+}
+
 @MainActor @Test func focusSessionsEndAndCanBeStopped() async throws {
     let store = Store(root: try syntheticVault())
     store.startFocus("informe", minutes: 25)

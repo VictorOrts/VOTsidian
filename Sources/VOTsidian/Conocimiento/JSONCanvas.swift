@@ -58,9 +58,7 @@ enum JSONCanvas {
 
     /// El enlace de una tarjeta, solo si es web o correo: un `.canvas` ajeno no puede abrir archivos ni otras apps.
     static func safeLink(_ text: String) -> URL? {
-        guard let u = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)), let scheme = u.scheme?.lowercased(),
-              ["http", "https", "mailto"].contains(scheme) else { return nil }
-        return u
+        URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)).flatMap { LinkPolicy.isWeb($0) ? $0 : nil }
     }
 
     // MARK: Leer
