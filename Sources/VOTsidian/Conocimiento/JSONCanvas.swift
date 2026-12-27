@@ -56,6 +56,13 @@ enum JSONCanvas {
     /// Coordenadas fuera de esto se recortan: un número enorme en el archivo no puede cerrar la app al pasarlo a `Int`.
     static let limit = 10_000_000.0
 
+    /// El enlace de una tarjeta, solo si es web o correo: un `.canvas` ajeno no puede abrir archivos ni otras apps.
+    static func safeLink(_ text: String) -> URL? {
+        guard let u = URL(string: text.trimmingCharacters(in: .whitespacesAndNewlines)), let scheme = u.scheme?.lowercased(),
+              ["http", "https", "mailto"].contains(scheme) else { return nil }
+        return u
+    }
+
     // MARK: Leer
 
     /// `nil` si el texto no es un objeto JSON (archivo roto o a medio sincronizar). Los nodos sin `id` se saltan.
