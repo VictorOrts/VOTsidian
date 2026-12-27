@@ -410,7 +410,7 @@ Un lienzo es una pizarra libre: tarjetas de texto, notas, enlaces y grupos donde
 - **Añadir.** «Tarjeta» (o doble clic en el fondo) crea una tarjeta de texto; «Nota» pone una de tus notas, con su resumen; «Grupo» dibuja un marco (si hay algo elegido, lo rodea).
 - **Mover y ver.** Arrastra un nodo para moverlo; un grupo se lleva lo que tiene dentro. Arrastra el fondo para desplazarte; pellizca en el trackpad o usa la lupa para el zoom; «Ajustar» enseña todo.
 - **Unir.** Elige un nodo, pulsa «Unir» y luego el de destino (o clic derecho → «Unir desde aquí»).
-- **Editar.** Doble clic en una tarjeta la edita (Markdown sencillo: `# título`, `**negrita**`, `- viñetas`, `- [ ] casillas`); en un grupo, cambia su nombre; en una nota, la abre. «Color» usa los seis colores de Obsidian. «Borrar» (o la tecla ⌫) quita el nodo y sus flechas.
+- **Editar.** Doble clic en una tarjeta la edita (Markdown sencillo: `# título`, `**negrita**`, `- viñetas`, `- [ ] casillas`); en un grupo, cambia su nombre; en una nota, la abre; en un enlace, lo abre si es web (`http`, `https`) o de correo (`mailto`): los demás, como `file:`, no se abren, por si el lienzo no es tuyo. «Color» usa los seis colores de Obsidian. «Borrar» (o la tecla ⌫) quita el nodo y sus flechas.
 - Cada cambio se guarda al momento y se deshace con ⌥⌘Z. Los datos que la app no conoce (de Obsidian o de un plugin) se conservan; al guardar, el archivo se reescribe con las claves ordenadas, sin cambiar lo que dice. Si el archivo no es JSON válido, la app lo dice y no lo toca.
 
 ## Calendar y avisos
