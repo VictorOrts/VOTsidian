@@ -76,15 +76,17 @@ rm -rf "$NLU"
 
 # Firma: SIGN_ID="Developer ID Application: ..." para firmar de verdad (y luego notarizar con notarytool).
 # Sin SIGN_ID usa el primer certificado «Apple Development» válido del llavero (firma estable entre builds); si no hay, firma ad hoc.
+# Siempre con runtime endurecido: otro programa no puede inyectar código en la app. Pide declarar el acceso a Calendarios
+# (sincronización con EventKit).
+HARDENED=(--options runtime --entitlements scripts/VOTsidian.entitlements)
 if [ -n "${SIGN_ID:-}" ]; then
   # Firma pedida a propósito: si falla, se para. Developer ID necesita runtime endurecido y sello de tiempo para notarizar.
-  # El runtime endurecido pide declarar el acceso a Calendarios (sincronización con EventKit).
-  OPTS=()
-  case "$SIGN_ID" in "Developer ID Application"*) OPTS=(--options runtime --timestamp --entitlements scripts/VOTsidian.entitlements) ;; esac
-  codesign --force ${OPTS[@]+"${OPTS[@]}"} --sign "$SIGN_ID" "$APP"
+  OPTS=("${HARDENED[@]}")
+  case "$SIGN_ID" in "Developer ID Application"*) OPTS+=(--timestamp) ;; esac
+  codesign --force "${OPTS[@]}" --sign "$SIGN_ID" "$APP"
 else
   SIGN_ID=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Apple Development: .*\)"/\1/p' | head -1)
-  codesign --force --sign "${SIGN_ID:--}" "$APP" >/dev/null 2>&1 || true
+  codesign --force "${HARDENED[@]}" --sign "${SIGN_ID:--}" "$APP" >/dev/null 2>&1 || true
 fi
 
 # Instala en /Applications, sustituyendo la versión anterior: Siri solo abre la app desde ahí (desde build/ dice «función

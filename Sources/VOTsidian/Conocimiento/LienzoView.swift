@@ -389,7 +389,9 @@ struct LienzoView: View {
     private func open(_ n: CanvasNode) {
         switch n.type {
         case "file": store.pendingNote = n.file
-        case "link": if let u = URL(string: n.url) { NSWorkspace.shared.open(u) }
+        case "link":
+            if let u = JSONCanvas.safeLink(n.url) { NSWorkspace.shared.open(u) }
+            else { store.message = "Enlace no abierto: en un lienzo solo se abren enlaces web (http, https) y de correo (mailto)." }
         default: draft = n.type == "group" ? n.label : n.text; editing = n
         }
     }

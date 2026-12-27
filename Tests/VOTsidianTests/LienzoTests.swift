@@ -85,3 +85,12 @@ import Foundation
     store.undo()
     #expect(JSONCanvas.parse(store.readOptional(rel) ?? "")?.nodes.isEmpty == true)
 }
+
+@Test func canvasOnlyOpensWebAndMailLinks() {
+    for ok in ["https://www.obsidian.md", "HTTP://ejemplo.com", " https://ejemplo.com/a?b=c\n", "mailto:ana@example.com"] {
+        #expect(JSONCanvas.safeLink(ok) != nil, "\(ok)")
+    }
+    for bad in ["file:///System/Applications/Calculator.app", "smb://servidor/disco", "ssh://host", "votsidian://note/A", "shortcuts://run-shortcut?name=x", "ejemplo.com", ""] {
+        #expect(JSONCanvas.safeLink(bad) == nil, "\(bad)")
+    }
+}
