@@ -112,11 +112,11 @@ extension Store {
         for p in people {
             for y in years {
                 if let date = p.birthday(in: y) {
-                    add(AgendaItem(id: "b\(p.name)\(y)", kind: .birthday, title: "Cumpleaños de \(p.name)", detail: p.birthYear.map { "\(y - $0) años" } ?? "", date: date, screen: .personas))
+                    add(AgendaItem(id: "b\(p.line)|\(p.name)\(y)", kind: .birthday, title: "Cumpleaños de \(p.name)", detail: p.birthYear.map { "\(y - $0) años" } ?? "", date: date, screen: .personas))
                 }
             }
         }
-        for d in documents { add(AgendaItem(id: "doc\(d.name)", kind: .document, title: "Caduca: \(d.name)", detail: d.section, date: d.date, screen: .documentos)) }
+        for d in documents { add(AgendaItem(id: "doc\(d.section)|\(d.name)|\(DayKey.string(d.date))", kind: .document, title: "Caduca: \(d.name)", detail: d.section, date: d.date, screen: .documentos)) }
         for v in mascota.visits {
             add(AgendaItem(id: "nv\(v.line)", kind: .mascota, title: "\(mascota.name): \(v.tipo)", detail: v.detalle, date: v.date, screen: .mascota))
             if let p = v.proxima { add(AgendaItem(id: "np\(v.line)", kind: .mascota, title: "\(mascota.name): \(v.tipo.isEmpty ? "revisión" : v.tipo)", detail: "próxima", date: p, screen: .mascota)) }
@@ -316,16 +316,14 @@ extension Store {
     @discardableResult
     func repairLinks() -> Int {
         var fixed = 0
-        for b in brokenLinks() {
-            guard let s = b.suggestion else { continue }
-            fixLink(b, to: s)
-            fixed += 1
-        }
+        let broken = brokenLinks()
+        grouped { for b in broken { if let s = b.suggestion, fixLink(b, to: s) { fixed += 1 } } }
         return fixed
     }
 
     /// Cambia en su nota el enlace roto por uno a `name`.
-    func fixLink(_ b: BrokenLink, to name: String) {
+    @discardableResult
+    func fixLink(_ b: BrokenLink, to name: String) -> Bool {
         edit(b.path) { Edit.renameLinks($0, old: b.target, new: name) }
     }
 
@@ -338,7 +336,14 @@ extension Store {
     @discardableResult
     func createMissingNote(_ b: BrokenLink) -> String? {
         let folder = (b.path as NSString).deletingLastPathComponent
-        return createNote(folder: folder, name: b.target, template: "En blanco")
+        var created: String?
+        grouped {
+            created = createNote(folder: folder, name: b.target, template: "En blanco")
+            // Un nombre que no puede ser de archivo («Reunión: enero») se guarda con otro, y el enlace pasa a ese.
+            let name = SafePath.name(b.target)
+            if created != nil, MD.fold(name) != MD.fold(b.target) { fixLink(b, to: name) }
+        }
+        return created
     }
 }
 
@@ -384,6 +389,24 @@ struct DiaryParts: Equatable {
         // Una línea en blanco antes de «---»: pegado a un texto, Markdown lo toma por un título.
         let after = tail.isEmpty ? "\n" : tail.first?.isNewline == true ? "" : "\n\n"
         return head + before + body + (tail.isEmpty && body.last?.isNewline == true ? "" : after) + tail
+    }
+
+    /// Junta lo escrito aquí (`mine`) con lo que hay en el disco (`disk`) cuando los dos parten de `base`. Si uno solo añadió líneas
+    /// al final, van detrás de lo del otro. `nil` si no se sabe cómo juntarlos sin perder algo.
+    static func merge(base: String, mine: String, disk: String) -> String? {
+        if same(base, disk) { return mine }
+        if same(mine, disk) || same(base, mine) { return disk }
+        func trim(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
+        /// Lo que `text` añade detrás de `base`, si es lo único que cambia y empieza en una línea nueva.
+        func added(_ text: String) -> String? {
+            let b = trim(base), t = trim(text)
+            if b.isEmpty { return t }
+            guard t.hasPrefix(b), case let rest = t.dropFirst(b.count), rest.first?.isNewline == true else { return nil }
+            return trim(String(rest))
+        }
+        if let a = added(mine) { return trim(disk).isEmpty ? a : trim(disk) + "\n" + a }
+        if let a = added(disk) { return trim(mine).isEmpty ? a : trim(mine) + "\n" + a }
+        return nil
     }
 
     /// Mismo texto escrito, sin contar los espacios de los extremos (la app los recorta al enlazar la nota).

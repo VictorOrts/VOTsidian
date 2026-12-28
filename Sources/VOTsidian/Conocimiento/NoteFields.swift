@@ -201,7 +201,7 @@ struct ListCard: View {
     private func add() {
         let t = new.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return }
-        store.edit(file) { Edit.appendToSection($0, section: section, line: "- \(t)") }
+        store.edit(file) { Edit.appendToSection($0, section: section, line: "- \(Edit.oneLine(t))") }
         new = ""
     }
 }

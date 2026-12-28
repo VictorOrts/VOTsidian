@@ -339,7 +339,7 @@ extension Store {
         return Starter.text(forKey: key, name: name)
     }
 
-    func exists(_ rel: String) -> Bool { FileManager.default.fileExists(atPath: url(rel).path) }
+    func exists(_ rel: String) -> Bool { SafePath.isInside(rel) && FileManager.default.fileExists(atPath: url(rel).path) }
 
     /// Notas del módulo que todavía no existen (las que están en iCloud sin descargar no cuentan como que faltan).
     func missingFiles(_ m: Module) -> [String] {

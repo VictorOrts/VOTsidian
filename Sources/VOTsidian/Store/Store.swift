@@ -25,7 +25,7 @@ enum VaultPath {
         "renta": "Finanzas/Renta.md",
     ]
     static func path(_ key: String) -> String {
-        overrides[key].flatMap { $0.isEmpty ? nil : $0 } ?? defaults[key] ?? key
+        overrides[key].flatMap { $0.isEmpty || !SafePath.isInside($0) ? nil : $0 } ?? defaults[key] ?? key
     }
 
     /// La nota de verdad de `key`: la de la renta es una por año, y cuenta la del actual.
@@ -194,11 +194,13 @@ final class Store {
     @ObservationIgnored var dailyBackupDay: String?
     /// Contraseña de las copias (del Llavero); si hay, las copias salen cifradas.
     private(set) var backupPassword: String?
+    /// Una nota (o un lienzo) a la que se le cambiaron los enlaces: cómo estaba y cómo la dejó la app.
+    typealias LinkChange = (rel: String, previous: String, written: String)
     enum UndoStep {
         /// `written` es lo último que escribió la app; si al deshacer el archivo ya no coincide, alguien más lo cambió.
         case write(rel: String, previous: String?, written: String?)
-        case trash(rel: String, trashed: URL, links: [(rel: String, previous: String)])
-        case rename(old: String, new: String, links: [(rel: String, previous: String)])
+        case trash(rel: String, trashed: URL, links: [LinkChange])
+        case rename(old: String, new: String, links: [LinkChange])
         /// Varios pasos que se deshacen juntos (un cambio que toca más de un archivo).
         case batch([UndoStep])
     }
@@ -331,7 +333,8 @@ final class Store {
 
     func url(_ rel: String) -> URL { root.appendingPathComponent(rel) }
     /// Texto del archivo, o `nil` si no se puede leer (no existe, iCloud sin descargar, no es UTF-8).
-    func readOptional(_ rel: String) -> String? { try? String(contentsOf: url(rel), encoding: .utf8) }
+    /// Tampoco si la ruta se sale de la carpeta de notas (la de una tarjeta de un lienzo ajeno, por ejemplo).
+    func readOptional(_ rel: String) -> String? { SafePath.isInside(rel) ? try? String(contentsOf: url(rel), encoding: .utf8) : nil }
     /// Texto para mostrar; `""` si no se puede leer. Las notas salen de lo ya cargado: las vistas lo piden en cada pintado
     /// y leer del disco (o esperar a iCloud) bloqueaba la ventana. Para comparar antes de escribir usa `readOptional`.
     func read(_ rel: String) -> String {
@@ -641,7 +644,12 @@ final class Store {
         lastBackupDay = nil
         dailyBackupDay = nil
         undoStack.removeAll()
+        lastQuietWrite = nil
         lastChange = nil
+        // La nota abierta al lado y el dato pedido eran de la otra carpeta.
+        peekNote = nil
+        pendingNote = nil
+        askedDatum = nil
         fileCache.removeAll()
         derivedInputs.removeAll()
         reviewCache.removeAll()

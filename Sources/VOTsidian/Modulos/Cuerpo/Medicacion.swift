@@ -52,12 +52,13 @@ struct Medication: Identifiable, Equatable {
 
     /// Columna «Cada»: «1», «diaria», «7 días», «semanal», «cada 2 semanas»… → días; vacío o «si hace falta» → 0.
     static func every(_ text: String) -> Int {
+        let maxEvery = 3650
         let t = MD.fold(text)
         if t.isEmpty || t.contains("falta") || t.contains("necesi") || t.contains("demanda") { return 0 }
         if let n = MD.number(t) {
-            let v = max(MD.int(n) ?? 0, 0)
-            if t.contains("seman") { return max(v, 1) * 7 }
-            if t.contains("mes") { return max(v, 1) * 30 }
+            let v = min(max(MD.int(n) ?? 0, 0), maxEvery)   // un número enorme desbordaba al pasarlo a días
+            if t.contains("seman") { return min(max(v, 1) * 7, maxEvery) }
+            if t.contains("mes") { return min(max(v, 1) * 30, maxEvery) }
             return v
         }
         if t.contains("quincen") { return 14 }
@@ -211,7 +212,7 @@ extension Parse {
         d.intakes.sort { ($0.date, $0.line) < ($1.date, $1.line) }
         if d.singleTable {
             d.meds = [Medication(name: singleName, dose: d.intakes.last?.dose ?? "", form: "Inyección",
-                                 every: fm["cada_dias"].flatMap { Int($0) } ?? 9)]
+                                 every: fm["cada_dias"].flatMap { Int($0) }.map { min(max($0, 0), 3650) } ?? 9)]
         }
         for i in d.intakes { d.intakeIndex[MD.fold(i.med), default: []].append(i) }
         return d

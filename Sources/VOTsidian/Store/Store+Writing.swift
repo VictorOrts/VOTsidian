@@ -208,12 +208,18 @@ extension Store {
         if all.count > keep { backupsStamp += 1 }
     }
 
+    /// ¿Es el nombre de una copia de las de antes, `<vault>-backup-AAAA-MM-DD`?
+    nonisolated static func isLooseBackup(_ name: String, vault: String) -> Bool {
+        name.hasPrefix("\(vault)-backup-") && name.dropFirst(vault.count + 8).wholeMatch(of: /[0-9]{4}-[0-9]{2}-[0-9]{2}(?:-[0-9]{4,6})?/) != nil
+    }
+
     /// Mueve a la carpeta de copias las que se hicieron antes sueltas en Documentos.
     func moveLooseBackups() {
         let fm = FileManager.default
         let docs = fm.homeDirectoryForCurrentUser.appendingPathComponent("Documents")
         let items = (try? fm.contentsOfDirectory(at: docs, includingPropertiesForKeys: nil)) ?? []
-        let loose = items.filter { $0.lastPathComponent.contains("-backup-") && $0.hasDirectoryPath }
+        // Solo las de esta carpeta, con su fecha: cualquier otra cosa de Documentos con «-backup-» en el nombre no es de la app.
+        let loose = items.filter { $0.hasDirectoryPath && Store.isLooseBackup($0.lastPathComponent, vault: vaultName) }
         guard !loose.isEmpty else { return }
         try? fm.createDirectory(at: backupsFolder, withIntermediateDirectories: true)
         for u in loose { try? fm.moveItem(at: u, to: backupsFolder.appendingPathComponent(u.lastPathComponent)) }
@@ -224,6 +230,7 @@ extension Store {
     /// Devuelve `false` si no se pudo (el motivo queda en `message`).
     @discardableResult
     func edit(_ rel: String, quiet: Bool = false, _ transform: (String) -> String?) -> Bool {
+        guard insideFolder(rel) else { return false }
         let u = url(rel)
         let onDisk = try? String(contentsOf: u, encoding: .utf8)
         // Solo si de verdad no está: una nota ilegible o pendiente de iCloud no se sustituye por la plantilla.
@@ -250,6 +257,14 @@ extension Store {
         }
         reload(changed: [rel])
         return ok
+    }
+
+    /// `false`, con el motivo en `message`, si la ruta se sale de la carpeta de notas: ahí la app no escribe.
+    func insideFolder(_ rel: String) -> Bool {
+        guard !SafePath.isInside(rel) else { return true }
+        Log.notes.error("Ruta fuera de la carpeta de notas: \(rel, privacy: .private)")
+        message = "«\(rel)» está fuera de la carpeta de notas. No se modificó."
+        return false
     }
 
     func dismissChange(_ id: UUID) { if lastChange?.id == id { lastChange = nil } }

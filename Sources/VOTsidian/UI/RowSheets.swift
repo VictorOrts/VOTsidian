@@ -72,7 +72,7 @@ struct RowSheet: View {
     private func save() {
         switch spec.mode {
         case .edit(let line): store.updateRow(file: spec.file, line: line, expectFirst: first, cells: cells)
-        case .add(let after, _): store.insertRow(file: spec.file, afterLine: after, cells: cells)
+        case .add(let after, _): store.insertRow(file: spec.file, afterLine: after, cells: cells, header: header)
         }
         dismiss()
     }

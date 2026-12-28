@@ -9,6 +9,7 @@ extension Store {
     /// Guarda el texto completo de una nota (editor).
     @discardableResult
     func writeNote(_ rel: String, text: String, quiet: Bool = false) -> Bool {
+        guard insideFolder(rel) else { return false }
         let u = url(rel)
         // Si el archivo existe pero no se puede leer, no se sobrescribe: no sabríamos qué se pierde ni cómo deshacerlo.
         let exists = FileManager.default.fileExists(atPath: u.path)
@@ -97,9 +98,12 @@ extension Store {
     }
 
     func createNote(folder: String, name: String, template: String, answers: [String: String] = [:]) -> String? {
-        let clean = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-").trimmingCharacters(in: .whitespaces)
+        let clean = SafePath.name(name)
+        let folder = folder.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
         guard !clean.isEmpty else { return nil }
         let rel = (folder.isEmpty ? "" : folder + "/") + clean + ".md"
+        // La carpeta puede venir de una plantilla (`plantilla_carpeta:`).
+        guard insideFolder(rel) else { return nil }
         guard !FileManager.default.fileExists(atPath: url(rel).path) else { message = "Ya existe una nota llamada \(clean) en esa carpeta."; return nil }
         let body = NoteTemplates.names.contains(template) ? NoteTemplates.body(template, title: clean) : (userTemplate(template, title: clean, answers: answers)?.body ?? NoteTemplates.body("En blanco", title: clean))
         return writeNote(rel, text: body) ? rel : nil
@@ -115,7 +119,7 @@ extension Store {
         catch { message = "No se pudo mover a la papelera: \(error.localizedDescription)"; return }
         // Si queda otra nota con el mismo nombre, los enlaces por nombre pasan a ser suyos: no se quitan.
         let homonym = notes.contains { $0.path != rel && MD.fold($0.name) == MD.fold(name) }
-        var links: [(rel: String, previous: String)] = [], failed: [String] = []
+        var links: [LinkChange] = [], failed: [String] = []
         if !homonym { (links, failed) = rewriteLinks { Edit.unlink($0, name: name) } }
         // Solo se vuelven a leer la nota borrada y las que cambiaron sus enlaces.
         for r in [rel] + links.map(\.rel) { fileCache[r] = nil }
@@ -126,23 +130,23 @@ extension Store {
     }
 
     /// Reescribe las demás notas con `transform`. Devuelve el texto previo de las que cambió (para deshacer) y las que fallaron.
-    func rewriteLinks(except skip: String? = nil, _ transform: (String) -> String) -> (changed: [(rel: String, previous: String)], failed: [String]) {
-        var changed: [(rel: String, previous: String)] = []
+    func rewriteLinks(except skip: String? = nil, _ transform: (String) -> String) -> (changed: [LinkChange], failed: [String]) {
+        var changed: [LinkChange] = []
         var failed: [String] = []
         for n in notes where n.path != skip {
             let u = url(n.path)
             guard let text = try? String(contentsOf: u, encoding: .utf8) else { continue }
             let updated = transform(text)
             guard updated != text else { continue }
-            do { try updated.write(to: u, atomically: true, encoding: .utf8); changed.append((n.path, text)) }
+            do { try updated.write(to: u, atomically: true, encoding: .utf8); changed.append((n.path, text, updated)) }
             catch { failed.append(n.path) }
         }
         return (changed, failed)
     }
 
-    /// Renombra la nota y actualiza los enlaces [[...]] de las demás.
+    /// Renombra la nota y actualiza los enlaces [[...]] de las demás, los suyos a sí misma y las tarjetas de los lienzos.
     func renameNote(_ rel: String, to newName: String) -> String? {
-        let clean = newName.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-").trimmingCharacters(in: .whitespaces)
+        let clean = SafePath.name(newName)
         let dir = (rel as NSString).deletingLastPathComponent
         let newRel = (dir.isEmpty ? "" : dir + "/") + clean + ".md"
         let oldName = ((rel as NSString).lastPathComponent as NSString).deletingPathExtension
@@ -150,11 +154,21 @@ extension Store {
         // En un disco que no distingue mayúsculas, «nota» → «Nota» es el mismo archivo: no es un choque.
         let caseOnly = newRel.lowercased() == rel.lowercased()
         guard caseOnly || !FileManager.default.fileExists(atPath: url(newRel).path) else { message = "Ya existe una nota llamada \(clean)."; return nil }
+        // Con otra nota del mismo nombre, `[[Nombre]]` puede ser de ella: solo se cambian los que de verdad traen aquí.
+        let homonym = notes.contains { $0.path != rel && MD.fold($0.name) == MD.fold(oldName) }
+        let bareIsMine = !homonym || resolve(oldName) == rel
         ensureBackup()
         do { try FileManager.default.moveItem(at: url(rel), to: url(newRel)) }
         catch { message = "No se pudo renombrar: \(error.localizedDescription)"; return nil }
         pinned = pinned.map { $0 == rel ? newRel : $0 }
-        let (links, failed) = rewriteLinks(except: rel) { Edit.renameLinks($0, old: oldName, new: clean, folder: dir) }
+        let rename: (String) -> String = { Edit.renameLinks($0, old: oldName, new: clean, folder: dir.isEmpty && !homonym ? nil : dir, bare: bareIsMine) }
+        var (links, failed) = rewriteLinks(except: rel, rename)
+        func rewrite(_ path: String, _ transform: (String) -> String?) {
+            guard let text = readOptional(path), let updated = transform(text), updated != text else { return }
+            do { try updated.write(to: url(path), atomically: true, encoding: .utf8); links.append((path, text, updated)) } catch { failed.append(path) }
+        }
+        rewrite(newRel, rename)   // los enlaces a sus propias secciones: `[[Nombre#Sección]]`
+        for c in canvasFiles() { rewrite(c) { JSONCanvas.renameFile($0, from: rel, to: newRel) } }
         for r in [rel, newRel] + links.map(\.rel) { fileCache[r] = nil }
         push(.rename(old: rel, new: newRel, links: links))
         if !failed.isEmpty { message = "Se renombró, pero no se pudieron actualizar los enlaces en: \(failed.joined(separator: ", "))." }
@@ -207,8 +221,9 @@ extension Store {
         edit(file) { Edit.deleteRow($0, line: line, expectFirst: expectFirst) }
     }
 
-    func insertRow(file: String, afterLine: Int, cells: [String]) {
-        edit(file) { Edit.insertTableRow($0, afterLine: afterLine, cells: cells) }
+    /// Con `header` (las columnas de la tabla), si la nota cambió y esa línea es ya de otra tabla, la fila va a la buena.
+    func insertRow(file: String, afterLine: Int, cells: [String], header: [String]? = nil) {
+        edit(file) { Edit.insertTableRow($0, afterLine: afterLine, cells: cells, header: header) }
     }
 
     func updateTask(_ t: TaskItem, text: String, due: Date?, priority: Int = -1, time: Int?? = nil, muted: Bool? = nil, duration: Int?? = nil) {
@@ -221,6 +236,9 @@ extension Store {
 
     /// Guarda los hábitos (nombre y criterio) en la revisión de esta semana, que la crea si falta. Las nuevas revisiones copian esa lista.
     func saveHabits(_ defs: [HabitDef]) {
+        // Dos hábitos con el mismo nombre comparten marcas y no se distinguen: vale el primero.
+        var seen = Set<String>()
+        let defs = defs.filter { seen.insert(MD.fold($0.name)).inserted }
         let today = Date()
         let key = DayKey.weekKey(today)
         if reviews[key] == nil { createReview(key: key, monday: DayKey.weekStart(today)) }

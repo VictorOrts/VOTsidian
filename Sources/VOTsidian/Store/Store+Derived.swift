@@ -37,7 +37,9 @@ extension Store {
     /// pantalla propia se abre en el panel de la derecha y no se sale de la pantalla en la que se está. Los demás enlaces los abre
     /// el sistema; si no son web ni correo, `ask` pregunta antes (ver `LinkPolicy`).
     func open(link url: URL, peek: Bool = false, ask: (URL) -> Bool = { LinkPolicy.ask($0) }) -> OpenURLAction.Result {
-        guard url.scheme == "votsidian", let target = url.lastPathComponent.removingPercentEncoding else {
+        // `lastPathComponent` ya viene descodificado: hacerlo dos veces rompía los nombres con «%» («Ahorro 20%»).
+        let target = url.lastPathComponent
+        guard url.scheme == "votsidian" else {
             return url.scheme == nil || LinkPolicy.isWeb(url) || ask(url) ? .systemAction : .discarded
         }
         if let p = fuzzyResolve(target) {
@@ -52,6 +54,20 @@ extension Store {
         }
         else if let sc = screenAlias(target) { screen = sc }
         return .handled
+    }
+
+    /// Abre un adjunto con su programa; si puede ejecutar algo, pregunta antes. Avisa si ya no está.
+    func openAttachment(_ name: String, ask: (URL) -> Bool = { LinkPolicy.ask($0) }) {
+        guard let rel = attachments[MD.fold((name as NSString).lastPathComponent)] else { message = "No encuentro «\(name)» en tu carpeta."; return }
+        openFile(rel, ask: ask)
+    }
+
+    /// Lo mismo con su ruta dentro de la carpeta (la de una tarjeta de un lienzo).
+    func openFile(_ rel: String, ask: (URL) -> Bool = { LinkPolicy.ask($0) }) {
+        guard exists(rel) else { message = "«\(rel)» no está en la carpeta de notas."; return }
+        let a = url(rel)
+        guard !LinkPolicy.runsCode(a) || ask(a) else { return }
+        NSWorkspace.shared.open(a)
     }
 
     func attachmentURL(_ name: String) -> URL? {
@@ -91,7 +107,7 @@ extension Store {
     }
 
     func reschedule(_ list: [TaskItem], to day: Date?) {
-        changeTasks(list) { Edit.updateTask($0, task: $1, newText: $1.text, due: day) }
+        changeTasks(list) { Edit.updateTask($0, task: $1, newText: $1.text, due: day, keepScheduled: day != nil) }
     }
 
     /// Una subtarea en lenguaje natural, colgada de `task`.
@@ -161,7 +177,7 @@ extension Store {
     @discardableResult
     func backupNow() -> URL? {
         try? FileManager.default.createDirectory(at: backupsFolder, withIntermediateDirectories: true)
-        let name = "\(vaultName)-manual-\(Store.stamp("yyyy-MM-dd-HHmm"))"
+        let name = "\(vaultName)-manual-\(Store.stamp("yyyy-MM-dd-HHmmss"))"
         let password = backupPassword
         let dest = backupsFolder.appendingPathComponent(password == nil ? name : "\(name).\(EncryptedBackup.ext)")
         guard !FileManager.default.fileExists(atPath: dest.path) else { return dest }

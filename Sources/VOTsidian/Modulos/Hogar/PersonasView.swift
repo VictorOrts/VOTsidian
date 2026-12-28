@@ -58,7 +58,7 @@ struct PersonasView: View {
     private func markContact(_ p: Person) {
         store.edit(file) { text in
             guard let t = Parse.tables(text).first(where: { $0.col("persona") != nil }), let c = t.col("ultima vez"),
-                  let row = t.rows.first(where: { $0.line == p.line || $0.cells.first == p.name }) else { return nil }
+                  let row = t.rows.first(where: { $0.line == p.line && $0.cells.first == p.name }) ?? t.rows.first(where: { $0.cells.first == p.name }) else { return nil }
             var cells = row.cells
             while cells.count < t.header.count { cells.append("") }
             cells[c] = DayKey.string(DayKey.today())

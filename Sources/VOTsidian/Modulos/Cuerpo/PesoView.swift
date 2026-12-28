@@ -61,11 +61,11 @@ struct PesoView: View {
                         TextField("kg", text: $kg).frame(width: 80)
                         TextField("Notas / sensaciones", text: $note)
                         Button("Guardar") {
-                            if let v = MD.number(kg) {
+                            if let v = QuickWeightField.kg(kg) {
                                 store.addWeight(date: DayKey.calendar().startOfDay(for: date), kg: v, note: note)
                                 kg = ""; note = ""
                             }
-                        }.buttonStyle(.borderedProminent).disabled(MD.number(kg) == nil)
+                        }.buttonStyle(.borderedProminent).disabled(QuickWeightField.kg(kg) == nil)
                     }
                 }
 

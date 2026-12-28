@@ -5,7 +5,10 @@ import Foundation
 extension Store {
     /// `quiet` es el autoguardado: no muestra aviso y junta varios guardados seguidos del mismo archivo en un solo paso de deshacer.
     func record(_ rel: String, previous: String?, written: String? = nil, quiet: Bool = false) {
-        if collectingUndo == nil, quiet, let q = lastQuietWrite, q.rel == rel, Date().timeIntervalSince(q.at) < 120, case .write(let last, let first, _)? = undoStack.last, last == rel {
+        // Solo si la nota sigue como la dejó el guardado anterior: si entre medias la cambió otro programa, juntarlos haría que
+        // deshacer se llevara también ese cambio.
+        if collectingUndo == nil, quiet, let q = lastQuietWrite, q.rel == rel, Date().timeIntervalSince(q.at) < 120,
+           case .write(let last, let first, let before)? = undoStack.last, last == rel, before == previous {
             lastQuietWrite = (rel, Date())
             undoStack[undoStack.count - 1] = .write(rel: rel, previous: first, written: written)
             return
@@ -35,6 +38,7 @@ extension Store {
     /// Deshace el último cambio hecho desde la app (restaura el archivo tal como estaba).
     func undo() {
         guard let last = undoStack.popLast() else { return }
+        lastQuietWrite = nil   // lo que se escriba ahora no se junta con un paso anterior al deshecho
         // Si un archivo ya no es lo que escribió la app, otro programa (o iCloud) lo cambió después: no se pisa nada.
         if let rel = changedOutside(last) {
             message = "«\(rel)» cambió fuera de la app después de ese cambio. No se deshizo para no perder lo nuevo."
@@ -77,6 +81,14 @@ extension Store {
         func restore(_ rel: String, _ text: String) -> String? {
             do { try text.write(to: url(rel), atomically: true, encoding: .utf8); return nil } catch { return rel }
         }
+        /// Devuelve los enlaces a como estaban, salvo en las notas que alguien cambió después: esas no se pisan y se dicen.
+        func restoreLinks(_ links: [LinkChange]) {
+            for l in links {
+                touched.append(l.rel)
+                if readOptional(l.rel) != l.written { failed.append("\(l.rel) (cambió después)") }
+                else if let f = restore(l.rel, l.previous) { failed.append(f) }
+            }
+        }
         switch step {
         case let .write(rel, previous, _):
             touched.append(rel)
@@ -88,13 +100,15 @@ extension Store {
             do {
                 try fm.createDirectory(at: url(rel).deletingLastPathComponent(), withIntermediateDirectories: true)
                 try fm.moveItem(at: trashed, to: url(rel))
-            } catch { failed.append(rel) }
-            for l in links { touched.append(l.rel); if let f = restore(l.rel, l.previous) { failed.append(f) } }
+            } catch { failed.append(rel); return rel }   // sin la nota, los enlaces a ella seguirían rotos
+            restoreLinks(links)
             return rel
         case let .rename(old, new, links):
             touched += [old, new]
-            do { try fm.moveItem(at: url(new), to: url(old)) } catch { failed.append(old) }
-            for l in links { touched.append(l.rel); if let f = restore(l.rel, l.previous) { failed.append(f) } }
+            // Los enlaces, antes de mover: la propia nota puede estar entre ellos, con su nombre nuevo.
+            guard fm.fileExists(atPath: url(new).path), old.lowercased() == new.lowercased() || !fm.fileExists(atPath: url(old).path) else { failed.append(old); return old }
+            restoreLinks(links)
+            do { try fm.moveItem(at: url(new), to: url(old)) } catch { failed.append(old); return old }
             pinned = pinned.map { $0 == new ? old : $0 }
             return old
         case .batch(let steps):

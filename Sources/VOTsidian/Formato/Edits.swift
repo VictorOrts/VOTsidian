@@ -19,8 +19,12 @@ enum Edit {
         var lines = MD.lines(text)
         if let same = MD.tableRows(lines).first(where: { DayKey.dmyDate($0.cells[0]).map(DayKey.dmy) == key }) {
             // Corregir solo el peso (Inicio, ⌘K, Calendario) no borra la nota que ya tuviera ese día.
-            let kept = note.isEmpty && same.cells.count > 2 ? same.cells[2] : note
-            lines[same.index] = rowString([key, MD.formatNumber(kg), kept])
+            // Tampoco las columnas que haya añadido el usuario.
+            var cells = same.cells
+            while cells.count < 3 { cells.append("") }
+            cells[0] = key; cells[1] = MD.formatNumber(kg)
+            if !note.isEmpty { cells[2] = note }
+            lines[same.index] = rowString(cells)
             return lines.joined(separator: "\n")
         }
         return insertRow(text, row: row) { DayKey.dmyDate($0[0]) != nil }
@@ -177,7 +181,7 @@ extension Edit {
         let rows = MD.tableRows(lines).filter { range.contains($0.index) }
         guard rows.count >= 2 else { return nil }
         let after = rows.dropFirst(2).last(where: { !($0.cells.first ?? "").isEmpty })?.index ?? rows[1].index
-        lines.insertClamped("| " + cells.joined(separator: " | ") + " |", at: after + 1)
+        lines.insertClamped(rowString(cells), at: after + 1)
         return lines.joined(separator: "\n")
     }
 
@@ -253,8 +257,18 @@ extension Edit {
         return lines.joined(separator: "\n")
     }
 
-    static func insertTableRow(_ text: String, afterLine: Int, cells: [String]) -> String? {
+    static func insertTableRow(_ text: String, afterLine hint: Int, cells: [String], header: [String]? = nil) -> String? {
         var lines = MD.lines(text)
+        var afterLine = hint
+        func headerCells(_ i: Int) -> [String]? { lines.indices.contains(i) && MD.isTable(lines[i]) ? MD.cells(lines[MD.tableHeaderLine(lines, containing: i)]) : nil }
+        if let header, headerCells(hint) != header {
+            // La nota cambió con la hoja abierta: se busca la tabla de esas columnas, la más cercana a donde estaba.
+            let fence = MD.fenced(lines)
+            guard let h = lines.indices.filter({ !fence.contains($0) && MD.isTable(lines[$0]) && MD.tableHeaderLine(lines, containing: $0) == $0 && MD.cells(lines[$0]) == header })
+                .min(by: { abs($0 - hint) < abs($1 - hint) }) else { return nil }
+            afterLine = h
+            while afterLine + 1 < lines.count, MD.isTable(lines[afterLine + 1]) { afterLine += 1 }
+        }
         guard afterLine >= 0, afterLine < lines.count, MD.isTable(lines[afterLine]) else { return nil }
         lines.insertClamped(rowString(cells), at: afterLine + 1)
         return lines.joined(separator: "\n")
@@ -281,13 +295,15 @@ extension Edit {
     static func priorityMark(_ p: Int) -> String { p == 3 ? " ⏫" : p == 2 ? " 🔼" : p == 1 ? " 🔽" : "" }
 
     /// `priority`: -1 la deja como está, 0 la quita, 1 a 3 la cambia. `time` y `duration`: `nil` las deja como están; `.some(nil)` las quita.
-    static func updateTask(_ text: String, task: TaskItem, newText: String, due: Date?, priority: Int = -1, time: Int?? = nil, muted: Bool? = nil, duration: Int?? = nil) -> String? {
+    /// `keepScheduled: false` quita también la fecha programada (⏳): sin ella, «quitar la fecha» dejaba la tarea en el mismo día.
+    static func updateTask(_ text: String, task: TaskItem, newText: String, due: Date?, priority: Int = -1, time: Int?? = nil, muted: Bool? = nil, duration: Int?? = nil,
+                           keepScheduled: Bool = true) -> String? {
         var lines = MD.lines(text)
         guard let i = MD.index(of: task.raw, in: lines, near: task.line), let m = lines[i].firstMatch(of: /^(\s*(?:[-*+]|[0-9]+\.)\s+\[[ xX]\]\s+)(.*)$/) else { return nil }
         let body = String(m.2)
         var tail = ""
         // Se conservan las demás fechas de Obsidian Tasks (programada, inicio, creada, hecha) y la marca de completada.
-        for pattern in [#"⏳\s*[0-9]{4}-[0-9]{2}-[0-9]{2}"#, #"🛫\s*[0-9]{4}-[0-9]{2}-[0-9]{2}"#, #"➕\s*[0-9]{4}-[0-9]{2}-[0-9]{2}"#, #"✅\s*[0-9]{4}-[0-9]{2}-[0-9]{2}"#, #"\[completion::[^\]]*\]"#] {
+        for pattern in [#"⏳\s*[0-9]{4}-[0-9]{2}-[0-9]{2}"#, #"🛫\s*[0-9]{4}-[0-9]{2}-[0-9]{2}"#, #"➕\s*[0-9]{4}-[0-9]{2}-[0-9]{2}"#, #"✅\s*[0-9]{4}-[0-9]{2}-[0-9]{2}"#, #"\[completion::[^\]]*\]"#] where keepScheduled || !pattern.hasPrefix("⏳") {
             if let r = body.range(of: pattern, options: .regularExpression) { tail += " " + body[r] }
         }
         if let r = Recurrence.find(in: body) { tail = " " + r.trimmingCharacters(in: .whitespaces) + tail }
@@ -344,17 +360,18 @@ extension Edit {
     }
 
     /// Cambia los enlaces a `old` por `new`. Entiende mayúsculas y tildes distintas (`[[medico]]` → «Médico») y enlaces
-    /// con carpeta (`[[Salud/Médico]]`), que conservan su carpeta; los de otra carpeta con el mismo nombre no se tocan.
-    static func renameLinks(_ text: String, old: String, new: String, folder: String = "") -> String {
+    /// con carpeta (`[[Salud/Médico]]`), que conservan su carpeta; los de otra carpeta con el mismo nombre no se tocan (con
+    /// `folder` a `nil` valen todas). `bare: false` deja los que van sin carpeta, que son de otra nota con el mismo nombre.
+    static func renameLinks(_ text: String, old: String, new: String, folder: String? = nil, bare: Bool = true) -> String {
         guard let re = try? NSRegularExpression(pattern: #"\[\[([^\]|#\\]+)(?=[\]|#\\])"#) else { return text }
         let ns = text as NSString
-        let oldKey = MD.fold(old), folderKey = MD.fold(folder)
+        let oldKey = MD.fold(old), folderKey = folder.map { "/" + MD.fold($0) }
         var out = text
         for m in re.matches(in: text, range: NSRange(location: 0, length: ns.length)).reversed() {
             let target = ns.substring(with: m.range(at: 1))
             let dir = (target as NSString).deletingLastPathComponent
             guard MD.fold((target as NSString).lastPathComponent) == oldKey else { continue }
-            if !dir.isEmpty, !folderKey.isEmpty, !folderKey.hasSuffix(MD.fold(dir)) { continue }
+            if dir.isEmpty { if !bare { continue } } else if let folderKey, !folderKey.hasSuffix("/" + MD.fold(dir)) { continue }
             let replacement = dir.isEmpty ? new : dir + "/" + new
             out = (out as NSString).replacingCharacters(in: m.range(at: 1), with: replacement)
         }
@@ -393,7 +410,7 @@ extension Edit {
         var block = ["| Hábito | L | M | X | J | V | S | D | Criterio |", "| :----- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :------- |"]
         for d in defs {
             let marks = old[MD.fold(d.name)] ?? [String](repeating: "", count: 7)
-            block.append("| " + ([d.name] + marks).joined(separator: " | ") + " | " + d.criterion.replacingOccurrences(of: "|", with: "\\|") + " |")
+            block.append(rowString([d.name] + marks + [d.criterion]))
         }
         lines.replaceSubrange(h..<end, with: block)
         return lines.joined(separator: "\n")

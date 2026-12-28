@@ -76,8 +76,9 @@ enum EditorCompletion {
                 .sorted { $0.1 != $1.1 ? $0.1 < $1.1 : fold($0.0.name) < fold($1.0.name) }
                 .prefix(limit).map { Suggestion(title: $0.0.name, subtitle: $0.0.folder, insert: "[[\($0.0.name)]]") }
             let exact = pool.contains { fold($0.name) == q } || fold(current) == q
-            if !exact, !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                let name = query.trimmingCharacters(in: .whitespaces)
+            // El nombre con el que se va a guardar: con «/» o «:» sería otro, y el enlace quedaría roto.
+            let name = SafePath.name(query)
+            if !exact, !name.isEmpty {
                 out.append(Suggestion(title: "Crear nota «\(name)»", subtitle: "se crea y se enlaza", insert: "[[\(name)]]", create: name))
             }
         }

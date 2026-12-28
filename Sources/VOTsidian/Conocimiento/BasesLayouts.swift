@@ -86,8 +86,10 @@ struct BaseCalendarView: View {
         .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
         .background(targeted == key ? Brand.accent.opacity(0.18) : Color.primary.opacity(inMonth ? 0.04 : 0.015), in: RoundedRectangle(cornerRadius: Brand.radiusSmall))
         .dropDestination(for: String.self) { dropped, _ in
-            for path in dropped { store.setProperty(path, key: dateKey, value: BaseQuery.format(day, like: store.noteMeta[path]?[dateKey])) }
-            return !dropped.isEmpty
+            // Se puede soltar texto de cualquier app: solo valen las notas de esta base.
+            let mine = dropped.filter(paths.contains)
+            store.grouped { for path in mine { store.setProperty(path, key: dateKey, value: BaseQuery.format(day, like: store.noteMeta[path]?[dateKey])) } }
+            return !mine.isEmpty
         } isTargeted: { targeted = $0 ? key : (targeted == key ? nil : targeted) }
     }
 }
@@ -119,8 +121,9 @@ struct BaseBoardView: View {
                     .frame(minHeight: 160, alignment: .topLeading)
                     .background(targeted == col.value ? Brand.accent.opacity(0.15) : Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: Brand.radius))
                     .dropDestination(for: String.self) { dropped, _ in
-                        for path in dropped { store.setProperty(path, key: groupKey, value: col.value) }
-                        return !dropped.isEmpty
+                        let mine = dropped.filter(paths.contains)
+                        store.grouped { for path in mine { store.setProperty(path, key: groupKey, value: col.value) } }
+                        return !mine.isEmpty
                     } isTargeted: { targeted = $0 ? col.value : (targeted == col.value ? nil : targeted) }
                 }
             }

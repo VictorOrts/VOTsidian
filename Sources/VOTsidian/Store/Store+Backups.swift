@@ -97,7 +97,11 @@ extension Store {
         let job = backupJob
         await withCheckedContinuation { c in job.notify(queue: .main) { c.resume() } }   // que no coincida con la copia diaria
         let text: String = await Task.detached(priority: .userInitiated) {
-            guard Store.makeBackup(from: root, to: safety, password: password) else {
+            // Hasta que termine del todo: con contraseña, el cifrado sigue después de empezar y todavía puede fallar.
+            let saved = await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+                if !Store.makeBackup(from: root, to: safety, password: password, completion: { c.resume(returning: $0) }) { c.resume(returning: false) }
+            }
+            guard saved else {
                 return "No se pudo hacer la copia previa. No se restauró nada."
             }
             guard let opened = Store.open(b, password: password) else {

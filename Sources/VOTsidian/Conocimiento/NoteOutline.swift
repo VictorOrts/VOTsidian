@@ -15,7 +15,7 @@ enum NoteOutline {
         if lines.first == "---", let end = lines.dropFirst().firstIndex(of: "---") { first = end + 1 }
         for i in first..<max(lines.count, first) where lines[i].utf8.contains(where: { $0 == UInt8(ascii: "#") || $0 == UInt8(ascii: "`") }) {
             let t = lines[i].trimmingCharacters(in: .whitespaces)
-            if t.hasPrefix("```") { inside.toggle(); continue }
+            if MD.isFence(t) { inside.toggle(); continue }
             guard !inside, t.hasPrefix("#"), let m = t.firstMatch(of: /^(#{1,6})\s+(.*)$/) else { continue }
             out.append(Item(level: m.1.count, title: String(m.2), line: i))
         }
