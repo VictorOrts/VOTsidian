@@ -74,6 +74,7 @@ extension Store {
                     if !u.hasDirectoryPath, !u.lastPathComponent.hasPrefix(".") { out.attachments[MD.fold(u.lastPathComponent)] = rel }
                     continue
                 }
+                if u.hasDirectoryPath { continue }   // una carpeta llamada «algo.md»: no es una nota ilegible; lo de dentro sí se recorre
                 let v = try? u.resourceValues(forKeys: Set(keys))
                 let mtime = v?.contentModificationDate ?? .distantPast
                 let size = v?.fileSize ?? 0

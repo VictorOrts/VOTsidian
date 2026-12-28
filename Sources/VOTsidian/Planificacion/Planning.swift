@@ -42,20 +42,14 @@ struct WeekPlan {
 
 extension Store {
     func unschedule(_ t: TaskItem) {
-        edit(t.file) { Edit.updateTask($0, task: t, newText: t.text, due: nil) }
+        edit(t.file) { Edit.updateTask($0, task: t, newText: t.text, due: nil, keepScheduled: false) }
     }
 
     /// Pasa a hoy todo lo vencido (de una sola vez, para poder deshacerlo con un paso).
     func moveOverdueToToday() {
         let today = DayKey.today()
         let overdue = tasks.filter { !$0.done && ($0.due.map { $0 < today } ?? false) }
-        for (file, group) in Dictionary(grouping: overdue, by: \.file) {
-            edit(file) { text in
-                var out: String? = text
-                for t in group { out = out.flatMap { Edit.updateTask($0, task: t, newText: t.text, due: today) } }
-                return out
-            }
-        }
+        reschedule(overdue, to: today)
     }
 }
 

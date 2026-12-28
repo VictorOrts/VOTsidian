@@ -58,6 +58,16 @@ enum BaseQuery {
         }
     }
 
+    /// Con qué se compara un valor: fechas, luego números y luego texto. Un número solo cuenta si el valor empieza por él («30 €»,
+    /// «1.200»), no dentro de un texto; a igualdad (dos horas, «2026-W05» y «2026-W12») decide el texto.
+    static func sortValue(_ v: String) -> (Int, Double, String) {
+        let text = MD.fold(v)
+        if let d = date(v) { return (0, d.timeIntervalSinceReferenceDate, text) }
+        let digits = text.first == "-" ? text.dropFirst() : text[...]
+        if let c = digits.first, c.isASCII, c.isNumber, let n = MD.number(text) { return (1, n, text) }
+        return (2, 0, text)
+    }
+
     /// Filtra y ordena las notas de una base. Los números se comparan como números, el resto sin acentos ni mayúsculas.
     static func apply(_ view: BaseView, paths: [String], meta: [String: [String: String]], modified: [String: Date]) -> [String] {
         func title(_ p: String) -> String { ((p as NSString).lastPathComponent as NSString).deletingPathExtension }
@@ -77,10 +87,8 @@ enum BaseQuery {
             // Las notas sin valor van siempre al final, también al invertir el orden.
             func value(_ p: String) -> String { meta[p]?[key] ?? "" }
             let filled = kept.filter { !value($0).isEmpty }, blank = kept.filter { value($0).isEmpty }
-            return order(filled) { a, b in
-                if let n = MD.number(value(a)), let m = MD.number(value(b)) { return n < m }
-                return MD.fold(value(a)) < MD.fold(value(b))
-            } + blank.sorted { MD.fold(title($0)) < MD.fold(title($1)) }
+            let keys = Dictionary(uniqueKeysWithValues: Set(filled).map { ($0, sortValue(value($0))) })
+            return order(filled) { keys[$0]! < keys[$1]! } + blank.sorted { MD.fold(title($0)) < MD.fold(title($1)) }
         }
     }
 }

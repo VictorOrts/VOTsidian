@@ -263,7 +263,7 @@ struct QuickAddSheet: View {
         switch kind {
         case .auto: guess != nil
         case .tarea, .idea: !text.trimmingCharacters(in: .whitespaces).isEmpty
-        case .peso: MD.number(kg) != nil
+        case .peso: QuickWeightField.kg(kg) != nil
         case .pinchazo: selectedMed != nil
         }
     }
@@ -277,7 +277,7 @@ struct QuickAddSheet: View {
         case .tarea:
             if hasDue { store.addTask(t, due: DayKey.calendar().startOfDay(for: due)) } else { store.addTask(NaturalDate.extractTask(t)) }
         case .idea: store.addIdea(t)
-        case .peso: if let v = MD.number(kg) { store.addWeight(date: day, kg: v, note: t) }
+        case .peso: if let v = QuickWeightField.kg(kg) { store.addWeight(date: day, kg: v, note: t) }
         case .pinchazo: if let med = selectedMed { store.take(med, date: day, dose: dose, site: med.isInjection ? site : "", note: t) }
         }
         dismiss()

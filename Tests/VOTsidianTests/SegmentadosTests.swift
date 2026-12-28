@@ -25,7 +25,8 @@ import Testing
             let labels = (0..<s.segmentCount).map { s.label(forSegment: $0) ?? "?" }.joined(separator: "|")
             let frame = s.convert(s.bounds, to: nil)
             let natural = s.intrinsicContentSize.width
-            if frame.width + 1 < natural { problems.append("«\(labels)» mide \(Int(frame.width)) de \(Int(natural))") }
+            // SwiftUI pinta 2 pt menos que el ancho natural de AppKit incluso con `.fixedSize()`: eso no corta nada.
+            if frame.width + 2 < natural { problems.append("«\(labels)» mide \(Int(frame.width)) de \(Int(natural))") }
             if frame.minX < -1 || frame.maxX > width + 1 { problems.append("«\(labels)» se sale de la ventana (x \(Int(frame.minX))…\(Int(frame.maxX)))") }
         }
         v.subviews.forEach(walk)

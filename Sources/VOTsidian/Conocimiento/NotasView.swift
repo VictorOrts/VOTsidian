@@ -34,6 +34,7 @@ struct NotasView: View {
     @State private var draft = ""
     @State private var baseline = ""
     @State private var conflict = false
+    @State private var quitID = UUID()
     @State private var showNew = false
     @State private var showRename = false
     @State private var showHistory = false
@@ -67,6 +68,23 @@ struct NotasView: View {
         if let s = selected { back.append(s); forward = [] }
         tabs = TabLogic.open(tabs, active: selected, path: path, newTab: newTab)
         open(path)
+    }
+
+    /// Atrás y Adelante. La nota sale de la lista solo si de verdad se abre; las que ya no existen se saltan.
+    private func walk(backwards: Bool) {
+        guard saveIfDirty() else { return }
+        while let p = backwards ? back.popLast() : forward.popLast() {
+            guard p != selected, store.exists(p) else { continue }
+            if let s = selected { if backwards { forward.append(s) } else { back.append(s) } }
+            tabs = TabLogic.open(tabs, active: selected, path: p, newTab: false)
+            open(p)
+            return
+        }
+    }
+
+    /// Al salir (de la pantalla o de la app) con un conflicto pendiente, lo escrito se guarda aparte en vez de perderse.
+    private func saveBeforeLeaving() {
+        if !saveIfDirty(), dirty, let p = selected { store.saveConflictCopy(p, text: draft) }
     }
 
     private func closeTab(_ path: String) {
@@ -157,9 +175,11 @@ struct NotasView: View {
         .onChange(of: tabs) { tabsRaw = tabs.joined(separator: "\n") }
         .onChange(of: selected) { activeRaw = selected ?? "" }
         .onDisappear {
-            // Al salir con un conflicto pendiente, lo escrito se guarda aparte en vez de perderse con la pantalla.
-            if !saveIfDirty(), dirty, let p = selected { store.saveConflictCopy(p, text: draft) }
+            PendingSaves.actions[quitID] = nil
+            saveBeforeLeaving()
         }
+        // Al cerrar la app las pantallas no «desaparecen»: lo mismo se hace desde `PendingSaves`.
+        .onChange(of: dirty) { PendingSaves.actions[quitID] = dirty ? { saveBeforeLeaving() } : nil }
         .autosave(on: draft) { autosaveNote() }
         .onChange(of: store.pendingNote) { consumePending() }
         .onChange(of: selected.map { store.read($0) } ?? "") {
@@ -180,7 +200,11 @@ struct NotasView: View {
         .sheet(isPresented: $showRename) {
             if let p = selected {
                 RenameSheet(current: name(p)) { newName in
-                    if saveIfDirty(), let np = store.renameNote(p, to: newName) { tabs = tabs.map { $0 == p ? np : $0 }; selected = np; open(np) }
+                    if saveIfDirty(), let np = store.renameNote(p, to: newName) {
+                        func moved(_ list: [String]) -> [String] { list.map { $0 == p ? np : $0 } }
+                        tabs = moved(tabs); back = moved(back); forward = moved(forward)
+                        selected = np; open(np)
+                    }
                 }
             }
         }
@@ -220,7 +244,7 @@ struct NotasView: View {
                         .onChange(of: jump?.id) { if let j = jump { withAnimation(.snappy) { proxy.scrollTo(NoteOutline.anchor(j.heading), anchor: .top) } } }
                     }
                     .environment(\.openURL, OpenURLAction { url in
-                        if url.scheme == "votsidian", let target = url.lastPathComponent.removingPercentEncoding, let p = store.fuzzyResolve(target) { go(p, newTab: NSEvent.modifierFlags.contains(.command)); return .handled }
+                        if url.scheme == "votsidian", let p = store.fuzzyResolve(url.lastPathComponent) { go(p, newTab: NSEvent.modifierFlags.contains(.command)); return .handled }
                         return store.open(link: url)
                     })
                 }
@@ -363,8 +387,8 @@ struct NotasView: View {
         let text = mode == .editar ? draft : store.read(path)
         let words = NoteInfo.wordCount(text)
         return HStack(spacing: 10) {
-            Button { if let p = back.popLast(), saveIfDirty() { if let s = selected { forward.append(s) }; open(p) } } label: { Image(systemName: "chevron.left").accessibilityLabel("Anterior") }.disabled(back.isEmpty)
-            Button { if let p = forward.popLast(), saveIfDirty() { if let s = selected { back.append(s) }; open(p) } } label: { Image(systemName: "chevron.right").accessibilityLabel("Siguiente / abrir") }.disabled(forward.isEmpty)
+            Button { walk(backwards: true) } label: { Image(systemName: "chevron.left").accessibilityLabel("Anterior") }.disabled(back.isEmpty)
+            Button { walk(backwards: false) } label: { Image(systemName: "chevron.right").accessibilityLabel("Siguiente / abrir") }.disabled(forward.isEmpty)
             if !narrowBar { Text(path).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
             if dirty { Circle().fill(Brand.warn).frame(width: 8, height: 8).help("Cambios sin guardar: se guardan solos en un momento") }
             else if savedFlash { Label("Guardado", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(Brand.accent) }

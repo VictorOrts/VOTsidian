@@ -21,9 +21,12 @@ enum BackupKeychain {
 
     @discardableResult
     static func save(_ password: String) -> Bool {
-        SecItemDelete(query as CFDictionary)
+        // Primero cambiarla: borrar y añadir perdía la de antes si añadir fallaba, y con ella las copias ya cifradas.
+        let value = [kSecValueData as String: Data(password.utf8)]
+        let status = SecItemUpdate(query as CFDictionary, value as CFDictionary)
+        guard status == errSecItemNotFound else { return status == errSecSuccess }
         var q = query
-        q[kSecValueData as String] = Data(password.utf8)
+        q.merge(value) { $1 }
         return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
     }
 
@@ -50,7 +53,7 @@ enum EncryptedBackup {
         p.standardError = FileHandle.nullDevice
         do {
             try p.run()
-            input.fileHandleForWriting.write(Data(password.utf8))
+            try input.fileHandleForWriting.write(contentsOf: Data(password.utf8))
             try input.fileHandleForWriting.close()
             p.waitUntilExit()
             guard p.terminationStatus == 0 else { try? fm.removeItem(at: partial); return false }
@@ -73,7 +76,7 @@ enum EncryptedBackup {
         p.standardError = FileHandle.nullDevice
         do {
             try p.run()
-            input.fileHandleForWriting.write(Data(password.utf8))
+            try input.fileHandleForWriting.write(contentsOf: Data(password.utf8))
             try input.fileHandleForWriting.close()
             p.waitUntilExit()
         } catch { try? fm.removeItem(at: mount); return nil }
@@ -87,8 +90,8 @@ enum EncryptedBackup {
         p.arguments = ["detach", mount.path, "-force"]
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
-        try? p.run()
-        p.waitUntilExit()
-        try? FileManager.default.removeItem(at: mount)
+        // Esperar a un proceso que no llegó a empezar cierra la app.
+        do { try p.run(); p.waitUntilExit() } catch { Log.backups.error("No se pudo desmontar una copia: \(error.localizedDescription, privacy: .public)") }
+        rmdir(mount.path)   // solo si quedó vacía: si sigue montada, no se borra nada de dentro
     }
 }

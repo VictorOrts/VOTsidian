@@ -218,7 +218,7 @@ struct LienzoView: View {
         .contextMenu {
             Button("Unir desde aquí") { selected = n.id; linkingFrom = n.id }
             if n.type == "text" || n.type == "group" { Button(n.type == "group" ? "Cambiar nombre" : "Editar") { open(n) } }
-            if n.type == "file" { Button("Abrir la nota") { open(n) } }
+            if n.type == "file" { Button("Abrir") { open(n) } }
             Divider()
             Button("Borrar", role: .destructive) { selected = n.id; deleteSelected() }
         }
@@ -229,14 +229,14 @@ struct LienzoView: View {
         switch n.type {
         case "file":
             let ext = (n.file as NSString).pathExtension.lowercased()
-            if ["png", "jpg", "jpeg", "gif", "heic", "webp"].contains(ext), let img = NSImage(contentsOf: store.url(n.file)) {
+            if ["png", "jpg", "jpeg", "gif", "heic", "webp"].contains(ext), store.exists(n.file), let img = NSImage(contentsOf: store.url(n.file)) {
                 Image(nsImage: img).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     Label(((n.file as NSString).lastPathComponent as NSString).deletingPathExtension, systemImage: "doc.text")
                         .font(.headline).foregroundStyle(Brand.accent).lineLimit(2)
                     if let s = store.snippets[n.file], !s.isEmpty { Text(s).font(.callout).foregroundStyle(.secondary) }
-                    else if !store.exists(n.file) { Text("La nota ya no está en la carpeta.").font(.caption).foregroundStyle(Brand.warn) }
+                    else if !store.exists(n.file) { Text("El archivo ya no está en la carpeta.").font(.caption).foregroundStyle(Brand.warn) }
                 }
             }
         case "link":
@@ -388,7 +388,12 @@ struct LienzoView: View {
 
     private func open(_ n: CanvasNode) {
         switch n.type {
-        case "file": store.pendingNote = n.file
+        case "file":
+            switch (n.file as NSString).pathExtension.lowercased() {
+            case "md": if store.exists(n.file) { store.pendingNote = n.file } else { store.message = "«\(n.file)» ya no está en la carpeta." }
+            case "canvas" where files.contains(n.file): current = n.file
+            default: store.openFile(n.file)
+            }
         case "link":
             if let u = JSONCanvas.safeLink(n.url) { NSWorkspace.shared.open(u) }
             else { store.message = "Enlace no abierto: en un lienzo solo se abren enlaces web (http, https) y de correo (mailto)." }

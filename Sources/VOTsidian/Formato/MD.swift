@@ -240,7 +240,7 @@ enum MD {
 
     /// Escapa las `|` sueltas de un valor para que no partan la celda; las ya escapadas se dejan.
     static func escapeCell(_ value: String) -> String {
-        value.replacingOccurrences(of: #"(?<!\\)\|"#, with: #"\\|"#, options: .regularExpression).replacingOccurrences(of: "\n", with: " ")
+        Edit.oneLine(value).replacingOccurrences(of: #"(?<!\\)\|"#, with: #"\\|"#, options: .regularExpression)
     }
 
     /// Sangría de una línea (un tabulador cuenta 4), o `nil` si está en blanco.
@@ -254,12 +254,17 @@ enum MD {
 
     static func isTable(_ line: String) -> Bool { line.trimmingCharacters(in: .whitespaces).hasPrefix("|") }
 
+    /// ¿Abre o cierra un bloque de código? «```código```» en una sola línea no: tomarlo por apertura escondía el resto de la nota.
+    static func isFence(_ trimmed: String) -> Bool {
+        trimmed.hasPrefix("```") && !trimmed.drop { $0 == "`" }.contains("`")
+    }
+
     /// Índices de línea que están dentro de un bloque de código.
     static func fenced(_ lines: [String]) -> Set<Int> {
         var out = Set<Int>()
         var inside = false
         for (i, l) in lines.enumerated() {
-            if l.trimmingCharacters(in: .whitespaces).hasPrefix("```") { inside.toggle(); out.insert(i); continue }
+            if MD.isFence(l.trimmingCharacters(in: .whitespaces)) { inside.toggle(); out.insert(i); continue }
             if inside { out.insert(i) }
         }
         return out
@@ -355,7 +360,9 @@ enum MD {
     }
 
     static func formatNumber(_ v: Double, comma: Bool = false) -> String {
-        let s = String(format: "%g", v)
+        // «%g» da seis cifras: «1234567» saldría «1.23457e+06». Con números grandes, hasta el céntimo.
+        let short = String(format: "%g", v)
+        let s = abs(v) < 1000 || Double(short) == v && !short.contains("e") ? short : String(format: "%.15g", (v * 100).rounded() / 100)
         return comma ? s.replacingOccurrences(of: ".", with: ",") : s
     }
 }

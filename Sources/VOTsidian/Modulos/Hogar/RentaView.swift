@@ -128,7 +128,7 @@ struct RentaView: View {
     private func addPaper(_ year: Int) {
         let t = newPaper.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return }
-        store.edit(Renta.file(year)) { Edit.addRow($0, section: "Papeles", cells: [Edit.cellText(t), ""]) }
+        store.edit(Renta.file(year)) { Edit.addRow($0, section: "Papeles", cells: [t, ""]) }
         newPaper = ""
     }
 
@@ -335,7 +335,7 @@ private struct RentaRow: View {
     }
 
     private func open(_ name: String) {
-        if let u = store.attachmentURL(name) { NSWorkspace.shared.open(u) } else { store.message = "No encuentro «\(name)» en tu carpeta." }
+        store.openAttachment(name)
     }
 
     private func pick() {

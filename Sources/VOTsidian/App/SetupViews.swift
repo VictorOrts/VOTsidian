@@ -176,6 +176,7 @@ struct ModulesCard: View {
 
     private func save(_ key: String) {
         let value = (paths[key] ?? "").trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        guard SafePath.isInside(value) else { pathMessage = "«\(value)» se sale de la carpeta de notas."; return }
         let isFolder = key == "revisiones"
         if !value.isEmpty, !isFolder, !value.hasSuffix(".md") { pathMessage = "«\(value)» debe acabar en .md."; return }
         VaultPath.setOverride(key, value.isEmpty ? nil : value)

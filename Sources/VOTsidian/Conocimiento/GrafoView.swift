@@ -46,11 +46,11 @@ struct GrafoView: View {
                             if dragging == nil && !panning {
                                 if let n = node(at: v.startLocation, in: geo.size) { dragging = n } else { panning = true; baseOffset = offset }
                             }
-                            if let d = dragging { pos[d] = unproject(v.location, in: geo.size) }
+                            if let d = dragging, pos.indices.contains(d) { pos[d] = unproject(v.location, in: geo.size) }
                             else if panning { offset = CGSize(width: baseOffset.width + v.translation.width, height: baseOffset.height + v.translation.height) }
                         }
                         .onEnded { v in
-                            if let d = dragging, hypot(v.translation.width, v.translation.height) < 4 { store.pendingNote = nodes[d].path }
+                            if let d = dragging, nodes.indices.contains(d), hypot(v.translation.width, v.translation.height) < 4 { store.pendingNote = nodes[d].path }
                             dragging = nil; panning = false
                         })
                     .gesture(MagnifyGesture()
@@ -104,6 +104,7 @@ struct GrafoView: View {
     // MARK: Datos
 
     private func rebuild() {
+        dragging = nil; hover = nil   // son posiciones en la lista de antes
         let all = store.notes
         var indexOf: [String: Int] = [:]
         for (i, n) in all.enumerated() { indexOf[n.path] = i }

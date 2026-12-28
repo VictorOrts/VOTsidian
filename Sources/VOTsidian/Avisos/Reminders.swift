@@ -62,8 +62,9 @@ enum ICS {
         String(format: "%@T%02d%02d00", fmtDate(d), minutes / 60, minutes % 60)
     }
 
-    private static func escape(_ s: String) -> String {
-        s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: ";", with: "\\;")
+    static func escape(_ s: String) -> String {
+        // Un «\r» suelto también acaba la línea para algunos lectores: el resto del título pasaría por otro campo del evento.
+        s.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).joined(separator: "\n").replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: ";", with: "\\;")
             .replacingOccurrences(of: ",", with: "\\,").replacingOccurrences(of: "\n", with: "\\n")
     }
 
@@ -98,12 +99,13 @@ enum ICS {
             }
         }
         if plan.review {
-            let delta = (plan.reviewWeekday - cal.component(.weekday, from: today) + 7) % 7
+            let weekday = min(max(plan.reviewWeekday, 1), 7)   // sale de las preferencias: puede ser cualquier cosa
+            let delta = (weekday - cal.component(.weekday, from: today) + 7) % 7
             let codes = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"]
             out.append(ICSEvent(uid: "revision-semanal", title: "Repasar los hábitos",
                                 notes: "Marca en VOTsidian los que falten de la semana.",
                                 start: DayKey.adding(days: delta, to: today), minutes: plan.reviewMinutes,
-                                rule: "FREQ=WEEKLY;BYDAY=\(codes[plan.reviewWeekday - 1])"))
+                                rule: "FREQ=WEEKLY;BYDAY=\(codes[weekday - 1])"))
         }
         if plan.monthlyWeight {
             let first = cal.dateInterval(of: .month, for: today)!.start

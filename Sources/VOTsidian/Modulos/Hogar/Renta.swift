@@ -425,7 +425,7 @@ extension Store {
             for (year, list) in Dictionary(grouping: d.payments, by: { Renta.year($0.date) }).sorted(by: { $0.key < $1.key }) {
                 edit(Renta.file(year)) { text in
                     list.reduce(text) { t, p in
-                        t.flatMap { Edit.addRow($0, section: "Gastos", cells: [DayKey.string(p.date), Edit.cellText(p.concept), d.category.rawValue, Renta.cell(p.amount), "", note]) }
+                        t.flatMap { Edit.addRow($0, section: "Gastos", cells: [DayKey.string(p.date), p.concept, d.category.rawValue, Renta.cell(p.amount), "", note]) }
                     }
                 }
             }
@@ -464,9 +464,4 @@ extension Store {
         let n = DayKey.days(from: today, to: end)
         return [Alert(level: n <= 15 ? .urgent : .soon, icon: "eurosign.bank.building", text: "Renta \(y) sin presentar: el plazo suele acabar el 30 de junio (\(relativeDays(n)))", screen: .renta)]
     }
-}
-
-extension Edit {
-    /// Texto para una celda: en una línea y con la barra escapada.
-    static func cellText(_ s: String) -> String { oneLine(s).replacingOccurrences(of: "|", with: "\\|") }
 }

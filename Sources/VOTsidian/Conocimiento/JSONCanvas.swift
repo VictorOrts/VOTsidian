@@ -110,6 +110,17 @@ enum JSONCanvas {
         mutate(text) { obj in updateNode(&obj, id) { $0[key] = value } }
     }
 
+    /// Una nota cambió de nombre: sus tarjetas apuntan al archivo nuevo.
+    static func renameFile(_ text: String, from old: String, to new: String) -> String? {
+        mutate(text) { obj in
+            guard var nodes = obj["nodes"] as? [[String: Any]] else { return false }
+            var changed = false
+            for i in nodes.indices where nodes[i]["type"] as? String == "file" && nodes[i]["file"] as? String == old { nodes[i]["file"] = new; changed = true }
+            obj["nodes"] = nodes
+            return changed
+        }
+    }
+
     static func setColor(_ text: String, id: String, to color: String) -> String? {
         mutate(text) { obj in
             updateNode(&obj, id) { if color.isEmpty { $0.removeValue(forKey: "color") } else { $0["color"] = color } }
@@ -215,7 +226,10 @@ enum JSONCanvas {
     }
 
     private static func mutate(_ text: String, _ change: (inout [String: Any]) -> Bool) -> String? {
-        guard var obj = object(text), change(&obj) else { return nil }
+        guard var obj = object(text) else { return nil }
+        // Si la lista no es de objetos (archivo raro o de otra versión), aquí se leería vacía y al guardar se perdería entera.
+        for key in ["nodes", "edges"] { if let list = obj[key], !(list is NSNull), !(list is [[String: Any]]) { return nil } }
+        guard change(&obj) else { return nil }
         if obj["nodes"] == nil { obj["nodes"] = [[String: Any]]() }
         if obj["edges"] == nil { obj["edges"] = [[String: Any]]() }
         guard let data = try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]),
@@ -257,7 +271,7 @@ extension Store {
 
     /// Crea un lienzo vacío sin pisar ninguno: «Lienzos/Sin título.canvas», «… 2.canvas»… Devuelve su ruta.
     func createCanvas(named name: String = "Sin título") -> String? {
-        let clean = name.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "/", with: "-")
+        let clean = SafePath.name(name)
         let stem = clean.isEmpty ? "Sin título" : clean
         var rel = "Lienzos/\(stem).canvas", n = 2
         while exists(rel) { rel = "Lienzos/\(stem) \(n).canvas"; n += 1 }

@@ -196,7 +196,12 @@ enum Recurrence {
         guard base != "weekday" else { return nil }
         let parts = base.split(separator: " ").map(String.init)
         guard let unit = parts.last else { return nil }
-        let n = parts.count > 1 ? Int(parts[0]) ?? 1 : 1
+        // Un intervalo absurdo («every 9223372036854775807 days») desbordaría la cuenta de fechas y cerraría la app.
+        var n = 1
+        if parts.count > 1, parts[0].allSatisfy({ $0.isASCII && $0.isNumber }) {
+            guard let v = Int(parts[0]), (0...3650).contains(v) else { return nil }
+            n = v
+        }
         if unit.hasPrefix("day") { return (.day, n) }
         if unit.hasPrefix("week") { return (.weekOfYear, n) }
         if unit.hasPrefix("month") { return (.month, n) }
@@ -210,7 +215,7 @@ enum Recurrence {
         let cal = DayKey.calendar()
         let anchor = isWhenDone(rule) ? today : due ?? today
         if isWeekday(rule) {
-            var d = anchor
+            var d = max(anchor, DayKey.adding(days: -1, to: today))   // una fecha muy vieja no se recorre día a día
             repeat { d = DayKey.adding(days: 1, to: d) } while d < today || cal.isDateInWeekend(d)
             return d
         }

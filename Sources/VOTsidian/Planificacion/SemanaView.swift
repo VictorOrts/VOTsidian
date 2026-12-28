@@ -172,18 +172,20 @@ struct SemanaView: View {
 struct HabitsSheet: View {
     @Environment(Store.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var defs: [HabitDef] = []
+    /// Con identidad propia: por posición, quitar uno mientras se editaba otro cerraba la app; por nombre, se perdía el cursor.
+    private struct Row: Identifiable { let id = UUID(); var def: HabitDef }
+    @State private var rows: [Row] = []
     @State private var newName = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Hábitos").font(.title3.weight(.semibold))
             Text("Nombre y qué cuenta como cumplido.").font(.callout).foregroundStyle(.secondary)
-            ForEach(defs.indices, id: \.self) { i in
+            ForEach($rows) { $row in
                 HStack {
-                    TextField("Hábito", text: $defs[i].name).frame(width: 150)
-                    TextField("Qué cuenta como cumplido", text: $defs[i].criterion)
-                    Button { defs.remove(at: i) } label: { Image(systemName: "minus.circle").accessibilityLabel("Quitar") }.buttonStyle(.borderless).foregroundStyle(Brand.bad)
+                    TextField("Hábito", text: $row.def.name).frame(width: 150)
+                    TextField("Qué cuenta como cumplido", text: $row.def.criterion)
+                    Button { rows.removeAll { $0.id == row.id } } label: { Image(systemName: "minus.circle").accessibilityLabel("Quitar") }.buttonStyle(.borderless).foregroundStyle(Brand.bad)
                 }
             }
             HStack {
@@ -195,18 +197,18 @@ struct HabitsSheet: View {
                 Spacer()
                 Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Guardar") {
-                    store.saveHabits(defs.map { HabitDef(name: $0.name.trimmingCharacters(in: .whitespaces), criterion: $0.criterion.trimmingCharacters(in: .whitespaces)) }.filter { !$0.name.isEmpty })
+                    store.saveHabits(rows.map(\.def).map { HabitDef(name: $0.name.trimmingCharacters(in: .whitespaces), criterion: $0.criterion.trimmingCharacters(in: .whitespaces)) }.filter { !$0.name.isEmpty })
                     dismiss()
                 }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
             }
         }
         .padding(22).frame(minWidth: 620)
-        .onAppear { defs = store.habitDefs }
+        .onAppear { rows = store.habitDefs.map { Row(def: $0) } }
     }
 
     private func add() {
         let t = newName.trimmingCharacters(in: .whitespaces)
         guard !t.isEmpty else { return }
-        defs.append(HabitDef(name: t)); newName = ""
+        rows.append(Row(def: HabitDef(name: t))); newName = ""
     }
 }

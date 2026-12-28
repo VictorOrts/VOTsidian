@@ -2,7 +2,7 @@ import Foundation
 
 enum Template {
     static func week(key: String, monday: Date, habits: [HabitDef]) -> String {
-        let rows = habits.map { "| \($0.name) |  |  |  |  |  |  |  | \($0.criterion) |" }.joined(separator: "\n")
+        let rows = habits.map { Edit.rowString([$0.name] + [String](repeating: "", count: 7) + [$0.criterion]) }.joined(separator: "\n")
         return #"""
         ---
         tipo: revision_semanal

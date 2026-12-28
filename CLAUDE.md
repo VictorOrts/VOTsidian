@@ -85,6 +85,11 @@ SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test -
   Importes con `Money.parse`, nunca `Double(texto)` a pelo: acepta «nan», «inf» y «1e999». Un importe diminuto («0,000…01») sí
   pasa: todo cociente que vaya a `Int` (porcentajes, meses que faltan) con `MD.int` o `percentText`. Insertar líneas
   con `insertClamped`. Plegar texto conservando posiciones con `NaturalDate.aligned`. Fechas con `[0-9]`, no `\d`.
+- Rutas y nombres de fuera (plantillas, lienzos, enlaces, lo tecleado): `SafePath.name` para nombres y `SafePath.isInside` para rutas; `readOptional`,
+  `exists`, `edit` y `writeNote` ya rechazan las que se salen de la carpeta, pero `store.url(rel)` no comprueba nada. Abrir un archivo, siempre con
+  `store.openFile`/`openAttachment` (preguntan con `LinkPolicy`), nunca `NSWorkspace.open(store.url(…))`. Lo que se suelta (`dropDestination`) puede venir de
+  cualquier app: comprobar que es de la lista. `url.lastPathComponent` ya viene descodificado.
+- Filas de tabla, siempre con `Edit.rowString` (escapa `|` y saltos): nada de `"| " + …joined`. Bloques de código, con `MD.isFence`.
 - Las notas con `tipo: compra` o `tipo: viajes` no aportan tareas (`Store.notTaskTypes`).
 - Marcadores de tarea propios, además de los de Obsidian Tasks: `⏰ 17:30` (hora, tras la fecha), `⏱ 1h30m` (duración,
   `TaskDuration`) y `🔕` (no va a Calendar ni a las notificaciones). Se escriben con `Edit.taskLine`/`dueMark`/`durationMark` y se

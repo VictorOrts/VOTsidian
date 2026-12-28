@@ -476,12 +476,17 @@ struct CalendarioView: View {
             if !body.hasPrefix("---") { body = Store.diaryTemplate(noteDay) + body }
         } else {
             // El encabezado y los enlaces, los del disco: pudieron cambiar mientras se escribía (las horas de sueño).
-            guard let disk = store.readOptional(rel), case var parts = DiaryParts(disk, day: noteDay), DiaryParts.same(parts.body, noteBase) else {
-                feedback = "La nota de ese día cambió fuera de la app. Se ha vuelto a cargar para no pisarla."
-                noteDraft = diaryBody(noteDay); noteBase = noteDraft
+            guard let disk = store.readOptional(rel) else { feedback = "No se pudo leer la nota de ese día. Lo escrito sigue aquí, sin guardar."; return }
+            var parts = DiaryParts(disk, day: noteDay)
+            guard let merged = DiaryParts.merge(base: noteBase, mine: body, disk: parts.body) else {
+                // Los dos cambiaron lo mismo: se queda lo del disco y lo escrito aquí va a una copia, sin perder nada.
+                guard let copy = store.saveConflictCopy(rel, text: body) else { feedback = "La nota de ese día cambió fuera de la app. Lo escrito sigue aquí, sin guardar."; return }
+                feedback = "La nota de ese día cambió fuera de la app. Lo que escribiste quedó en «\((copy as NSString).lastPathComponent)»."
+                noteDraft = parts.body; noteBase = noteDraft
                 return
             }
-            parts.body = body
+            if merged != body { noteDraft = merged }
+            parts.body = merged
             body = parts.text
         }
         if store.writeNote(rel, text: body, quiet: quiet) {
@@ -502,11 +507,13 @@ struct CalendarioView: View {
             store.addAppointment(p.text, date: day, time: p.time)
             feedback = "Cita añadida para \(shortDate(day))" + (p.time.map { " a las \(TimeOfDay.text($0))" } ?? "")
         case .nota:
+            // Lo que se esté escribiendo en la nota, primero: recargarla sin guardar lo perdía.
+            saveNote()
             store.appendToDiary(selected, text: raw)
-            loadNote()
+            if noteDraft == noteBase { loadNote() }
             feedback = "Añadido a la nota del \(shortDate(selected))"
         case .peso:
-            guard let kg = MD.number(raw) else { feedback = "Escribe el peso en kg, por ejemplo 105,5"; return }
+            guard let kg = QuickWeightField.kg(raw) else { feedback = "Escribe el peso en kg, por ejemplo 105,5"; return }
             store.addWeight(date: selected, kg: kg, note: "")
             feedback = "Peso guardado"
         case .pinchazo:

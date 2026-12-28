@@ -40,11 +40,11 @@ enum MDParser {
         while i < lines.count {
             let l = lines[i]
             let t = l.trimmingCharacters(in: .whitespaces)
-            if t.hasPrefix("```") {
+            if MD.isFence(t) {
                 let lang = t.dropFirst(3)
                 var body: [String] = []
                 i += 1
-                while i < lines.count, !lines[i].trimmingCharacters(in: .whitespaces).hasPrefix("```") { body.append(lines[i]); i += 1 }
+                while i < lines.count, !MD.isFence(lines[i].trimmingCharacters(in: .whitespaces)) { body.append(lines[i]); i += 1 }
                 let code = body.joined(separator: "\n")
                 out.append(lang.hasPrefix("dataview") ? .dataview : NoteChart.isChartBlock(lang) ? .chart(code) : .code(code))
                 i += 1
