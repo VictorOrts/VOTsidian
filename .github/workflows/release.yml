@@ -13,22 +13,26 @@ jobs:
   release:
     runs-on: macos-27
     env:
-      MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
-      MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
-      NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
-      NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
-      NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+      # Aquí solo si los secretos están puestos: cada uno se da únicamente al paso que lo usa, para que ni los tests ni las
+      # acciones de terceros los vean.
+      HAS_CERT: ${{ secrets.MACOS_CERT_P12 != '' }}
+      HAS_NOTARY: ${{ secrets.NOTARY_APPLE_ID != '' }}
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0   # el número de compilación es el nº de commits
-      - uses: maxim-lobanov/setup-xcode@v1
+          persist-credentials: false   # el token no se queda en .git/config, al alcance de los pasos siguientes
+      # Fijada a un commit: una etiqueta se puede mover a otro código, y este trabajo puede escribir en el repositorio.
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90   # v1.7.0
         with:
           xcode-version: '27.1'
       - run: swift test
 
       - name: Importar el certificado
-        if: env.MACOS_CERT_P12 != ''
+        if: env.HAS_CERT == 'true'
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
         run: |
           KC="$RUNNER_TEMP/firma.keychain-db"
           KCPASS="$(uuidgen)"
@@ -61,7 +65,11 @@ jobs:
           echo "DMG=$DMG" >> "$GITHUB_ENV"
 
       - name: Notarizar
-        if: env.SIGN_ID != '' && env.NOTARY_APPLE_ID != ''
+        if: env.SIGN_ID != '' && env.HAS_NOTARY == 'true'
+        env:
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_TEAM_ID: ${{ secrets.NOTARY_TEAM_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
         run: |
           xcrun notarytool submit "$DMG" --apple-id "$NOTARY_APPLE_ID" --team-id "$NOTARY_TEAM_ID" --password "$NOTARY_PASSWORD" --wait
           xcrun stapler staple "$DMG"
@@ -70,6 +78,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "${SIGN_ID:-}" ] && [ -n "${NOTARY_APPLE_ID:-}" ]; then NOTE="Firmada y notarizada."
+          if [ -n "${SIGN_ID:-}" ] && [ "$HAS_NOTARY" = "true" ]; then NOTE="Firmada y notarizada."
           else NOTE="Sin notarizar: la primera vez ábrela con clic derecho → Abrir."; fi
           gh release create "$GITHUB_REF_NAME" "$DMG" --verify-tag --title "VOTsidian $VERSION" --generate-notes --notes "$NOTE"

@@ -86,8 +86,13 @@ if [ -n "${SIGN_ID:-}" ]; then
   codesign --force "${OPTS[@]}" --sign "$SIGN_ID" "$APP"
 else
   SIGN_ID=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Apple Development: .*\)"/\1/p' | head -1)
-  codesign --force "${HARDENED[@]}" --sign "${SIGN_ID:--}" "$APP" >/dev/null 2>&1 || true
+  if [ -z "$SIGN_ID" ] || ! codesign --force "${HARDENED[@]}" --sign "$SIGN_ID" "$APP" >/dev/null 2>&1; then
+    # El certificado puede no valer (caducado, llavero bloqueado): se firma ad hoc y se dice. Sin firma no se instala nada.
+    [ -z "$SIGN_ID" ] || echo "Aviso: no se pudo firmar con «$SIGN_ID»; firma ad hoc (macOS volverá a pedir los permisos)." >&2
+    codesign --force "${HARDENED[@]}" --sign - "$APP"
+  fi
 fi
+codesign --verify --strict "$APP"
 
 # Instala en /Applications, sustituyendo la versión anterior: Siri solo abre la app desde ahí (desde build/ dice «función
 # restringida»). Una sola copia registrada en LaunchServices, para que Siri y Atajos no duden entre dos. INSTALL=0 para no
