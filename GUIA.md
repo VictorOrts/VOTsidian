@@ -170,6 +170,8 @@ Cuatro secciones, cada una con su tabla:
 | `## Compras` | `Qué \| Estancia \| Prioridad \| Precio estimado \| Dónde \| Estado` |
 | `## Electrodomésticos`, `## Pequeños electrodomésticos` | `Aparato \| Marca \| Modelo \| Comprado \| Garantía hasta`. Sirven para sugerir el mantenimiento. |
 
+Las reformas y compras con fecha en «Cuándo» (`AAAA-MM-DD`) salen en el Calendario y avisan mientras no estén en «Comprado», «Hecho» o «Descartado».
+
 ### Lista de la compra
 
 Una sección `## …` por pasillo (Fruta y verdura, Despensa, Limpieza y hogar…) con una casilla por artículo:
@@ -183,7 +185,7 @@ Una sección `## …` por pasillo (Fruta y verdura, Despensa, Limpieza y hogar�
 
 Desde ⌘K, `compra leche y pan` los añade. Si pegas una lista con un artículo por línea (con o sin viñetas), entra cada uno por separado. «Vaciar comprados» quita lo que ya está marcado.
 
-Cada artículo va solo a su sección: a la que ya tiene uno parecido o, si tu lista va por pasillos, al que le toca. Lo que no se reconoce va a «Otros». En Compra, el menú «Automática» deja elegir una sección para mandarlo todo ahí.
+Cada artículo va solo a su sección: a la que ya tiene uno parecido o, si tu lista va por pasillos, al que le toca. Lo que no se reconoce va a «Otros». En Compra, el menú «Automática» deja elegir una sección para mandarlo todo ahí. Al escribir varios seguidos se separan con comas o «y»; la coma de «leche 1,5 l» no separa.
 
 #### Menú de la semana
 
@@ -281,7 +283,7 @@ Una tarea es cualquier línea `- [ ] …` de cualquier nota. Las que apuntas des
 
 En la captura rápida (⇧⌘N) puedes escribirlo en lenguaje natural: «llamar al dentista el viernes», «pagar el alquiler cada mes», «reunión mañana a las 17:30». También «el lunes 2 de noviembre», «el viernes que viene», «dentro de 3 días», «en una semana», «en enero» (el día 1), «reunión 9:00-10:30» (hora y duración) y «leer al día» (se repite cada día). «Esta semana» es el domingo; «la semana que viene», el lunes; «el finde», el sábado; y «a fin de mes», el último día. «En 10 minutos», «dentro de 2 horas» o «en media hora» ponen la hora contando desde ahora (si pasa de medianoche, al día siguiente).
 
-La hora se entiende escrita así: «a las 17:30», «a las 5 de la tarde», «a las 9 y media», «a las 11 menos cuarto», «sobre las 10», «a mediodía» o «17:30» suelto. «A las 1» a «a las 6» sin «de la mañana» se toman como de la tarde, que es como se suele decir una cita. Si solo dices la hora, sin día, es para hoy. Las tareas con hora salen con ella en el Calendario, en Hoy y en Tareas, ordenadas por hora; en Calendar son un evento a esa hora con aviso una hora antes.
+La hora se entiende escrita así: «a las 17:30», «a las 5 de la tarde», «a las 9 y media», «a las 11 menos cuarto», «sobre las 10», «a mediodía» o «17:30» suelto. «A las 1» a «a las 6» sin «de la mañana» se toman como de la tarde, que es como se suele decir una cita. Si solo dices la hora, sin día, es para hoy. Las tareas con hora salen con ella en el Calendario, en Hoy y en Tareas, ordenadas por hora; en Calendar son un evento a esa hora con aviso una hora antes. «Por la mañana», «esta mañana» y «cada mañana» no se toman como el día siguiente: «el viernes por la mañana» es el viernes.
 
 La duración se entiende así: «de 10 a 11:30» (pone la hora y la duración), «durante 45 min», «durante 2 horas», «durante hora y media», «durante media hora» o `⏱ 1h30m` tal cual. Un tramo que pasa de medianoche («de 22 a 2») no se toma como duración, ni uno de cantidades («subir de 3 a 5 kg», «leer de 10 a 20 páginas»). Las órdenes de ⌘K («tarea …») entienden lo mismo: hora, duración, repetición, prioridad y «sin aviso».
 
@@ -294,6 +296,7 @@ La duración se entiende así: «de 10 a 11:30» (pone la hora y la duración), 
 ```
 
 - La tarea enseña «1/2»; un clic las despliega, para marcarlas o añadir otra. También con el botón derecho, «Añadir subtarea…».
+- Marcar una casilla al leer una nota (en Notas o en el panel) hace lo mismo que en las listas: si la tarea se repite, escribe la siguiente, y si tiene subtareas, las completa.
 - Una subtarea sin fecha solo sale dentro de su tarea (o al buscarla). Con fecha propia sale además en su día.
 - Completar la tarea completa sus subtareas, y eliminarla las elimina. Si se repite, la siguiente se lleva una copia sin marcar.
 
@@ -329,6 +332,7 @@ Los hábitos se marcan donde estés: en el panel Hoy, en la tarjeta de Inicio, e
 - **Se te olvidó ayer.** Elige el día en el mes del panel Hoy y márcalo ahí, o en la rejilla de la pantalla.
 - **La nota se crea sola.** Cada semana, al abrir la app, sale una nota nueva con los hábitos de la anterior. «Cambiar hábitos» añade, quita o cambia el criterio.
 - **El porcentaje va hasta hoy.** El cumplimiento de la semana en curso cuenta los días pasados, y hoy en cuanto marcas algo. Los días que faltan no restan.
+- **La racha** son las semanas seguidas con el 80 % o más. La semana en curso no la corta; una semana sin nota, sí.
 - **El año.** Un cuadro por día, con más color cuantos más hábitos cumpliste; en gris, los días sin apuntar. Se puede ver un solo hábito y pasar a otros años. Arriba, el cumplimiento, los días completos, la racha y la mejor racha; hoy no corta la racha hasta que acabe. Un clic en un día abre su semana.
 - **Sin cuestionarios.** Las preguntas de la revisión semanal y mensual (logros, objetivos, fechas) ya no están. Lo que escribiste en notas antiguas se conserva: lo ves con «Abrir la nota de la semana».
 

@@ -35,7 +35,8 @@ SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test -
 - Escribir: `store.edit(rel) { Edit.algo($0) }` lee del disco, aplica, escribe atómico, apunta el deshacer y recarga solo esa nota
   (`reload(changed:)`). Si la nota de un módulo no existe, parte de su plantilla (`Starter.text(forKey:)`).
   `grouped { … }` junta varios cambios en un solo deshacer (p. ej. varias tareas a la vez).
-- `apply(scan)` publica todo; cada módulo se analiza con `derive(VaultPath.x) { x = Parse.x($0) }` solo si su texto cambió.
+- `apply(scan)` publica todo; cada módulo se analiza con `derive("x") { x = Parse.x($0) }` (la clave de
+  `VaultPath`) solo si cambió su texto o su ruta.
 - Avisos: `alerts()` (`Alerts.swift`), filtrados por módulo visible. Calendario: `buildAgenda` (`Agenda.swift`), también filtrado.
   Calendar/notificaciones: `ICS.events` (`Reminders.swift`) → `.ics`, `Notifier` o EventKit (`CalendarSync.swift`, opcional).
 - Registro diario (`UI/RegistroRapido.swift`): `HabitChips(day:)`, `AllHabitsButton` y `QuickWeightField`, compartidos por Inicio, panel Hoy, barra de menús y
@@ -65,7 +66,7 @@ SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test -
 
 1. `Sources/VOTsidian/Modulos/<sección>/X.swift` (Cuerpo u Hogar, como la barra lateral): modelo `XData`, `Parse.x`, `Edit.addX…` (con `Edit.addRow(text, section:)`), acciones en `extension Store`,
    y `xAlerts(today:)` si avisa. `XView.swift`: la pantalla (`MissingNoteBanner`, `Tile`, `Card`, `AlertList(alerts:emptyText:)`, `NoteTables`).
-2. `Store.swift`: `VaultPath.defaults` + `static var x`, comentario de claves, `private(set) var x = XData()`, `derive(VaultPath.x)`.
+2. `Store.swift`: `VaultPath.defaults` + `static var x`, comentario de claves, `private(set) var x = XData()`, `derive("x")`.
 3. `ContentView.swift`: `Screen` (case + icono + sección en `Screen.sections` + vista en `ScreenView`) y su nombre para Siri en `Screen.caseDisplayRepresentations` (`Siri.swift`).
 4. `Modules.swift`: `Module` (case, `title`, `detail`, `icon`, `screens`, `files`), `Starter.labels`, plantilla en `Starter.text`.
 5. `Store+Derived.swift`: `reminderSources()` y el mapa de pantallas de `open(link:)`.
@@ -98,6 +99,9 @@ SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test -
 - Subtareas: las calcula `Parse.tasks` por sangría (`TaskItem.parent`, `subDone`/`subTotal`). `nested` es una subtarea sin fecha con la madre
   pendiente: las listas de tareas sueltas la saltan (`!$0.nested`). Completar y borrar pasan por `Edit.complete`/`Edit.deleteTask`, que
   arrastran las subtareas; varias a la vez, con `Store.changeTasks` (de abajo arriba y un solo deshacer).
+- Añadir una línea detrás de un elemento de lista: después de `Edit.lastHanging`, no de la última línea con `- `; si no, sus subtareas
+  pasan a colgar de la nueva.
+- Los hábitos de una semana se leen de `reviewFile(key)` si existe: las copias en conflicto de esa nota no cuentan.
 - El índice de una nota (`NoteOutline.items`) tiene que dar los mismos títulos que `MDParser.blocks` (`outlineMatchesWhatIsPainted`).
 - Clics simulados en un test (`NSWindow.sendEvent`): los botones `role: .destructive` no responden y `DispatchQueue.main.async` no se ejecuta.
 - Mi día (`MiDia.swift`, `MiDiaView.swift`): `DayPlan.build` (puro) reparte las tareas en bloques con hora y «sin hora»;
