@@ -118,7 +118,7 @@ extension Store {
         }
         for d in documents { add(AgendaItem(id: "doc\(d.section)|\(d.name)|\(DayKey.string(d.date))", kind: .document, title: "Caduca: \(d.name)", detail: d.section, date: d.date, screen: .documentos)) }
         for v in mascota.visits {
-            add(AgendaItem(id: "nv\(v.line)", kind: .mascota, title: "\(mascota.name): \(v.tipo)", detail: v.detalle, date: v.date, screen: .mascota))
+            add(AgendaItem(id: "nv\(v.line)", kind: .mascota, title: "\(mascota.name): \(v.tipo.isEmpty ? "visita" : v.tipo)", detail: v.detalle, date: v.date, screen: .mascota))
             if let p = v.proxima { add(AgendaItem(id: "np\(v.line)", kind: .mascota, title: "\(mascota.name): \(v.tipo.isEmpty ? "revisión" : v.tipo)", detail: "próxima", date: p, screen: .mascota)) }
         }
         for e in events { add(AgendaItem(id: "e\(e.path)", kind: .event, title: e.name, date: e.date, path: e.path)) }
@@ -136,13 +136,7 @@ extension Store {
                 }
             }
         }
-        for t in [casa.reformas, casa.compras] {
-            for r in t.rows {
-                if let d = DayKey.date(t.value(r, "Cuándo")), let n = r.cells.first, !n.isEmpty {
-                    add(AgendaItem(id: "c\(t.title)\(r.line)", kind: .shopping, title: n, detail: t.title, date: d, screen: .casa))
-                }
-            }
-        }
+        for c in casa.dated { add(AgendaItem(id: "c\(c.section)\(c.line)", kind: .shopping, title: c.name, detail: c.section, date: c.date, screen: .casa)) }
         // Solo las cuotas («… (2/4)»): un gasto suelto se apunta ya pagado, y no hay nada que recordar.
         for (year, r) in rentas {
             for e in r.entries where e.isInstallment {

@@ -97,6 +97,19 @@ enum Edit {
         return out
     }
 
+    /// Última línea que cuelga de la de lista `i` (subtareas y texto con más sangría), o la propia `i`. Lo que se añade detrás de un
+    /// elemento va después de ella: si no, sus subtareas pasaban a colgar de lo nuevo.
+    static func lastHanging(_ lines: [String], from i: Int) -> Int {
+        guard lines.indices.contains(i), let base = MD.indent(lines[i]) else { return i }
+        var last = i
+        for j in (i + 1)..<max(lines.count, i + 1) {
+            guard let n = MD.indent(lines[j]) else { continue }
+            if n <= base { break }
+            last = j
+        }
+        return last
+    }
+
     private static func marked(_ line: String, done: Bool, on day: Date) -> String? {
         var l = line
         guard let box = l.firstMatch(of: /^(\s*(?:[-*+]|[0-9]+\.)\s+\[)[ xX](\])/) else { return nil }
@@ -144,7 +157,7 @@ enum Edit {
         guard let last = Parse.tasks(text, file: "").last(where: { MD.indent($0.raw) == 0 })?.line else {
             return appendToSectionCreating(text, section: "Tareas", lines: [new])
         }
-        lines.insertClamped(new, at: (subtasks(lines, of: last).last ?? last) + 1)
+        lines.insertClamped(new, at: lastHanging(lines, from: last) + 1)
         return lines.joined(separator: "\n")
     }
 
@@ -167,7 +180,7 @@ enum Edit {
             lines.append(line)
             return lines.joined(separator: "\n")
         }
-        let lastItem = r.last(where: { lines[$0].hasPrefix("- ") }) ?? r.lowerBound - 1
+        let lastItem = r.last(where: { lines[$0].hasPrefix("- ") }).map { lastHanging(lines, from: $0) } ?? r.lowerBound - 1
         lines.insertClamped(line, at: lastItem + 1)
         return lines.joined(separator: "\n")
     }
@@ -388,7 +401,7 @@ extension Edit {
         if let empty = r.first(where: { ["-", "- [ ]"].contains(lines[$0].trimmingCharacters(in: .whitespaces)) }) {
             lines[empty] = line
         } else {
-            let last = r.last(where: { lines[$0].hasPrefix("- ") }) ?? (r.lowerBound - 1)
+            let last = r.last(where: { lines[$0].hasPrefix("- ") }).map { lastHanging(lines, from: $0) } ?? (r.lowerBound - 1)
             lines.insertClamped(line, at: last + 1)
         }
         return lines.joined(separator: "\n")

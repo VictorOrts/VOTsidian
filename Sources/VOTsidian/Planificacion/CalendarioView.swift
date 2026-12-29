@@ -4,6 +4,11 @@ struct CalendarioView: View {
     enum Kind: String, CaseIterable, Identifiable {
         case tarea = "Tarea", cita = "Cita", nota = "Nota", peso = "Peso", pinchazo = "Pinchazo"
         var id: String { rawValue }
+
+        /// Los que se pueden añadir a un día: el peso y el pinchazo, con su módulo a la vista y sin apuntar días que no han llegado.
+        nonisolated static func available(weight: Bool, medication: Bool, future: Bool) -> [Kind] {
+            allCases.filter { $0 == .peso ? weight && !future : $0 == .pinchazo ? medication && !future : true }
+        }
     }
 
     @Environment(Store.self) private var store
@@ -328,12 +333,13 @@ struct CalendarioView: View {
                 Text("Añadir a este día").font(.headline)
                 // Con cinco tipos el segmentado no cabe en los 400 pt del panel: si no cabe, menú (si no, empuja el panel y pierde el margen).
                 ViewThatFits(in: .horizontal) {
-                    Picker("", selection: $kind) { ForEach(Kind.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented).labelsHidden()
-                    Picker("Tipo", selection: $kind) { ForEach(Kind.allCases) { Text($0.rawValue).tag($0) } }.pickerStyle(.menu).fixedSize()
+                    Picker("", selection: $kind) { ForEach(kinds) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented).labelsHidden()
+                    Picker("Tipo", selection: $kind) { ForEach(kinds) { Text($0.rawValue).tag($0) } }.pickerStyle(.menu).fixedSize()
                 }
+                .onChange(of: kinds) { if !kinds.contains(kind) { kind = .tarea } }   // al pasar a un día que no ha llegado
                 HStack {
-                    TextField(placeholder, text: $text).focused($focused).onSubmit(add)
-                    Button("Añadir", action: add).buttonStyle(.borderedProminent).disabled(text.trimmingCharacters(in: .whitespaces).isEmpty)
+                    TextField(placeholder, text: $text).focused($focused).onSubmit { if !text.trimmingCharacters(in: .whitespaces).isEmpty { add() } }
+                    Button("Añadir", action: add).buttonStyle(.borderedProminent).disabled(text.trimmingCharacters(in: .whitespaces).isEmpty && kind != .pinchazo)
                 }
                 if kind == .tarea, let guess = Capture.interpret(text, defaultDay: selected, tasksOnly: true) { CaptureChips(guess: guess) }
                 else { Text(hint).font(.caption).foregroundStyle(.secondary) }
@@ -395,6 +401,10 @@ struct CalendarioView: View {
         .onTapGesture(count: 2) { selectEvent(item, on: selected, focus: true) }
         .simultaneousGesture(TapGesture().onEnded { selectEvent(item, on: selected) })
         .draggable(item.task.map { $0.id } ?? "")
+    }
+
+    private var kinds: [Kind] {
+        Kind.available(weight: store.isVisible(.peso), medication: store.isVisible(.medicacion) && store.medicacion.main != nil, future: selected > store.today)
     }
 
     private var placeholder: String {
@@ -497,7 +507,8 @@ struct CalendarioView: View {
 
     private func add() {
         let raw = text.trimmingCharacters(in: .whitespaces)
-        guard !raw.isEmpty else { return }
+        // Las notas del pinchazo son opcionales: se registra con el botón (Intro en vacío no hace nada, para no apuntarlo sin querer).
+        guard !raw.isEmpty || kind == .pinchazo else { return }
         switch kind {
         case .tarea:
             feedback = store.addTask(NaturalDate.extractTask(raw), defaultDue: selected)

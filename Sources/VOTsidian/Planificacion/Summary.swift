@@ -11,7 +11,7 @@ extension Store {
             l.append("PESO")
             l.append("- Actual: \(fmt(last.kg)) kg (\(DayKey.dmy(last.date)))")
             if let s = w.start { l.append("- Inicio: \(fmt(w.initialKg)) kg el \(DayKey.dmy(s)) → \(fmtDelta(last.kg - w.initialKg))") }
-            if w.goalKg > 0 { l.append("- Objetivo: \(fmt(w.goalKg, 0)) kg (faltan \(fmt(w.remainingKg)) kg)") }
+            if let left = w.remainingText { l.append("- Objetivo: \(fmt(w.goalKg, 0)) kg (\(left))") }
             if let r = w.ratePerMonth(window: 120) { l.append("- Ritmo de los últimos 4 meses: \(fmtDelta(r, unit: " kg/mes"))") }
             let recent = w.records.suffix(6).map { "\(DayKey.dmy($0.date)): \(fmt($0.kg))" }.joined(separator: " · ")
             l.append("- Últimos pesajes: \(recent)")
@@ -30,7 +30,7 @@ extension Store {
             if let main = m.main, let first = m.doses.first {
                 l.append("- \(main.name): \(plural(m.doses.count, main.act, main.act + "s")) desde \(DayKey.dmy(first.date))")
                 for p in m.periods(weights: w.records) {
-                    l.append("  - \(MD.formatNumber(p.mg, comma: true)) mg desde \(DayKey.dmy(p.start)): \(p.count) \(main.act)s" + (p.lostKg.map { ", \(fmt($0)) kg perdidos" } ?? "") + (p.kgPerMonth.map { " (\(fmt($0)) kg/mes)" } ?? ""))
+                    l.append("  - \(MD.formatNumber(p.mg, comma: true)) mg desde \(DayKey.dmy(p.start)): \(p.count) \(main.act)s" + (p.lostKg.map { ", \(fmt(abs($0))) kg \($0 < 0 ? "ganados" : "perdidos")" } ?? "") + (p.kgPerMonth.map { " (\(fmt($0)) kg/mes)" } ?? ""))
                 }
             }
             l.append("")

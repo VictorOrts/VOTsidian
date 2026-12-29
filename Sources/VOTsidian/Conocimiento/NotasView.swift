@@ -97,6 +97,16 @@ struct NotasView: View {
         }
     }
 
+    /// Lo último que se escribió se guarda antes: en la papelera (y al deshacer) está la nota entera.
+    private func trash(_ path: String) {
+        confirmDelete = false
+        saveBeforeLeaving()
+        store.trashNote(path)
+        guard !store.exists(path) else { return }   // no se pudo mover: sigue abierta, con el aviso
+        tabs.removeAll { $0 == path }
+        if let next = tabs.last { open(next) } else { selected = nil; draft = ""; baseline = "" }
+    }
+
     private func switchTab(_ delta: Int) {
         guard tabs.count > 1, saveIfDirty(), let next = TabLogic.cycle(tabs, active: selected, by: delta), next != selected else { return }
         open(next)
@@ -411,7 +421,7 @@ struct NotasView: View {
                 Button("Mostrar en Finder") { NSWorkspace.shared.activateFileViewerSelecting([store.url(path)]) }
                 Divider()
                 if confirmDelete {
-                    Button("Confirmar: mover a la papelera", role: .destructive) { let p = path; tabs.removeAll { $0 == p }; store.trashNote(p); confirmDelete = false; if let n = tabs.last { open(n) } else { selected = nil } }
+                    Button("Confirmar: mover a la papelera", role: .destructive) { trash(path) }
                 } else {
                     Button("Mover a la papelera…", role: .destructive) { confirmDelete = true }
                 }

@@ -110,7 +110,7 @@ struct InicioView: View {
 
     private var summary: String {
         var parts: [String] = []
-        if store.isVisible(.peso), let r = store.weight.remainingKg { parts.append("Faltan \(fmt(r)) kg para tu objetivo") }
+        if store.isVisible(.peso), let r = store.weight.remainingKg, r > 0 { parts.append("Faltan \(fmt(r)) kg para tu objetivo") }
         // Atrasado ya sale en «Atención» y en su tarjeta: aquí solo lo que viene.
         if store.isVisible(.medicacion), let d = store.medicacion.daysUntilNext, d >= 0, let main = store.medicacion.main {
             parts.append("\(main.act) de \(main.name) \(relativeDays(d))")
@@ -265,7 +265,7 @@ struct InicioView: View {
                             .help(w.previous.map { "\(fmtDelta(l.kg - $0.kg)) respecto al registro anterior (\(DayKey.dmy($0.date)))" } ?? "")
                         VStack(alignment: .leading, spacing: 2) {
                             Label("\(fmt(w.achievedKg)) kg \(w.achievedWord)", systemImage: w.gaining ? "arrow.up.right" : "arrow.down.right").foregroundStyle(Brand.accent)
-                            Text("faltan \(fmt(w.remainingKg)) kg")
+                            if let left = w.remainingText { Text(left) }
                         }.font(.callout).lineLimit(1)
                     }
                 }

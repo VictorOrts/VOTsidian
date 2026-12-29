@@ -224,7 +224,7 @@ final class Store {
     struct CachedFile { var mtime: Date; var size: Int; var text: String; var parsed: ParsedNote }
     @ObservationIgnored var fileCache: [String: CachedFile] = [:]
     /// Último texto con que se calculó cada dato derivado (peso, plan, casa…); si no cambió, no se vuelve a analizar ni a publicar.
-    @ObservationIgnored var derivedInputs: [String: String] = [:]
+    @ObservationIgnored var derivedInputs: [String: (rel: String, text: String)] = [:]
     @ObservationIgnored var reviewCache: [String: (text: String, week: WeekReview)] = [:]
     @ObservationIgnored var agendaCache: [String: [String: [AgendaItem]]] = [:]
     /// Nombre plegado → ruta (la primera en orden de carpeta), para resolver enlaces sin recorrer todas las notas.
@@ -419,8 +419,9 @@ final class Store {
         let keys: Set<URLResourceKey> = [.contentModificationDateKey, .fileSizeKey]
         for rel in rels {
             let u = url(rel)
-            guard let text = try? String(contentsOf: u, encoding: .utf8) else { for r in rels { fileCache[r] = nil }; return reload() }
+            // La fecha, antes de leer: si otro programa escribe entre medias, queda la de antes y la siguiente recarga lo ve.
             let v = try? u.resourceValues(forKeys: keys)
+            guard let text = try? String(contentsOf: u, encoding: .utf8) else { for r in rels { fileCache[r] = nil }; return reload() }
             let e = Store.makeEntry(text: text, rel: rel, mtime: v?.contentModificationDate ?? .distantPast, size: v?.fileSize ?? 0)
             cache[rel] = e
             replaced[rel] = Store.notTaskTypes.contains(e.parsed.meta["tipo"] ?? "") ? [] : e.parsed.tasks
@@ -511,16 +512,20 @@ final class Store {
         if linkMap != lastLinks { lastLinks = linkMap; linksVersion += 1 }
         func text(_ rel: String) -> String { texts[rel] ?? read(rel) }
 
-        /// Analiza `rel` solo si su texto cambió desde la última vez; si no, deja el valor publicado como está.
-        func derive(_ rel: String, _ body: (String) -> Void) {
+        /// Analiza la nota de `key` solo si cambió su texto (o su ruta, en Ajustes) desde la última vez; si no, deja el valor
+        /// publicado como está. Se apunta por clave y no por ruta: al volver a una ruta de antes se quedaba con los datos de la otra.
+        func derive(_ key: String, rel: String? = nil, _ body: (String) -> Void) {
+            let rel = rel ?? VaultPath.path(key)
             let t = text(rel)
-            if derivedInputs[rel] != t { derivedInputs[rel] = t; body(t) }
+            if let last = derivedInputs[key], last.rel == rel, last.text == t { return }
+            derivedInputs[key] = (rel, t)
+            body(t)
         }
-        derive(VaultPath.peso) { weight = Parse.weight($0) }
-        derive(VaultPath.medicacion) { medicacion = Parse.medicacion($0) }
-        derive(VaultPath.mascota) { mascota = Parse.mascota($0) }
-        derive(VaultPath.plan) { plan = Parse.plan($0) }
-        derive(VaultPath.proyecto) { milestones = Parse.milestones($0) }
+        derive("peso") { weight = Parse.weight($0) }
+        derive("medicacion") { medicacion = Parse.medicacion($0) }
+        derive("mascota") { mascota = Parse.mascota($0) }
+        derive("plan") { plan = Parse.plan($0) }
+        derive("proyecto") { milestones = Parse.milestones($0) }
         tasks = allTasks
         noteMeta = metas
         noteTags = tagMap
@@ -529,13 +534,13 @@ final class Store {
         aliasIndex = aliases
         attachments = attach
         notes = files.sorted { ($0.folder, $0.name) < ($1.folder, $1.name) }
-        derive(VaultPath.casa) { casa = Parse.casa($0) }
+        derive("casa") { casa = Parse.casa($0) }
         var rentaNow = rentas
-        for rel in texts.keys { if let y = Renta.year(of: rel) { derive(rel) { rentaNow[y] = Parse.renta($0, year: y) } } }
+        for rel in texts.keys { if let y = Renta.year(of: rel) { derive(rel, rel: rel) { rentaNow[y] = Parse.renta($0, year: y) } } }
         for y in rentaNow.keys where texts[Renta.file(y)] == nil { rentaNow[y] = nil; derivedInputs[Renta.file(y)] = nil }
         rentas = rentaNow
-        derive(VaultPath.personas) { people = Parse.people($0).people }
-        derive(VaultPath.documentos) { docsText in documents = Parse.tables(docsText).flatMap { t -> [(name: String, date: Date, section: String)] in
+        derive("personas") { people = Parse.people($0).people }
+        derive("documentos") { docsText in documents = Parse.tables(docsText).flatMap { t -> [(name: String, date: Date, section: String)] in
             guard let c = t.col("caduca") else { return [] }
             return t.rows.compactMap { r in
                 guard let d = r.cells.first, !d.isEmpty, c < r.cells.count, let date = DayKey.date(r.cells[c]) ?? DayKey.dmyDate(r.cells[c]) else { return nil }
@@ -552,8 +557,11 @@ final class Store {
 
         var found: [String: WeekReview] = [:]
         var weekCache: [String: (text: String, week: WeekReview)] = [:]
-        for (rel, t) in texts where rel.hasPrefix(VaultPath.revisiones + "/") {
+        for (rel, t) in texts.filter({ $0.key.hasPrefix(VaultPath.revisiones + "/") }).sorted(by: { $0.key < $1.key }) {
             guard let m = (rel as NSString).lastPathComponent.firstMatch(of: /([0-9]{4}-W[0-9]{2})/) else { continue }
+            // Los hábitos se escriben en `reviewFile`: si está, una copia en conflicto u otra nota de esa semana no cuenta.
+            let main = reviewFile(String(m.1))
+            if rel != main, texts[main] != nil { continue }
             let week: WeekReview
             if let c = reviewCache[rel], c.text == t { week = c.week } else { week = Parse.week(t, key: String(m.1)) }
             weekCache[rel] = (t, week)

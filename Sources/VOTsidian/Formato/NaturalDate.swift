@@ -69,7 +69,7 @@ enum NaturalDate {
         let rules: [(String, Kind, (NSTextCheckingResult) -> Date?)] = [
             (#"\b([0-9]{4})-([0-9]{2})-([0-9]{2})\b"#, .exact, { m in date(Int(group(m, 1)!), Int(group(m, 2)!)!, Int(group(m, 3)!)!) }),
             // Un día de la semana delante («el lunes 2 de noviembre», «el viernes 30/10») va con la fecha: si no, quedaba en el texto.
-            (#"(?:\b(?:el )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo),? )?\b([0-9]{1,2})/([0-9]{1,2})(?:/([0-9]{2,4}))?\b"#, .dayMonth, { m in
+            (#"(?:\b(?:el )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo),? )?\b([0-9]{1,2})/([0-9]{1,2})(?:/([0-9]{4}|[0-9]{2}))?\b(?!/[0-9])"#, .dayMonth, { m in
                 yearGiven = group(m, 3) != nil
                 return date(group(m, 3).flatMap { Int($0) }, Int(group(m, 2)!)!, Int(group(m, 1)!)!) }),
             (#"(?:\b(?:el )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo),? )?\b([0-9]{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?: de ([0-9]{4}))?\b"#, .dayMonth,
@@ -79,7 +79,8 @@ enum NaturalDate {
             (#"\b(?:anteayer|antes de ayer)\b"#, .relative, { _ in DayKey.adding(days: -2, to: today) }),
             (#"\bayer\b"#, .relative, { _ in DayKey.adding(days: -1, to: today) }),
             (#"\bpasado manana\b"#, .relative, { _ in DayKey.adding(days: 2, to: today) }),
-            (#"\bmanana\b"#, .relative, { _ in DayKey.adding(days: 1, to: today) }),
+            // «por la mañana», «esta mañana» y «cada mañana» son un rato del día, no el día siguiente.
+            (#"(?<!\bla )(?<!\besta )(?<!\bcada )(?<!\buna )\bmanana\b"#, .relative, { _ in DayKey.adding(days: 1, to: today) }),
             (#"\bhoy\b"#, .relative, { _ in today }),
             (#"\b(?:en|dentro de) ([0-9]{1,4}|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|quince) (dias?|semanas?|meses?|anos?)\b"#, .relative, { m in
                 let word = group(m, 1)!

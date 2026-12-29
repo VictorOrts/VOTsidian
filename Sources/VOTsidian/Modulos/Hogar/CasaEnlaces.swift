@@ -22,6 +22,20 @@ struct CasaData: Equatable {
     var compras = SectionTable(title: "Compras")
     var electros = SectionTable(title: "Electrodomésticos")
     var small = SectionTable(title: "Pequeños electrodomésticos")
+
+    /// Estados de una reforma o compra que ya no está pendiente.
+    static let closed: Set<String> = ["comprado", "hecho", "descartado"]
+
+    /// Reformas y compras pendientes con fecha en «Cuándo»: las que salen en el Calendario y avisan.
+    var dated: [(section: String, name: String, date: Date, line: Int)] {
+        [reformas, compras].flatMap { t in
+            t.rows.compactMap { r in
+                guard !Self.closed.contains(MD.fold(t.value(r, "Estado"))), let d = DayKey.date(t.value(r, "Cuándo")),
+                      let n = r.cells.first, !n.isEmpty else { return nil }
+                return (t.title, n, d, r.line)
+            }
+        }
+    }
 }
 
 enum Money {

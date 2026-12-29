@@ -3,7 +3,6 @@ import SwiftUI
 
 private let estados = ["", "Idea", "Investigando", "Presupuestado", "Comprado", "Hecho", "Descartado"]
 private let prioridades = ["", "Alta", "Media", "Baja"]
-private let cerrados: Set<String> = ["comprado", "hecho", "descartado"]
 
 struct CasaItem: Identifiable {
     var id: String
@@ -40,7 +39,7 @@ struct CasaView: View {
         let compras = items(c.compras, costCol: "Precio estimado", kind: "Compra")
         let all = (reformas + compras).sorted { $0.cost > $1.cost }
         let totalR = reformas.reduce(0) { $0 + $1.cost }, totalC = compras.reduce(0) { $0 + $1.cost }
-        let pending = all.filter { !cerrados.contains(MD.fold($0.estado)) }.reduce(0) { $0 + $1.cost }
+        let pending = all.filter { !CasaData.closed.contains(MD.fold($0.estado)) }.reduce(0) { $0 + $1.cost }
         let spent = all.filter { ["comprado", "hecho"].contains(MD.fold($0.estado)) }.reduce(0) { $0 + $1.cost }
 
         ScrollView {

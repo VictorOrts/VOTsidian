@@ -5,7 +5,7 @@ struct SemanaView: View {
     @State private var offset = 0
     @State private var showHabits = false
 
-    private var monday: Date { DayKey.adding(days: offset * 7, to: DayKey.weekStart(Date())) }
+    private var monday: Date { DayKey.adding(days: offset * 7, to: DayKey.weekStart(store.today)) }
     private var key: String { DayKey.weekKey(monday) }
 
     var body: some View {
@@ -68,16 +68,7 @@ struct SemanaView: View {
         }
     }
 
-    private var streak: Int {
-        let keys = store.reviews.keys.sorted().reversed().filter { $0 <= key }
-        var n = 0
-        for k in keys {
-            guard let r = store.reviews[k], r.totalPossible > 0 else { break }
-            let pct = Double(r.totalDone) / Double(r.totalPossible)
-            if pct >= 0.8 { n += 1 } else if k == key { continue } else { break }
-        }
-        return n
-    }
+    private var streak: Int { WeekReview.streak(store.reviews, upTo: key, today: store.today) }
 
     private var doneCard: some View {
         let end = DayKey.adding(days: 6, to: monday)
@@ -197,6 +188,7 @@ struct HabitsSheet: View {
                 Spacer()
                 Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Guardar") {
+                    add()   // el que se quedó escrito en «Nuevo hábito» sin pulsar Añadir
                     store.saveHabits(rows.map(\.def).map { HabitDef(name: $0.name.trimmingCharacters(in: .whitespaces), criterion: $0.criterion.trimmingCharacters(in: .whitespaces)) }.filter { !$0.name.isEmpty })
                     dismiss()
                 }.keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)

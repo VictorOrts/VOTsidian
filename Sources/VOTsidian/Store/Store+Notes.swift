@@ -196,7 +196,12 @@ extension Store {
         edit(rel, quiet: quiet) { Edit.setFrontmatter($0, key: key, value: value) }
     }
 
+    /// Marca o desmarca una casilla al leer una nota. Si es una tarea, como en cualquier lista: escribe la siguiente repetición,
+    /// completa sus subtareas y pide el dato que falte. Las casillas que no son tareas (la compra) solo cambian.
     func toggleLine(_ rel: String, line: Int, raw: String? = nil) {
+        if let raw, let task = tasks.filter({ $0.file == rel && $0.raw == raw }).min(by: { abs($0.line - line) < abs($1.line - line) }) {
+            return setTask(task, done: !task.done)
+        }
         edit(rel) { Edit.toggleCheckbox($0, line: line, expect: raw) }
     }
 

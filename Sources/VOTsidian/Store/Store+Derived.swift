@@ -8,12 +8,7 @@ extension Store {
 
     /// Lo que puede avisar en Calendar y en las notificaciones. Los módulos ocultos no avisan.
     func reminderSources() -> ReminderSources {
-        var casaDates: [(name: String, date: Date)] = []
-        for t in isVisible(.casa) ? [casa.reformas, casa.compras] : [] {
-            for r in t.rows {
-                if let d = DayKey.date(t.value(r, "Cuándo")), let n = r.cells.first, !n.isEmpty { casaDates.append((n, d)) }
-            }
-        }
+        var casaDates: [(name: String, date: Date)] = isVisible(.casa) ? casa.dated.map { ($0.name, $0.date) } : []
         for t in isVisible(.moda) ? Parse.tables(read(VaultPath.moda)) : [] where MD.fold(t.title).contains("por comprar") {
             for r in t.rows where !MD.fold(t.value(r, "estado")).contains("comprado") && !MD.fold(t.value(r, "estado")).contains("descartado") {
                 if let d = DayKey.date(t.value(r, "fecha objetivo")), let n = r.cells.first, !n.isEmpty { casaDates.append(("Comprar: " + n, d)) }

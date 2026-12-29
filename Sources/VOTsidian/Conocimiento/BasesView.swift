@@ -54,7 +54,7 @@ struct BasesView: View {
                 // Los tipos se reparten en varias líneas en vez de cortarse por la derecha.
                 FlowLayout(spacing: 6) {
                     ForEach(all, id: \.name) { t in
-                        Button { type = t.name; query = BaseView(name: ""); saved = BaseViewStore.load(t.name) } label: {
+                        Button { type = t.name; query = BaseView(name: "") } label: {
                             Text("\(Self.pretty(t.name)) · \(t.count)").padding(.horizontal, 10).padding(.vertical, 5)
                                 .background(t.name == current ? Brand.accent.opacity(0.25) : Color.primary.opacity(0.07), in: Capsule())
                         }.buttonStyle(.plain).help(t.name)
@@ -135,7 +135,9 @@ struct BasesView: View {
             .readableWidth()
         }
         .navigationTitle("Bases")
-        .onAppear { saved = BaseViewStore.load(type) }
+        // Las de la base que se ve, que no siempre es la guardada (`type` empieza vacío, o su última nota se borró): cargando las de
+        // `type`, las vistas no salían y guardar otra borraba las anteriores.
+        .onChange(of: current, initial: true) { saved = BaseViewStore.load(current) }
         .sheet(isPresented: $showNew) {
             NewNoteSheet(folders: Array(Set(store.notes.map(\.folder).filter { $0 != "Raíz" })).sorted(),
                          template0: Self.templateForType[current] ?? "En blanco",

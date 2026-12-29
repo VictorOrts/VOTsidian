@@ -55,7 +55,7 @@ struct MenuBarPanel: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("PESO").font(.caption2).foregroundStyle(.secondary)
                     Text(store.weight.last.map { fmt($0.kg, unit: " kg") } ?? "–").font(.system(size: 22, weight: .bold, design: .rounded)).monospacedDigit().lineLimit(1).fixedSize()
-                    if store.weight.hasGoal { Text("faltan \(fmt(store.weight.remainingKg)) kg").font(.caption).foregroundStyle(.secondary) }
+                    if let left = store.weight.remainingText { Text(left).font(.caption).foregroundStyle(.secondary) }
                 }
             }
             if showWeight && showMed { Divider().frame(height: 44) }

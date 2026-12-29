@@ -86,8 +86,7 @@ enum QuickCommand: Equatable {
         case "compra", "comprar", "lista":
             // «comprar regalo para el 15 de noviembre» es una tarea con fecha, no un artículo de la lista.
             if verb == "comprar", NaturalDate.extract(arg, today: today).date != nil { return nil }
-            let items = arg.replacingOccurrences(of: " y ", with: ",").split(separator: ",")
-                .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            let items = Shopping.pieces(arg)
             return items.isEmpty ? nil : .shopping(items)
         default:
             if let field = measureFields[verb], let (v, d) = numberAndDate(), v > 0 { return .measure(field, v, d) }
@@ -129,6 +128,12 @@ enum Shopping {
             if !t.isEmpty { out.append(ShoppingItem(line: i, raw: l, text: t, done: m.1 != " ", category: category)) }
         }
         return out
+    }
+
+    /// Los artículos de una frase: «leche 1,5 l, pan y huevos» son tres. La coma entre dos cifras es decimal.
+    static func pieces(_ text: String) -> [String] {
+        text.replacingOccurrences(of: " y ", with: "\n").replacingOccurrences(of: #"(?<![0-9]),|,(?![0-9])"#, with: "\n", options: .regularExpression)
+            .split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
     /// Una lista pegada con un artículo por línea son varios artículos (sin la viñeta que traiga), no uno con saltos dentro.

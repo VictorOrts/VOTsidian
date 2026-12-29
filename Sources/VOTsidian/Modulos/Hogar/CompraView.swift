@@ -74,7 +74,7 @@ struct CompraView: View {
     }
 
     private func add() {
-        let items = text.replacingOccurrences(of: " y ", with: ",").split(separator: ",").map { String($0) }
+        let items = Shopping.pieces(text)
         if category.isEmpty {
             let added = store.addShoppingSorted(items)
             message = added.isEmpty ? "Ya estaba en la lista." : "Añadido a " + added.map { $0.count > 1 ? "\($0.category) (\($0.count))" : $0.category }.joined(separator: ", ") + "."

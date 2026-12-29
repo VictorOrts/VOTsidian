@@ -119,10 +119,11 @@ extension Store {
         return [base, dmg, Store.stagingURL(for: dmg)].contains { FileManager.default.fileExists(atPath: $0.path) }
     }
 
-    /// Al abrir no puede haber cifrados en curso: lo que quede es de una sesión que se cerró a medias.
+    /// Al abrir no puede haber copias en curso: lo que quede (clones para cifrar y copias sin acabar) es de una sesión que se cerró a medias.
     func removeStaleStaging() {
         let items = (try? FileManager.default.contentsOfDirectory(at: backupsFolder, includingPropertiesForKeys: nil)) ?? []
-        for u in items where u.lastPathComponent.hasSuffix(".staging") { try? FileManager.default.removeItem(at: u) }
+        let ends = [".staging", ".partial", ".partial.\(EncryptedBackup.ext)"]
+        for u in items where u.lastPathComponent.hasPrefix(".") && ends.contains(where: u.lastPathComponent.hasSuffix) { try? FileManager.default.removeItem(at: u) }
     }
 
     /// Sin contraseña copia la carpeta. Con contraseña hace primero un clon rápido (APFS) y cifra desde él en segundo plano,

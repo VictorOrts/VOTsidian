@@ -65,6 +65,8 @@ struct WeightData: Equatable {
     /// Un cambio de peso va en la buena dirección (bajar si se quiere bajar; subir si se quiere subir).
     func isGood(_ delta: Double) -> Bool { gaining ? delta >= 0 : delta <= 0 }
     var remainingKg: Double? { hasGoal ? last.map { gaining ? max(0, goalKg - $0.kg) : max(0, $0.kg - goalKg) } : nil }
+    /// «faltan 4,5 kg» u «objetivo conseguido»; `nil` sin objetivo o sin pesajes.
+    var remainingText: String? { remainingKg.map { $0 > 0 ? "faltan \(fmt($0)) kg" : "objetivo conseguido" } }
     var progress: Double {
         guard hasGoal, let l = last, initialKg != goalKg else { return 0 }
         return min(1, max(0, (l.kg - initialKg) / (goalKg - initialKg)))
@@ -172,10 +174,14 @@ struct MascotaData: Equatable {
         }
     }
 
-    var ageText: String? {
-        guard let b = birth else { return nil }
-        let c = DayKey.calendar().dateComponents([.year, .month], from: b, to: Date())
-        return "\(c.year ?? 0) años y \(c.month ?? 0) meses"
+    var ageText: String? { age(on: DayKey.today()) }
+
+    /// «3 años y 1 mes», «1 año», «5 meses»; `nil` sin fecha de nacimiento o si aún no ha llegado.
+    func age(on day: Date) -> String? {
+        guard let b = birth, b <= day else { return nil }
+        let c = DayKey.calendar().dateComponents([.year, .month], from: b, to: day)
+        let y = c.year ?? 0, m = c.month ?? 0
+        return [y > 0 ? plural(y, "año", "años") : nil, m > 0 || y == 0 ? plural(m, "mes", "meses") : nil].compactMap { $0 }.joined(separator: " y ")
     }
 }
 
@@ -249,6 +255,20 @@ struct WeekReview: Equatable {
     func rate(today: Date) -> Double? {
         let p = progress(today: today)
         return p.possible > 0 ? Double(p.done) / Double(p.possible) : nil
+    }
+
+    /// Semanas seguidas con el 80 % o más, contando hacia atrás desde `key`. La que está en curso no corta la racha si aún no
+    /// llega; una semana sin nota, sí.
+    static func streak(_ reviews: [String: WeekReview], upTo key: String, today: Date) -> Int {
+        guard var monday = DayKey.monday(ofWeek: key) else { return 0 }
+        let current = DayKey.weekKey(today)
+        var n = 0
+        while true {
+            let k = DayKey.weekKey(monday)
+            // Sobre los siete días: el lunes, con todo marcado, la semana aún no está ganada.
+            if let r = reviews[k], r.totalPossible > 0, Double(r.totalDone) / Double(r.totalPossible) >= 0.8 { n += 1 } else if k != current { return n }
+            monday = DayKey.adding(days: -7, to: monday)
+        }
     }
 
     /// Posición de un día en la semana, de lunes (0) a domingo (6).
