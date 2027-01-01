@@ -112,6 +112,8 @@ SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test -
   (`origin`) y, si esa misma tarea se mueve mientras se edita, mezcla campo a campo (`TaskDraft.rebased`).
 - Una fecha de formulario que empieza en hoy (`@State var date = Date()`) lleva `.followsToday($date)`: si no, con la app abierta
   de un día para otro, lo apuntado por la mañana iba al día anterior.
+- `NaturalDate.extract` mira hacia delante («el lunes» es el que viene): bien para tareas y citas. Lo que se registra (peso, tomas, medidas, gastos) va con
+  `extractPast` o `mostRecent`; si no, «peso 80 el lunes» se apuntaba en el futuro.
 - Toda entrada de tareas en lenguaje natural (también `QuickCommand.task`) pasa por `Store.addTask(_ p: ParsedTask)`.
 - Una función pura dentro de una vista (`static func` en un `View`) es `@MainActor`: llamada desde un test que no lo es, sus
   cierres abortan el proceso al comprobar el aislamiento (señal 5). Márcala `nonisolated` (ver `NotePeek.head`).

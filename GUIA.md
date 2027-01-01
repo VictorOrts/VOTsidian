@@ -103,6 +103,8 @@ Una tarea que empiece por «Pesarse…» y enlace `[[Peso]]`, o por «Medir…»
 | 01/10/2026 | 98 | 104 | | | | | |
 ```
 
+Una fila por día: si apuntas la cintura y luego la cadera, van a la misma, y repetir una medida la corrige.
+
 Mídete una vez al mes, en ayunas, en los mismos puntos. Desde ⌘K también vale `cintura 98`.
 
 ### Plan nutricional
@@ -139,9 +141,9 @@ Columnas de **Medicamentos**:
 
 | Columna | Qué poner |
 |---|---|
-| Cada | Días entre tomas: `1` es cada día y `7`, cada semana. También `diaria`, `semanal`, `cada 2 semanas` o `Si hace falta`. |
+| Cada | Días entre tomas: `1` es cada día y `7`, cada semana. También `diaria`, `semanal`, `cada 2 semanas` o `Si hace falta`. En horas, `cada 8 horas` es cada día (pon las tomas en «Horas») y `cada 48 horas`, cada dos. |
 | Horas | Opcional. Con dos horas son dos tomas al día, cada una con su casilla y su aviso. Sin horas, una toma al día, avisada a la hora de Avisos. |
-| Desde, Hasta | Fuera de esas fechas, el medicamento no sale en «Hoy» ni avisa. |
+| Desde, Hasta | Fuera de esas fechas, el medicamento no sale en «Hoy» ni avisa. El día de «Hasta» aún se toma. |
 | Forma | Si contiene «Inyección», la toma lleva zona y la app sugiere el lado contrario al del último pinchazo. |
 
 En el día a día:
@@ -183,7 +185,7 @@ Una sección `## …` por pasillo (Fruta y verdura, Despensa, Limpieza y hogar�
 - [x] Huevos
 ```
 
-Desde ⌘K, `compra leche y pan` los añade. Si pegas una lista con un artículo por línea (con o sin viñetas), entra cada uno por separado. «Vaciar comprados» quita lo que ya está marcado.
+Desde ⌘K, `compra leche y pan` los añade. Si pegas una lista con un artículo por línea (con o sin viñetas), entra cada uno por separado. Si uno ya estaba marcado como comprado, vuelve a quedar pendiente (al completar la lista desde el menú, no). «Vaciar comprados» quita lo que ya está marcado.
 
 Cada artículo va solo a su sección: a la que ya tiene uno parecido o, si tu lista va por pasillos, al que le toca. Lo que no se reconoce va a «Otros». En Compra, el menú «Automática» deja elegir una sección para mandarlo todo ahí. Al escribir varios seguidos se separan con comas o «y»; la coma de «leche 1,5 l» no separa.
 
@@ -283,7 +285,7 @@ Una tarea es cualquier línea `- [ ] …` de cualquier nota. Las que apuntas des
 
 En la captura rápida (⇧⌘N) puedes escribirlo en lenguaje natural: «llamar al dentista el viernes», «pagar el alquiler cada mes», «reunión mañana a las 17:30». También «el lunes 2 de noviembre», «el viernes que viene», «dentro de 3 días», «en una semana», «en enero» (el día 1), «reunión 9:00-10:30» (hora y duración) y «leer al día» (se repite cada día). «Esta semana» es el domingo; «la semana que viene», el lunes; «el finde», el sábado; y «a fin de mes», el último día. «En 10 minutos», «dentro de 2 horas» o «en media hora» ponen la hora contando desde ahora (si pasa de medianoche, al día siguiente).
 
-La hora se entiende escrita así: «a las 17:30», «a las 5 de la tarde», «a las 9 y media», «a las 11 menos cuarto», «sobre las 10», «a mediodía» o «17:30» suelto. «A las 1» a «a las 6» sin «de la mañana» se toman como de la tarde, que es como se suele decir una cita. Si solo dices la hora, sin día, es para hoy. Las tareas con hora salen con ella en el Calendario, en Hoy y en Tareas, ordenadas por hora; en Calendar son un evento a esa hora con aviso una hora antes. «Por la mañana», «esta mañana» y «cada mañana» no se toman como el día siguiente: «el viernes por la mañana» es el viernes.
+La hora se entiende escrita así: «a las 17:30», «a las 5 de la tarde», «a las 9 y media», «a las 11 menos cuarto», «sobre las 10», «a mediodía» o «17:30» suelto. «A las 1» a «a las 6» sin «de la mañana» se toman como de la tarde, que es como se suele decir una cita. «A las 12 de la noche» es el final de ese día (se apunta a las 23:59) y «a las 2 de la noche», de madrugada. Si solo dices la hora, sin día, es para hoy. Las tareas con hora salen con ella en el Calendario, en Hoy y en Tareas, ordenadas por hora; en Calendar son un evento a esa hora con aviso una hora antes. «Por la mañana», «esta mañana» y «cada mañana» no se toman como el día siguiente: «el viernes por la mañana» es el viernes.
 
 La duración se entiende así: «de 10 a 11:30» (pone la hora y la duración), «durante 45 min», «durante 2 horas», «durante hora y media», «durante media hora» o `⏱ 1h30m` tal cual. Un tramo que pasa de medianoche («de 22 a 2») no se toma como duración, ni uno de cantidades («subir de 3 a 5 kg», «leer de 10 a 20 páginas»). Las órdenes de ⌘K («tarea …») entienden lo mismo: hora, duración, repetición, prioridad y «sin aviso».
 
@@ -361,12 +363,14 @@ En el buscador, una frase corta que empieza por una palabra clave hace una acci�
 |---|---|
 | `peso 105,5` | Apunta el peso (también «ayer» o una fecha detrás). |
 | `dormí 7,5` | Apunta las horas de sueño del día (también «ayer» o una fecha detrás). |
-| `pinchazo hoy` | Apunta la toma del medicamento principal. |
+| `pinchazo hoy` | Apunta la toma del medicamento principal (también «ayer» o una fecha detrás). |
 | `tarea llamar al dentista el viernes` | Crea una tarea con fecha, prioridad o repetición. |
 | `cita dentista el 29/10 a las 17:30` | Añade una cita a Salud, con hora si la dices. |
 | `compra leche y pan` | Añade a la lista de la compra. |
 | `cintura 98` | Apunta una medida corporal. |
 | `idea …`, `nota …` | Guarda una idea o añade a la nota de hoy. |
+
+En lo que se apunta (peso, sueño, toma y medidas), la fecha es siempre pasada: `peso 105,5 el lunes` es el último lunes, no el que viene. Con una fecha que aún no ha llegado («pinchazo mañana») no se apunta nada: en la captura rápida, esa frase es una tarea.
 
 La **captura rápida** (⇧⌘N), en «Libre», entiende estas mismas órdenes sin abrir el buscador, y cualquier otra frase como tarea. Antes de guardar enseña lo que ha entendido y la nota donde irá. Ojo: como en ⌘K, «compra …» va a la lista de la compra; para una tarea que empieza así, usa la pestaña «Tarea». «Comprar …» con una fecha («comprar regalo el 15 de noviembre») sí es una tarea.
 
