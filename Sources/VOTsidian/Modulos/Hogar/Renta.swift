@@ -304,15 +304,7 @@ struct RentaDraft: Equatable {
         text = when.text
         var date = when.date ?? today
         // Un gasto suelto ya está pagado: «el 5 de octubre» es el último, no el que viene. Las cuotas sí pueden empezar después.
-        if date > today, parts == 1, !recurring {
-            let cal = DayKey.calendar()
-            switch when.kind {
-            case .dayMonth: date = cal.date(byAdding: .year, value: -1, to: date) ?? date
-            case .dayOfMonth: date = cal.date(byAdding: .month, value: -1, to: date) ?? date
-            case .weekday: date = DayKey.adding(days: -7, to: date)
-            default: break
-            }
-        }
+        if parts == 1, !recurring { date = NaturalDate.mostRecent(date, kind: when.kind, today: today) }
         if amount == nil, each == nil { amount = cut(#"(?<![0-9.,/])([0-9]+(?:\.[0-9]{1,3})?)(?![0-9.,/]*[0-9])(?!.*[0-9])"#)?[1].map(Money.parse) }
         if amount == nil, let e = each { amount = e; split = false }
         guard let amount, amount > 0 else { return nil }

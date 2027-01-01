@@ -13,8 +13,8 @@ import Testing
 
 @Test func recurrenceRulesAreUnderstood() throws {
     typealias R = CalendarEventSpec.Recurrence
-    let daily = try #require(R.parse("FREQ=DAILY;INTERVAL=7;UNTIL=20261231"))
-    #expect(daily.frequency == .daily && daily.interval == 7 && daily.until == DayKey.date("2026-12-31"))
+    let daily = try #require(R.parse("FREQ=DAILY;INTERVAL=7;UNTIL=20261231T235959"))
+    #expect(daily.frequency == .daily && daily.interval == 7 && daily.until == DayKey.date("2027-01-01")!.addingTimeInterval(-1))
     let weekly = try #require(R.parse("FREQ=WEEKLY;BYDAY=SU"))
     #expect(weekly.frequency == .weekly && weekly.weekday == 1 && weekly.interval == 1 && weekly.until == nil)
     #expect(R.parse("FREQ=WEEKLY;BYDAY=FR")?.weekday == 6 && R.parse("FREQ=WEEKLY;BYDAY=SA")?.weekday == 7)

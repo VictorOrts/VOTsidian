@@ -84,22 +84,13 @@ struct MedidasCard: View {
             }
             HStack {
                 TextField("Notas", text: $note)
-                Button("Guardar") { save(table) }.buttonStyle(.borderedProminent).disabled(inputs.values.allSatisfy { MD.number($0) == nil })
+                Button("Guardar", action: save).buttonStyle(.borderedProminent).disabled(table == nil || inputs.values.allSatisfy { MD.number($0) == nil })
             }
         }
     }
 
-    private func save(_ table: NamedTable?) {
-        guard let t = table else { return }
-        var cells = [String](repeating: "", count: t.header.count)
-        cells[0] = DayKey.dmy(DayKey.calendar().startOfDay(for: date))
-        for f in Measures.fields { if let i = t.col(f), let v = MD.number(inputs[f] ?? "") { cells[i] = MD.formatNumber(v) } }
-        if let i = t.col("notas") { cells[i] = note }
-        let filled = Set(Measures.fields.filter { MD.number(inputs[$0] ?? "") != nil })
-        store.grouped {
-            store.insertRow(file: Measures.file, afterLine: t.lastLine, cells: cells)
-            store.completeTasks(asking: { $0.field.map(filled.contains) ?? false }, on: DayKey.calendar().startOfDay(for: date))
-        }
+    private func save() {
+        store.addMeasures(date: DayKey.calendar().startOfDay(for: date), values: inputs.compactMapValues { MD.number($0) }, note: note)
         inputs = [:]; note = ""
     }
 }

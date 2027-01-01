@@ -31,12 +31,13 @@ extension Store {
         return out
     }
 
+    /// `rebuy`: lo que ya estaba comprado vuelve a quedar pendiente. Al completar la lista desde el menú, no: se acaba de comprar.
     @discardableResult
-    func addShopping(_ items: [String], category: String) -> Int {
+    func addShopping(_ items: [String], category: String, rebuy: Bool = true) -> Int {
         ensureShoppingList()
         var added = 0
         edit(Shopping.file) { text in
-            let r = Shopping.addItems(text, items: items, category: category)
+            let r = Shopping.addItems(text, items: items, category: category, rebuy: rebuy)
             added = r.added
             return r.added > 0 ? r.text : nil
         }
@@ -59,12 +60,12 @@ extension Store {
         let groups = Shopping.fromMenu(menu)
         var total = 0
         grouped {
-            for g in groups { total += addShopping(g.items, category: g.category) }
+            for g in groups { total += addShopping(g.items, category: g.category, rebuy: false) }
             // Después de los básicos: lo que ya cubren («Pechuga de pollo y pavo» cubre «Pavo») no se repite.
             let missing = WeeklyMenu.needs(menu, list: shoppingItems).filter { !$0.covered }
             var sections: [String] = []
             for n in missing where !sections.contains(n.category) { sections.append(n.category) }
-            for c in sections { total += addShopping(missing.filter { $0.category == c }.map(\.name), category: c) }
+            for c in sections { total += addShopping(missing.filter { $0.category == c }.map(\.name), category: c, rebuy: false) }
         }
         return total
     }
@@ -78,6 +79,15 @@ extension Store {
     func createMenu() {
         guard !exists(WeeklyMenu.file) else { return }
         writeNote(WeeklyMenu.file, text: WeeklyMenu.template)
+    }
+
+    /// Apunta medidas de un día y marca las tareas que las pedían, en un solo deshacer.
+    func addMeasures(date: Date, values: [String: Double], note: String = "") {
+        grouped {
+            if edit(Measures.file, { Measures.add($0, date: date, values: values, note: note) }) {
+                completeTasks(asking: { $0.field.map { values[$0] != nil } ?? false }, on: date)
+            }
+        }
     }
 
     /// Ejecuta una orden rápida y devuelve el mensaje de confirmación.
@@ -95,13 +105,8 @@ extension Store {
         case .appointment(let t, let d, let h): addAppointment(t, date: d, time: h)
         case .measure(let field, let v, let d):
             let (table, _) = Measures.parse(read(Measures.file))
-            guard let t = table, let col = t.col(field) else { return fail("Activa primero las medidas en Peso.") }
-            var cells = [String](repeating: "", count: t.header.count)
-            cells[0] = DayKey.dmy(d); cells[col] = MD.formatNumber(v)
-            grouped {
-                insertRow(file: Measures.file, afterLine: t.lastLine, cells: cells)
-                completeTasks(asking: { $0 == .measure(field) }, on: d)
-            }
+            guard table?.col(field) != nil else { return fail("Activa primero las medidas en Peso.") }
+            addMeasures(date: d, values: [field: v])
         case .renta(let r): addRenta(r)
         case .shopping(let items):
             let n = addShoppingSorted(items).reduce(0) { $0 + $1.count }

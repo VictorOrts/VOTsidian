@@ -79,6 +79,7 @@ enum ICS {
         let medicacion = src.medicacion, tasks = src.tasks, mascota = src.mascota
         var out: [ICSEvent] = []
 
+        // «UNTIL» lleva hora, como el inicio (lo pide el formato .ics), y es la última del día: el último día también se toma.
         // Un aviso por medicamento y hora: lo diario cada día; lo periódico cada N días desde la última toma.
         if plan.medicacion {
             for m in medicacion.active(on: today) where !m.asNeeded {
@@ -93,7 +94,7 @@ enum ICS {
                                         title: (m.isInjection ? "Pinchazo " : "Tomar ") + m.name + (m.dose.isEmpty ? "" : " (\(m.dose))"),
                                         notes: "Anótalo en \(VaultPath.medicacion). \(m.frequencyText).",
                                         start: start, minutes: minutes ?? plan.medicacionMinutes,
-                                        rule: "FREQ=DAILY;INTERVAL=\(m.every)" + (m.end.map { ";UNTIL=\(DayKey.string($0).replacingOccurrences(of: "-", with: ""))" } ?? ""),
+                                        rule: "FREQ=DAILY;INTERVAL=\(m.every)" + (m.end.map { ";UNTIL=\(fmtDate($0))T235959" } ?? ""),
                                         target: .medication(name: m.name, slot: i, injection: m.isInjection), doneToday: i < taken))
                 }
             }

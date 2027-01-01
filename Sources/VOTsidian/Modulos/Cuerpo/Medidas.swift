@@ -26,6 +26,23 @@ enum Measures {
         return (t, recs)
     }
 
+    /// Apunta medidas en la fila de ese día, o en una nueva si no la hay: la cintura y la cadera del mismo día van juntas, y corregir
+    /// una no borra las demás ni la nota.
+    static func add(_ text: String, date: Date, values: [String: Double], note: String = "") -> String? {
+        let (table, records) = parse(text)
+        guard let t = table else { return nil }
+        var lines = MD.lines(text)
+        let same = records.first { $0.date == date }?.line
+        var cells = same.map { MD.cells(lines[$0]) } ?? []
+        while cells.count < t.header.count { cells.append("") }
+        if same == nil { cells[0] = DayKey.dmy(date) }
+        for (field, value) in values { if let i = t.col(field) { cells[i] = MD.formatNumber(value) } }
+        if !note.isEmpty, let i = t.col("notas") { cells[i] = note }
+        guard let same else { return Edit.insertTableRow(text, afterLine: t.lastLine, cells: cells) }
+        lines[same] = Edit.rowString(cells)
+        return lines.joined(separator: "\n")
+    }
+
     static var template: String {
         """
         ---

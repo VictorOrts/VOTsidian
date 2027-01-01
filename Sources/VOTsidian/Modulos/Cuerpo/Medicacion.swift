@@ -57,6 +57,8 @@ struct Medication: Identifiable, Equatable {
         if t.isEmpty || t.contains("falta") || t.contains("necesi") || t.contains("demanda") { return 0 }
         if let n = MD.number(t) {
             let v = min(max(MD.int(n) ?? 0, 0), maxEvery)   // un número enorme desbordaba al pasarlo a días
+            // «Cada 8 horas», «12 h»: varias veces al día sigue siendo cada día; «cada 48 horas», cada dos.
+            if t.contains("hora") || t.contains(/[0-9]\s*h\b/) { return max(1, v / 24) }
             if t.contains("seman") { return min(max(v, 1) * 7, maxEvery) }
             if t.contains("mes") { return min(max(v, 1) * 30, maxEvery) }
             return v
@@ -108,10 +110,11 @@ struct MedicacionData: Equatable {
     func last(of m: Medication) -> Dose? { intakes(of: m).last }
 
     /// Cuándo toca la siguiente de un medicamento que no es diario ni «cuando haga falta».
+    /// La próxima toma; `nil` si el tratamiento acaba antes.
     func next(of m: Medication) -> Date? {
         guard !m.asNeeded else { return nil }
-        if let l = last(of: m) { return DayKey.adding(days: m.every, to: l.date) }
-        return m.start
+        let day = last(of: m).map { DayKey.adding(days: m.every, to: $0.date) } ?? m.start
+        return day.flatMap { d in m.end.map { d <= $0 } ?? true ? d : nil }
     }
     func daysUntil(_ m: Medication, today: Date = DayKey.today()) -> Int? { next(of: m).map { DayKey.days(from: today, to: $0) } }
     func taken(_ m: Medication, on day: Date) -> Int { intakes(of: m).filter { $0.date == day }.count }

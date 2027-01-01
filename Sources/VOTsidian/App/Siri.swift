@@ -157,16 +157,19 @@ nonisolated enum SiriText {
         }
     }
 
-    /// Un día, como la agenda: lo de todo el día primero y lo que tiene hora después, en orden; lo hecho no se lee. Hasta `limit`
+    /// Un día, como la agenda: lo de todo el día primero y lo que tiene hora después, en orden; lo hecho (tareas, pesajes, tomas) y la nota del día no se leen. Hasta `limit`
     /// elementos, y cuántos quedan.
     static func day(_ items: [AgendaItem], label: String = "Hoy", overdue: Int, limit: Int = 6) -> String {
-        let pending = items.filter { $0.kind != .done }
+        let pending = items.filter { ![.done, .diary, .weight, .dose].contains($0.kind) }
             .sorted { ($0.minutes ?? -1, $0.title) < ($1.minutes ?? -1, $1.title) }
         var parts: [String] = []
         if pending.isEmpty {
             parts.append("\(label) no tienes nada en la agenda.")
         } else {
-            let lines = pending.prefix(limit).map { i in i.timeText.map { "\($0), \(i.title)" } ?? i.title }
+            let lines = pending.prefix(limit).map { i in
+                let title = MDParser.plain(i.title)   // sin corchetes ni asteriscos, que se leerían en voz alta
+                return i.timeText.map { "\($0), \(title)" } ?? title
+            }
             let more = pending.count - lines.count
             parts.append("\(label) tienes \(pending.count == 1 ? "una cosa" : "\(pending.count) cosas"): " + lines.joined(separator: "; ")
                          + (more > 0 ? "; y \(more) más." : "."))

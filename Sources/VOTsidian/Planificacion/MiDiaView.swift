@@ -372,8 +372,10 @@ private struct UnscheduledRow: View {
             Menu {
                 ForEach(TaskDuration.presets(including: task.duration ?? 0), id: \.self) { m in Button(TaskDuration.human(m)) { store.setDuration(task, m) } }
                 Divider()
-                Button("Mañana") { store.reschedule(task, to: DayKey.adding(days: 1, to: day)) }
-                Button("En una semana") { store.reschedule(task, to: DayKey.adding(days: 7, to: day)) }
+                // Cuentan desde el día que se ve, que no siempre es hoy.
+                let isToday = day == DayKey.today()
+                Button(isToday ? "Mañana" : "Un día después") { store.reschedule(task, to: DayKey.adding(days: 1, to: day)) }
+                Button(isToday ? "En una semana" : "Una semana después") { store.reschedule(task, to: DayKey.adding(days: 7, to: day)) }
             } label: { Text(task.duration.map(TaskDuration.human) ?? "¿cuánto?").font(.caption).foregroundStyle(task.duration == nil ? .secondary : .primary) }
                 .menuStyle(.borderlessButton).fixedSize().help("Cuánto dura, o aplazarla")
         }

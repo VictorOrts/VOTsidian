@@ -64,6 +64,15 @@ struct WeightData: Equatable {
     var achievedWord: String { gaining ? "ganados" : "perdidos" }
     /// Un cambio de peso va en la buena dirección (bajar si se quiere bajar; subir si se quiere subir).
     func isGood(_ delta: Double) -> Bool { gaining ? delta >= 0 : delta <= 0 }
+    /// El primer pesaje que llegó a `kg`, bajando o subiendo según el objetivo.
+    func reached(_ kg: Double) -> WeightRecord? { records.first { gaining ? $0.kg >= kg : $0.kg <= kg } }
+    /// Un hito que queda antes del objetivo, en la dirección en la que se va.
+    func isBeforeGoal(_ kg: Double) -> Bool { gaining ? kg < goalKg : kg > goalKg }
+    /// Días que faltan para `kg` al ritmo `rate` (kg al mes); `nil` si se va en la otra dirección o es dentro de un siglo.
+    func daysTo(_ kg: Double, rate: Double?) -> Int? {
+        guard let last, let rate, rate != 0, isGood(rate), let days = MD.int((kg - last.kg) / rate * 30.4), (0...36_500).contains(days) else { return nil }
+        return days
+    }
     var remainingKg: Double? { hasGoal ? last.map { gaining ? max(0, goalKg - $0.kg) : max(0, $0.kg - goalKg) } : nil }
     /// «faltan 4,5 kg» u «objetivo conseguido»; `nil` sin objetivo o sin pesajes.
     var remainingText: String? { remainingKg.map { $0 > 0 ? "faltan \(fmt($0)) kg" : "objetivo conseguido" } }

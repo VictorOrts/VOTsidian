@@ -18,7 +18,7 @@ struct CalendarEventSpec: Equatable {
         /// Día del mes; -1 es el último.
         var monthDay: Int?
 
-        /// «FREQ=DAILY;INTERVAL=2;UNTIL=20261231», «FREQ=WEEKLY;BYDAY=SU», «FREQ=MONTHLY;BYMONTHDAY=-1», «FREQ=YEARLY».
+        /// «FREQ=DAILY;INTERVAL=2;UNTIL=20261231T235959», «FREQ=WEEKLY;BYDAY=SU», «FREQ=MONTHLY;BYMONTHDAY=-1», «FREQ=YEARLY».
         static func parse(_ rule: String) -> Recurrence? {
             var parts: [String: String] = [:]
             for p in rule.split(separator: ";") {
@@ -35,7 +35,10 @@ struct CalendarEventSpec: Equatable {
             }
             var r = Recurrence(frequency: frequency)
             r.interval = parts["INTERVAL"].flatMap(Int.init).map { max(1, $0) } ?? 1
-            if let u = parts["UNTIL"], u.count >= 8 { r.until = DayKey.date("\(u.prefix(4))-\(u.dropFirst(4).prefix(2))-\(u.dropFirst(6).prefix(2))") }
+            if let u = parts["UNTIL"], u.count >= 8 { 
+                // Hasta el final de ese día: a las 00:00, Calendar se dejaba la toma del último.
+                r.until = DayKey.date("\(u.prefix(4))-\(u.dropFirst(4).prefix(2))-\(u.dropFirst(6).prefix(2))").map { DayKey.adding(days: 1, to: $0).addingTimeInterval(-1) }
+            }
             r.weekday = parts["BYDAY"].flatMap { ["SU": 1, "MO": 2, "TU": 3, "WE": 4, "TH": 5, "FR": 6, "SA": 7][$0] }
             r.monthDay = parts["BYMONTHDAY"].flatMap(Int.init)
             return r

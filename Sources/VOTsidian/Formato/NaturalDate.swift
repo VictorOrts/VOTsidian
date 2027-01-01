@@ -133,6 +133,33 @@ enum NaturalDate {
         return (input.trimmingCharacters(in: .whitespaces), nil, .none)
     }
 
+    /// La última vez que cayó una fecha escrita sin más («el lunes», «el 15», «3 de mayo»), para lo que ya ha pasado: un pesaje, una
+    /// toma, un gasto. `extract` mira siempre hacia delante. «Mañana» o una fecha con su año siguen siendo lo que dicen.
+    static func mostRecent(_ date: Date, kind: Kind, today: Date) -> Date {
+        guard date > today else { return date }
+        let cal = DayKey.calendar()
+        let c = cal.dateComponents([.year, .month, .day], from: date)
+        guard let y = c.year, let m = c.month, let d = c.day else { return date }
+        switch kind {
+        case .weekday: return DayKey.adding(days: -7, to: date)
+        // Hacia atrás hasta un mes o un año que tenga ese día: «el 31» en marzo es el 31 de enero; «29 de febrero», el último bisiesto.
+        case .dayMonth: return (1...8).lazy.compactMap { DayKey.make(y - $0, m, d) }.first { $0 <= today } ?? date
+        case .dayOfMonth:
+            return (1...12).lazy.compactMap { k in
+                let months = y * 12 + m - 1 - k
+                return DayKey.make(months / 12, months % 12 + 1, d)
+            }.first { $0 <= today } ?? date
+        default: return date
+        }
+    }
+
+    /// El día de algo que ya ha pasado («ayer», «el lunes», «el 15»); hoy si no se dice ninguno. `nil` si la fecha es futura.
+    static func extractPast(_ input: String, today: Date = DayKey.today()) -> (text: String, date: Date)? {
+        let r = extractKind(input, today: today)
+        let date = r.date.map { mostRecent($0, kind: r.kind, today: today) } ?? today
+        return date > today ? nil : (r.text, date)
+    }
+
     struct ParsedTask: Equatable { var text: String; var date: Date?; var recurrence: String? = nil; var priority = 0; var time: Int? = nil; var muted = false; var duration: Int? = nil }
 
     /// La hora escrita en una frase: «a las 17:30», «a las 5 de la tarde», «a las 9 y media», «sobre las 10», «a mediodía» o
@@ -149,18 +176,26 @@ enum NaturalDate {
                 .trimmingCharacters(in: .whitespaces)
         }
         if let re = try? NSRegularExpression(pattern: #"\b(?:a|sobre)\s+las?\s+([0-9]{1,2})(?:[:.h]([0-9]{2}))?(?:\s*h\b)?(?:\s+(y media|y cuarto|menos cuarto))?(?:\s+de la (manana|tarde|noche|madrugada)|\s+(del mediodia))?\b"#),
-           let m = re.firstMatch(in: folded, range: full), var h = group(m, 1).flatMap({ Int($0) }) {
+           let m = re.firstMatch(in: folded, range: full), var h = group(m, 1).flatMap({ Int($0) }), h < 24 {
             var mi = group(m, 2).flatMap { Int($0) } ?? 0
+            let valid = mi < 60
             switch group(m, 3) {
             case "y media": mi += 30
             case "y cuarto": mi += 15
-            case "menos cuarto": h -= 1; mi = 45
+            case "menos cuarto": mi = -15   // se resta al final: «la 1 menos cuarto» es la una de la tarde menos 15 minutos
             default: break
             }
             let part = group(m, 4)
-            if part == "tarde" || part == "noche" || group(m, 5) != nil { if h < 12 { h += 12 } }
+            if part == "noche" {
+                // «Las 2 de la noche» es de madrugada, y «las 12 de la noche», el final del día.
+                if h == 12 { h = 24 } else if (6...11).contains(h) { h += 12 }
+            } else if part == "madrugada" { if h == 12 { h = 0 } }
+            else if part == "tarde" || group(m, 5) != nil { if h < 12 { h += 12 } }
             else if part == nil, (1...6).contains(h) { h += 12 }
-            if (0..<24).contains(h), (0..<60).contains(mi) { return (cut(m), h * 60 + mi) }
+            var total = h * 60 + mi
+            // Las 12 en punto de la noche se apuntan a las 23:59: a las 00:00 saldría al principio de ese día y no al final.
+            if total == 24 * 60 { total -= 1 } else if total > 24 * 60 { total -= 24 * 60 }
+            if valid, mi < 60, total >= 0 { return (cut(m), total) }
         }
         if let re = try? NSRegularExpression(pattern: #"\ba mediodia\b"#), let m = re.firstMatch(in: folded, range: full) { return (cut(m), 12 * 60) }
         if let re = try? NSRegularExpression(pattern: #"(?<![0-9/])([0-9]{1,2}):([0-9]{2})(?![0-9])(?:\s*h\b)?"#), let m = re.firstMatch(in: folded, range: full),

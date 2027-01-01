@@ -90,7 +90,7 @@ struct PesoView: View {
                             Text(DayKey.dmy(r.date)).monospacedDigit()
                             Text(fmt(r.kg, unit: " kg")).monospacedDigit()
                             Text(i > 0 ? fmtDelta(r.kg - w.records[i - 1].kg) : "–").monospacedDigit()
-                                .foregroundStyle(i > 0 && r.kg > w.records[i - 1].kg ? Brand.warn : .primary)
+                                .foregroundStyle(i > 0 && !w.isGood(r.kg - w.records[i - 1].kg) ? Brand.warn : .primary)
                             Text(r.note).foregroundStyle(.secondary)
                             EditButton { spec = RowSpec(file: VaultPath.peso, mode: .edit(line: r.line), title: "pesaje") }
                         }
@@ -148,7 +148,7 @@ struct PesoView: View {
                         .foregroundStyle(Brand.amber).lineStyle(StrokeStyle(lineWidth: 2, dash: [5, 3])).interpolationMethod(.monotone)
                 }
             }
-            ForEach(store.milestones.filter { $0.kg > w.goalKg }) { m in
+            ForEach(store.milestones.filter { w.isBeforeGoal($0.kg) }) { m in
                 RuleMark(y: .value("Hito", m.kg)).foregroundStyle(.secondary.opacity(0.35))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 4]))
                     .annotation(position: .top, alignment: .trailing) { Text("hito \(fmt(m.kg, 0))").font(.caption2).foregroundStyle(.tertiary) }
@@ -220,7 +220,7 @@ struct PesoView: View {
         Card(title: "Hitos", icon: "flag") {
             if store.milestones.isEmpty { EmptyNote("Sin hitos. Se ponen en la sección «Hitos» de \(VaultPath.proyecto): nombre, kg y ✅ al llegar.") }
             ForEach(store.milestones) { m in
-                let hit = w.records.first { $0.kg <= m.kg }
+                let hit = w.reached(m.kg)
                 HStack {
                     Image(systemName: (hit != nil || m.markedDone) ? "checkmark.circle.fill" : "circle")
                         .foregroundStyle((hit != nil || m.markedDone) ? Brand.good : .secondary)
@@ -228,7 +228,7 @@ struct PesoView: View {
                     Text(m.name)
                     Spacer()
                     if let hit { Text(DayKey.dmy(hit.date)).font(.caption).foregroundStyle(.secondary) }
-                    else if let l = w.last, let r = rate, r < 0, let days = MD.int((l.kg - m.kg) / -r * 30.4), days <= 36_500 {
+                    else if let l = w.last, let days = w.daysTo(m.kg, rate: rate) {
                         let d = DayKey.adding(days: days, to: l.date)
                         Text("≈ \(DayKey.esLong(d, .dateTime.month(.abbreviated).year()))").font(.caption).foregroundStyle(.secondary)
                     } else { Text("pendiente").font(.caption).foregroundStyle(.secondary) }

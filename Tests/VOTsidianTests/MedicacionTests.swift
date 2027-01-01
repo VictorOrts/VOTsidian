@@ -95,7 +95,7 @@ private func newNote() throws -> String {
     #expect(meds.filter { $0.title.hasPrefix("Tomar Metformina") }.compactMap(\.minutes).sorted() == [540, 1260])
     #expect(meds.first { $0.title.hasPrefix("Pinchazo Ozempic") }.map { DayKey.string($0.start) } == "2026-10-27")
     let vitamin = try #require(meds.first { $0.title.hasPrefix("Tomar Vitamina D") })
-    #expect(vitamin.rule == "FREQ=DAILY;INTERVAL=1;UNTIL=20261030")
+    #expect(vitamin.rule == "FREQ=DAILY;INTERVAL=1;UNTIL=20261030T235959")
     let planned = Notifier.plan([vitamin], now: day("2026-10-21"), today: day("2026-10-21")).map(\.fire)
     #expect(planned.count == 10 && planned.allSatisfy { $0 <= day("2026-10-31") })   // del 21 al 30, nada después
 }

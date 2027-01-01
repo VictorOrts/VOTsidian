@@ -275,7 +275,11 @@ struct QuickAddSheet: View {
         switch kind {
         case .auto: if let g = guess { store.run(g.command) }
         case .tarea:
-            if hasDue { store.addTask(t, due: DayKey.calendar().startOfDay(for: due)) } else { store.addTask(NaturalDate.extractTask(t)) }
+            // La fecha marcada manda sobre la de la frase; la hora, la duración y la repetición se entienden igual.
+            var p = NaturalDate.extractTask(t)
+            if p.text.isEmpty { p.text = t }   // solo una fecha («mañana»): que no quede una tarea sin nombre
+            if hasDue { p.date = DayKey.calendar().startOfDay(for: due) }
+            store.addTask(p)
         case .idea: store.addIdea(t)
         case .peso: if let v = QuickWeightField.kg(kg) { store.addWeight(date: day, kg: v, note: t) }
         case .pinchazo: if let med = selectedMed { store.take(med, date: day, dose: dose, site: med.isInjection ? site : "", note: t) }
