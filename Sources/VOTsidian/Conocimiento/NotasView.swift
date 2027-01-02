@@ -47,6 +47,8 @@ struct NotasView: View {
     @State private var narrowBar = false
     @State private var mentions: [NoteFile] = []
     @State private var textSelection: TextSelection?
+    /// Barra de buscar y reemplazar del editor (⌘F).
+    @State private var findOpen = false
     /// Título al que saltar desde el índice; el `id` hace que pulsar el mismo dos veces vuelva a saltar.
     @State private var jump: (heading: Int, id: UUID)?
     @State private var tabs: [String] = []
@@ -265,6 +267,16 @@ struct NotasView: View {
         }
     }
 
+    /// Abre la barra de buscar y reemplazar. Al leer pasa antes a editar, que es donde está el texto. Si ya estaba abierta, la
+    /// vuelve a abrir para que el cursor vaya a ella.
+    private func findInNote() {
+        guard selected != nil else { return }
+        mode = .editar
+        guard findOpen else { findOpen = true; return }
+        findOpen = false
+        DispatchQueue.main.async { findOpen = true }
+    }
+
     // MARK: Autocompletado ([[ y #)
 
     private var caretOffset: Int? {
@@ -302,6 +314,8 @@ struct NotasView: View {
     @ViewBuilder private var editor: some View {
         let list = suggestions
         TextEditor(text: $draft, selection: $textSelection)
+            .findNavigator(isPresented: $findOpen)
+            .undoReaches($draft, of: selected ?? "")
             .font(.system(size: 13, design: .monospaced))
             .scrollContentBackground(.hidden)
             .padding(14)
@@ -381,8 +395,9 @@ struct NotasView: View {
                 }.padding(.horizontal, 10)
             }.scrollIndicators(.never)
             Button { showNew = true } label: { Image(systemName: "plus").accessibilityLabel("Nueva pestaña") }.buttonStyle(.borderless).help("Nueva nota en otra pestaña (⌘T)").padding(.trailing, 10)
-            // atajos de pestañas
+            // atajos de pestañas y de buscar en la nota
             Group {
+                Button("") { findInNote() }.keyboardShortcut("f", modifiers: .command)
                 Button("") { if let s = selected { closeTab(s) } }.keyboardShortcut("w", modifiers: .command)
                 Button("") { showNew = true }.keyboardShortcut("t", modifiers: .command)
                 Button("") { switchTab(1) }.keyboardShortcut("]", modifiers: [.command, .shift])
@@ -404,16 +419,22 @@ struct NotasView: View {
             else if savedFlash { Label("Guardado", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(Brand.accent) }
             Spacer()
             if !narrowBar { Text("\(words) palabras · \(max(1, words / 200)) min").font(.caption).foregroundStyle(.tertiary).lineLimit(1) }
+            // En la barra estrecha aplastaba «Guardar»: ahí queda en el menú y con ⌘F.
+            if !narrowBar {
+                Button { findInNote() } label: { Image(systemName: "text.magnifyingglass").accessibilityLabel("Buscar y reemplazar en la nota") }
+                    .buttonStyle(.borderless).foregroundStyle(.secondary).help("Buscar y reemplazar en la nota (⌘F)")
+            }
             OutlineMenu(text: text) { go(to: $0, at: $1) }
             Button { store.togglePin(path) } label: { Image(systemName: store.pinned.contains(path) ? "pin.fill" : "pin").accessibilityLabel(store.pinned.contains(path) ? "Desfijar nota" : "Fijar nota") }
                 .buttonStyle(.borderless).foregroundStyle(store.pinned.contains(path) ? Brand.accent : .secondary).help("Fijar arriba")
             Button { focusMode.toggle() } label: { Image(systemName: focusMode ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right").accessibilityLabel(focusMode ? "Salir del modo concentración" : "Modo concentración") }
                 .buttonStyle(.borderless).foregroundStyle(.secondary).help("Modo enfoque (⌃⌘F)").keyboardShortcut("f", modifiers: [.control, .command])
-            Picker("", selection: Binding(get: { mode }, set: { new in if new == .leer { _ = saveIfDirty() }; mode = new })) {
+            Picker("", selection: Binding(get: { mode }, set: { new in if new == .leer { _ = saveIfDirty(); findOpen = false }; mode = new })) {
                 Text("Leer").tag(Mode.leer); Text("Editar").tag(Mode.editar)
             }.pickerStyle(.segmented).frame(width: 150).labelsHidden()
             Button("Guardar") { save(path, force: false) }.keyboardShortcut("s", modifiers: .command).disabled(!dirty).layoutPriority(1)
             Menu {
+                Button("Buscar y reemplazar…") { findInNote() }
                 Button("Renombrar…") { showRename = true }
                 Button("Historial…") { if saveIfDirty() { showHistory = true } }
                 Button("Copiar como Markdown") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(store.read(path), forType: .string) }

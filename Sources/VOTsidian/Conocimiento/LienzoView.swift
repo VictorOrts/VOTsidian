@@ -451,7 +451,7 @@ struct LienzoView: View {
             if n.type == "group" {
                 TextField("Nombre", text: $draft).onSubmit { saveEdit(n) }
             } else {
-                TextEditor(text: $draft).font(.body).frame(minHeight: 180)
+                TextEditor(text: $draft).undoReaches($draft, of: n.id).font(.body).frame(minHeight: 180)
                     .scrollContentBackground(.hidden).padding(6)
                     .background(.quaternary.opacity(0.3), in: RoundedRectangle(cornerRadius: Brand.radius))
                 Text("Markdown: # título, **negrita**, *cursiva*, - viñetas, - [ ] casillas.").font(.caption).foregroundStyle(.secondary)

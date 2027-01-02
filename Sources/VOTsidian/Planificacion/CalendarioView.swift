@@ -355,6 +355,7 @@ struct CalendarioView: View {
                     Button("Guardar") { saveNote() }.controlSize(.small).buttonStyle(.borderedProminent).disabled(noteDraft == noteBase)
                 }
                 TextEditor(text: $noteDraft)
+                    .undoReaches($noteDraft, of: DayKey.string(selected))
                     .font(.body).frame(minHeight: 140)
                     .scrollContentBackground(.hidden).padding(6)
                     .background(.quaternary.opacity(0.3), in: RoundedRectangle(cornerRadius: Brand.radius))
