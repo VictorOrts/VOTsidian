@@ -1,6 +1,6 @@
 name: release
 # Al subir una etiqueta v1.2 (git tag v1.2 && git push origin v1.2): tests, app, .dmg y release en GitHub con el .dmg adjunto.
-# Firma y notarización solo si están los secretos; sin ellos el .dmg sale con firma ad hoc (macOS pedirá abrirla con clic derecho).
+# Firma y notarización solo si están los secretos; sin ellos el .dmg sale con firma ad hoc (macOS la bloquea la primera vez: Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente).
 #   MACOS_CERT_P12        certificado «Developer ID Application» exportado como .p12, en base64 (base64 -i cert.p12 | pbcopy)
 #   MACOS_CERT_PASSWORD   contraseña de ese .p12
 #   NOTARY_APPLE_ID, NOTARY_TEAM_ID, NOTARY_PASSWORD   Apple ID, equipo y contraseña de app para notarytool
@@ -79,5 +79,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "${SIGN_ID:-}" ] && [ "$HAS_NOTARY" = "true" ]; then NOTE="Firmada y notarizada."
-          else NOTE="Sin notarizar: la primera vez ábrela con clic derecho → Abrir."; fi
+          else NOTE="Sin notarizar: macOS la bloquea la primera vez. Intenta abrirla, cierra el aviso y ve a Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente."; fi
           gh release create "$GITHUB_REF_NAME" "$DMG" --verify-tag --title "VOTsidian $VERSION" --generate-notes --notes "$NOTE"

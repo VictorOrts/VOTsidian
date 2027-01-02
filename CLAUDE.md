@@ -104,6 +104,8 @@ SWIFT_BACKTRACE=enable=yes,color=no,interactive=no,symbolicate=full swift test -
 - Los hábitos de una semana se leen de `reviewFile(key)` si existe: las copias en conflicto de esa nota no cuentan.
 - El índice de una nota (`NoteOutline.items`) tiene que dar los mismos títulos que `MDParser.blocks` (`outlineMatchesWhatIsPainted`).
 - Clics simulados en un test (`NSWindow.sendEvent`): los botones `role: .destructive` no responden y `DispatchQueue.main.async` no se ejecuta.
+- Todo `TextEditor` lleva `.undoReaches($texto, of: dueño)` (`UI/EditorDeshacer.swift`): en macOS 27, ⌘Z cambia el `NSTextView` de debajo sin avisar a
+  SwiftUI. También vacía el deshacer si el texto cambia sin teclearlo: si no, ⌘Z aplicaba posiciones de una nota sobre otra.
 - Mi día (`MiDia.swift`, `MiDiaView.swift`): `DayPlan.build` (puro) reparte las tareas en bloques con hora y «sin hora»;
   `TimelineColumn` se comparte con la semana por horas del Calendario. Arrastrar usa el `id` de la tarea como `String`.
   La selección es `EventSelection` (id del bloque o del `AgendaItem` y su título, porque el id de una tarea es «nota:línea» y

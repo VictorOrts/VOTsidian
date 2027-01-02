@@ -31,7 +31,7 @@
 
 ## Instalación
 
-**Desde una release.** Cuando haya versiones publicadas, descarga el `.dmg` de [Releases](https://github.com/VictorOrts/VOTsidian/releases) y arrastra la app a Aplicaciones. Si esa versión no está notarizada, la primera vez ábrela con clic derecho → Abrir.
+**Desde una release.** Cuando haya versiones publicadas, descarga el `.dmg` de [Releases](https://github.com/VictorOrts/VOTsidian/releases) y arrastra la app a Aplicaciones. Si esa versión no está notarizada, macOS la bloquea la primera vez: intenta abrirla, cierra el aviso y ve a **Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente**.
 
 **Desde el código.**
 
@@ -82,7 +82,7 @@ Todo se cambia después en **Ajustes → Módulos**. La [guía](GUIA.md) explica
 
 | Función | Qué hace |
 |---|---|
-| **Editor** | Pestañas, guardado automático, sugerencias al escribir `[[` y `#`, notas fijadas, índice para saltar a un título, líneas que se convierten en tareas con fecha y exportación a PDF. Si la nota cambia fuera de la app mientras la editas, avisa en vez de pisarla. |
+| **Editor** | Pestañas, guardado automático, sugerencias al escribir `[[` y `#`, notas fijadas, índice para saltar a un título, buscar y reemplazar en la nota (⌘F), líneas que se convierten en tareas con fecha y exportación a PDF. Si la nota cambia fuera de la app mientras la editas, avisa en vez de pisarla. |
 | **Enlaces e incrustados** | `![[Nota]]`, `![[Nota#Sección]]` y `![[foto.png]]`. «Enlazada desde» muestra la línea que enlaza, con vista previa. |
 | **Plantillas** | 10 de ejemplo (Reunión, Idea, Lectura, Viaje, Receta, Película o serie, Entrenamiento, Comparar opciones, Curso y Meta de ahorro). Pueden hacer preguntas al crear la nota y sugerir carpeta. |
 | **Gráficas** | Un bloque `grafica` dibuja una tabla de la nota en línea, barras, área, puntos o tarta. |
@@ -121,7 +121,9 @@ Las versiones anteriores tenían además Finanzas y gastos, Suscripciones, Prés
 | ⌘2 … ⌘9 | Las pantallas fijadas, en su orden (menú «Ir a»): no cambian al ocultar módulos |
 | ⌘[ / ⌘] | Atrás / adelante |
 | ⌥⌘0 | Mostrar u ocultar el panel Hoy |
+| ⌘F | Buscar y reemplazar en la nota abierta |
 | ⌘S | Guardar la nota |
+| ⌘Z | En el editor, deshacer lo escrito en esa nota |
 | ⌥⌘Z | Deshacer el último cambio de la app |
 | ⌘T / ⌘W | Nueva pestaña / cerrar pestaña en Notas |
 
